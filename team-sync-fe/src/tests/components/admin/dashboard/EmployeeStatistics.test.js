@@ -51,7 +51,7 @@ vi.mock("vue-router", () => ({
     RouterLink: {
         name: "RouterLink",
         props: ["to"],
-        template: '<a><slot /></a>',
+        template: "<a><slot /></a>",
     },
 }));
 vi.mock("@/composables/useToast", () => ({
@@ -77,16 +77,11 @@ const factory = () =>
                 StatsCard: {
                     template: '<div class="stats-card-stub"><slot /></div>',
                 },
-                MainCard: {
-                    template: '<div class="main-card-stub"><slot /><slot name="footer" /></div>',
-                },
-                QuickActions: {
-                    template: '<div class="quick-actions-stub"></div>',
-                },
+                EmployeeAttendanceActions: { template: '<div class="employee-actions-stub"></div>' },
                 RouterLink: {
                     name: "RouterLink",
                     props: ["to"],
-                    template: '<a><slot /></a>',
+                    template: "<a><slot /></a>",
                 },
             },
         },
@@ -117,9 +112,7 @@ describe("EmployeeStatistics - normalizeTaskStatus", () => {
     });
 
     it("filters out task with null status (normalize produces empty string, not in upcoming set)", () => {
-        taskStoreMock.tasks = [
-            { id: 1, name: "No status", status: null, assignee_id: 101, project: { name: "P1" } },
-        ];
+        taskStoreMock.tasks = [{ id: 1, name: "No status", status: null, assignee_id: 101, project: { name: "P1" } }];
         const wrapper = factory();
         expect(wrapper.vm.upcomingTasks).toHaveLength(0);
     });
@@ -187,9 +180,7 @@ describe("EmployeeStatistics - upcomingTasks filtering and sorting", () => {
     });
 
     it("matches assignee via nested assignee.id", () => {
-        taskStoreMock.tasks = [
-            { id: 1, name: "Nested", status: "todo", assignee: { id: 101 } },
-        ];
+        taskStoreMock.tasks = [{ id: 1, name: "Nested", status: "todo", assignee: { id: 101 } }];
         const wrapper = factory();
         expect(wrapper.vm.upcomingTasks).toHaveLength(1);
     });

@@ -1,9 +1,8 @@
 <script setup>
 import { ref, computed, onMounted } from "vue";
-import { StarIcon, BellIcon, CheckCircle2, Clock3, Wallet, Calendar, Users, MessageSquare } from "lucide-vue-next";
-import QuickActions from "./QuickActions.vue";
+import { BellIcon, CheckCircle2, Clock3, Wallet, Calendar, MessageSquare, Users } from "lucide-vue-next";
 import StatsCard from "@/components/common/StatsCard.vue";
-import MainCard from "@/components/common/MainCard.vue";
+import EmployeeAttendanceActions from "./EmployeeAttendanceActions.vue";
 import { useAuthStore } from "@/stores/auth";
 import { useDashboardStore } from "@/stores/dashboard";
 import { useTaskStore } from "@/stores/task";
@@ -289,48 +288,14 @@ onMounted(() => {
             <p class="text-gray-600 text-xs sm:text-sm">Here's your performance overview</p>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-            <!-- My Attendance Card (spans 2 rows on the left) -->
-            <MainCard
-                class="lg:row-span-2"
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+            <StatsCard
                 title="Attendance Rate"
                 :value="(statsLoading ? '...' : statistics.attendance_rate) + '%'"
-                :subtitle="`${statistics.present_days} of ${currentDayOfMonth} days`"
-            >
-                <template #footer>
-                    <div v-if="!statsLoading && statistics.present_days > 0" class="flex items-center gap-1">
-                        <div class="w-2 h-2 bg-green-400 rounded-full"></div>
-                        <span class="text-brand-white-70 text-xs font-normal">{{ onTimePercentage }}% On Time</span>
-                    </div>
-                </template>
-            </MainCard>
-
-            <!-- Row 1 Stats Cards -->
-            <!-- Total Hours Worked -->
-            <StatsCard
-                title="Hours Worked"
-                :value="(statistics.total_hours_worked ?? '-') + 'h'"
-                subtitle="This month"
-                subtitleColor="text-success"
-                iconName="ClockIcon"
-                :loading="statsLoading"
-            />
-
-            <!-- Leave Balance -->
-            <StatsCard
-                title="Leave Balance"
-                :value="statistics.leave_balance ?? '-'"
-                subtitle="Days remaining"
-                subtitleColor="text-gray-500"
+                :subtitle="`${statistics.present_days} of ${currentDayOfMonth} days${statistics.present_days > 0 ? ` · ${onTimePercentage}% on time` : ''}`"
                 iconName="CalendarCheckIcon"
                 :loading="statsLoading"
             />
-
-            <!-- Quick Actions Card (spans 2 rows on the right) -->
-            <QuickActions />
-
-            <!-- Row 2 Stats Cards -->
-            <!-- Tasks Done -->
             <StatsCard
                 title="Tasks Done"
                 :value="statistics.tasks_done || 0"
@@ -339,17 +304,30 @@ onMounted(() => {
                 iconName="CheckSquareIcon"
                 :loading="statsLoading"
             />
-
-            <!-- Active Projects -->
+            <StatsCard
+                title="Hours Worked"
+                :value="(statistics.total_hours_worked ?? '-') + 'h'"
+                subtitle="This month"
+                subtitleColor="text-success"
+                iconName="ClockIcon"
+                :loading="statsLoading"
+            />
+            <StatsCard
+                title="Leave Balance"
+                :value="statistics.leave_balance ?? '-'"
+                subtitle="Days remaining"
+                iconName="CalendarCheckIcon"
+                :loading="statsLoading"
+            />
             <StatsCard
                 title="Active Projects"
                 :value="statistics.assigned_active_projects || 0"
-                :subtitle="`Assigned to you • Leading: ${statistics.led_active_projects || 0}`"
-                subtitleColor="text-gray-500"
+                :subtitle="`Assigned to you · Leading: ${statistics.led_active_projects || 0}`"
                 iconName="FolderIcon"
                 :loading="statsLoading"
             />
         </div>
+        <EmployeeAttendanceActions />
     </div>
 
     <!-- Additional Sections -->
@@ -359,8 +337,9 @@ onMounted(() => {
             <div class="flex items-center justify-between mb-4">
                 <h3 class="text-brand-dark text-base sm:text-lg font-bold">Upcoming Tasks</h3>
             </div>
-            <div v-if="upcomingTasks.length === 0" class="text-gray-500 text-sm">No upcoming tasks assigned to you.</div>
-
+            <div v-if="upcomingTasks.length === 0" class="text-gray-500 text-sm">
+                No upcoming tasks assigned to you.
+            </div>
 
             <div v-else class="space-y-3">
                 <div

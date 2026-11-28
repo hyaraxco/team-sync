@@ -9,6 +9,11 @@ let mockStatistics = {
     performance: { promotion_eligible: 3, pip_required: 1 },
 };
 let mockLoading = false;
+let mockCan = true;
+
+vi.mock("@/helpers/permissionHelper", () => ({
+    can: () => mockCan,
+}));
 
 vi.mock("@/stores/dashboard", () => ({
     useDashboardStore: () => ({
@@ -22,7 +27,7 @@ vi.mock("@/stores/dashboard", () => ({
 const StatsCardStub = {
     name: "StatsCard",
     props: ["title", "value", "subtitle", "subtitleColor", "iconName", "colorScheme", "loading"],
-    template: `<div :data-title="title" :data-value="String(value)" :data-scheme="colorScheme" :data-icon="iconName"><slot /></div>`,
+    template: `<div data-testid="stats-card" :data-title="title" :data-value="String(value)" :data-scheme="colorScheme" :data-icon="iconName"><slot /></div>`,
 };
 
 const MainCardStub = {
@@ -30,7 +35,6 @@ const MainCardStub = {
     props: ["title", "value", "subtitle"],
     template: `<div :data-title="title" :data-value="String(value)">{{ subtitle }}<slot /></div>`,
 };
-
 
 import Statistics from "@/components/admin/dashboard/Statistics.vue";
 
@@ -47,9 +51,7 @@ const factory = (statsOverride = {}, loading = false) => {
         global: {
             stubs: {
                 StatsCard: StatsCardStub,
-                MainCard: MainCardStub,
-
-                QuickActions: true,
+                RouterLink: { template: '<a data-testid="follow-up-link"><slot /></a>' },
             },
         },
     });
@@ -64,6 +66,27 @@ describe("Statistics.vue — Sprint 5 performance widgets", () => {
             performance: { promotion_eligible: 0, pip_required: 0 },
         };
         mockLoading = false;
+        mockCan = true;
+    });
+    it("shows the HR performance follow-up only with cycle-management permission", () => {
+        expect(factory().get('[data-testid="follow-up-link"]').text()).toContain("Review performance cycles");
+        mockCan = false;
+        const wrapper = factory();
+        expect(wrapper.text()).not.toContain("Performance follow-up");
+        expect(wrapper.find('[data-testid="follow-up-link"]').exists()).toBe(false);
+    });
+    it("prioritizes performance follow-up and preserves all workforce metrics", () => {
+        const wrapper = factory();
+        const titles = wrapper.findAll("[data-testid='stats-card']").map((card) => card.attributes("data-title"));
+
+        expect(titles).toEqual([
+            "PIP Required",
+            "Promotion Eligible",
+            "Attendance Rate",
+            "Our Employees",
+            "Total Teams",
+        ]);
+        expect(wrapper.find('[data-testid="follow-up-link"]').exists()).toBe(true);
     });
     it("keeps the employee total without unsupported status or performer claims", () => {
         const wrapper = factory();
@@ -74,7 +97,6 @@ describe("Statistics.vue — Sprint 5 performance widgets", () => {
         expect(wrapper.text()).not.toContain("Top Performers");
         expect(wrapper.find(".animate-pulse").exists()).toBe(false);
     });
-
 
     it('renders "Promotion Eligible" card with TrendingUpIcon', () => {
         const wrapper = factory({ performance: { promotion_eligible: 3, pip_required: 1 } });
@@ -93,7 +115,6 @@ describe("Statistics.vue — Sprint 5 performance widgets", () => {
         expect(card?.attributes("data-icon")).toBe("AlertTriangleIcon");
         expect(card?.attributes("data-value")).toBe("2");
     });
-
 
     it('does NOT render "Tasks Completed" card (replaced by performance widgets)', () => {
         const wrapper = factory();
