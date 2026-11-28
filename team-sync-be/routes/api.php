@@ -380,6 +380,8 @@ Route::prefix('v1')
                     // Goals
                     Route::get('goals/my-goals', [PerformanceGoalController::class, 'getMyGoals']);
                     Route::get('goals/team-goals', [PerformanceGoalController::class, 'getTeamGoals']);
+                    Route::get('goals/assignees', [PerformanceGoalController::class, 'getAssignees']);
+                    Route::get('goals/linkable', [PerformanceGoalController::class, 'getLinkableGoals']);
                     Route::get('goals/{id}/updates', [PerformanceGoalController::class, 'getProgressUpdates']);
                     Route::post('goals/{id}/update-progress', [PerformanceGoalController::class, 'addProgressUpdate']);
                     Route::apiResource('goals', PerformanceGoalController::class);
@@ -387,6 +389,7 @@ Route::prefix('v1')
                     // Feedback
                     Route::get('feedback/received', [PerformanceFeedbackController::class, 'getReceivedFeedback']);
                     Route::get('feedback/given', [PerformanceFeedbackController::class, 'getGivenFeedback']);
+                    Route::get('feedback/recipients', [PerformanceFeedbackController::class, 'getRecipients']);
                     Route::post('feedback', [PerformanceFeedbackController::class, 'store']);
                     Route::get('feedback/{id}', [PerformanceFeedbackController::class, 'show']);
                     Route::post('feedback/{id}/acknowledge', [PerformanceFeedbackController::class, 'acknowledge']);

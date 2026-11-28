@@ -1,7 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { mount } from "@vue/test-utils";
-import { nextTick, reactive } from "vue";
+import { nextTick, reactive, ref } from "vue";
 
+const permissions = ref(["payroll-create"]);
+
+vi.mock("@/helpers/permissionHelper", () => ({ can: (permission) => permissions.value.includes(permission) }));
 const push = vi.fn();
 const toastSuccess = vi.fn();
 const toastError = vi.fn();
@@ -177,6 +180,7 @@ const flushAsync = async () => {
 
 describe("PayrollReadiness smoke", () => {
     beforeEach(() => {
+        permissions.value = ["payroll-create"];
         payrollStore.loading = false;
         payrollStore.error = null;
         payrollStore.fetchReadinessDashboard = vi.fn(async () => mockDashboard);
@@ -185,6 +189,13 @@ describe("PayrollReadiness smoke", () => {
         toastSuccess.mockClear();
         toastError.mockClear();
         toastWarning.mockClear();
+    });
+
+    it("hides payroll generation action without payroll-create permission", async () => {
+        permissions.value = [];
+        const wrapper = factory();
+        await flushAsync();
+        expect(wrapper.find('[data-testid="readiness-go-generate"]').exists()).toBe(false);
     });
 
     it("renders summary cards with correct values", async () => {
@@ -279,6 +290,7 @@ describe("PayrollReadiness smoke", () => {
     });
 
     it("go to generate payroll button navigates correctly", async () => {
+        permissions.value = ["payroll-create"];
         const wrapper = factory();
         await flushAsync();
 

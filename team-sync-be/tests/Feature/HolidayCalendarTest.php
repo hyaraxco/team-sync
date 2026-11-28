@@ -18,19 +18,25 @@ class HolidayCalendarTest extends TestCase
 
     private User $user;
 
+    private User $manager;
+
     protected function setUp(): void
     {
         parent::setUp();
 
-        // Ensure permission exists
         Permission::firstOrCreate(['name' => 'attendance-menu', 'guard_name' => 'sanctum']);
+        Permission::firstOrCreate(['name' => 'settings-hr-manage', 'guard_name' => 'sanctum']);
         $role = Role::firstOrCreate(['name' => 'HR Admin', 'guard_name' => 'sanctum']);
-        $role->givePermissionTo('attendance-menu');
+        $role->givePermissionTo(['attendance-menu', 'settings-hr-manage']);
 
         $this->admin = User::factory()->create();
         $this->admin->assignRole('HR Admin');
 
         $this->user = User::factory()->create();
+        $managerRole = Role::firstOrCreate(['name' => 'manager', 'guard_name' => 'sanctum']);
+        $managerRole->givePermissionTo('attendance-menu');
+        $this->manager = User::factory()->create();
+        $this->manager->assignRole($managerRole);
     }
 
     public function test_requires_authentication_to_access_holidays()
@@ -89,6 +95,27 @@ class HolidayCalendarTest extends TestCase
         ]);
 
         $response->assertForbidden();
+    }
+
+    public function test_forbids_manager_from_mutating_holidays_with_attendance_menu_only()
+    {
+        $holiday = HolidayCalendar::factory()->create();
+        Sanctum::actingAs($this->manager);
+
+        $this->postJson('/api/v1/holiday-calendars', [
+            'date' => '2026-01-01',
+            'name' => 'Tahun Baru',
+            'type' => 'national_holiday',
+        ])->assertForbidden();
+
+        $this->putJson("/api/v1/holiday-calendars/{$holiday->id}", [
+            'date' => '2026-01-02',
+            'name' => 'Changed',
+            'type' => 'national_holiday',
+        ])->assertForbidden();
+
+        $this->deleteJson("/api/v1/holiday-calendars/{$holiday->id}")->assertForbidden();
+        $this->assertDatabaseHas('holiday_calendars', ['id' => $holiday->id]);
     }
 
     public function test_allows_admin_to_create_a_holiday()

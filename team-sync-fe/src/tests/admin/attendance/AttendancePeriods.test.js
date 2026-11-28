@@ -4,11 +4,15 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import AttendancePeriods from "@/views/admin/attendance/AttendancePeriods.vue";
 import { createPinia, setActivePinia } from "pinia";
+import { ref } from "vue";
 
-const source = readFileSync(
-    join(process.cwd(), "src/views/admin/attendance/AttendancePeriods.vue"),
-    "utf8",
-);
+const permissionState = ref(["attendance-menu", "settings-hr-manage", "payroll-create"]);
+
+vi.mock("@/helpers/permissionHelper", () => ({
+    can: (permission) => permissionState.value.includes(permission),
+}));
+
+const source = readFileSync(join(process.cwd(), "src/views/admin/attendance/AttendancePeriods.vue"), "utf8");
 
 vi.mock("vue-router", () => ({
     useRouter: () => ({ push: vi.fn() }),
@@ -58,5 +62,16 @@ describe("AttendancePeriods.vue", () => {
         expect(source).toContain("Readiness Workspace");
         expect(source).toContain("bg-[var(--color-surface)]");
         expect(source).not.toMatch(/\b(bg-gray-50|bg-green-50|bg-yellow-50|bg-red-50|text-gray-300|text-gray-400)\b/);
+    });
+    it("gates period and payroll actions with their own permissions", () => {
+        setActivePinia(createPinia());
+        permissionState.value = ["attendance-menu", "payroll-readiness-view"];
+        const manager = mount(AttendancePeriods);
+        expect(manager.findAll("button").some((button) => button.text().includes("Create Period"))).toBe(false);
+        expect(manager.findAll("button").some((button) => button.text().includes("Generate Payroll"))).toBe(false);
+
+        permissionState.value = ["attendance-menu", "settings-hr-manage"];
+        const hr = mount(AttendancePeriods);
+        expect(hr.findAll("button").some((button) => button.text().includes("Create Period"))).toBe(true);
     });
 });

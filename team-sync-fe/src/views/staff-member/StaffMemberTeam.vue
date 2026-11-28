@@ -150,19 +150,17 @@ onMounted(async () => {
             <template v-else>
                 <!-- Team Header -->
                 <div class="bg-[var(--color-surface)] border border-brand-border rounded-2xl mb-6 p-6">
-                    <div class="flex items-center gap-6">
+                    <div class="flex flex-col sm:flex-row items-center sm:items-start gap-6">
                         <div class="relative">
                             <div
                                 class="w-32 h-32 relative flex items-center justify-center rounded-full overflow-hidden"
                             >
-                                <div
-                                    class="w-full h-full absolute bg-brand-primary rounded-full"
-                                ></div>
+                                <div class="w-full h-full absolute bg-brand-primary rounded-full"></div>
                                 <Users class="w-16 h-16 text-brand-dark relative z-10" />
                             </div>
                         </div>
-                        <div class="flex-1">
-                            <div class="flex items-center gap-4 mb-3">
+                        <div class="flex-1 text-center sm:text-left">
+                            <div class="flex flex-wrap items-center justify-center sm:justify-start gap-4 mb-3">
                                 <h1 class="text-brand-dark text-3xl font-extrabold">
                                     {{ team?.name || "Loading..." }}
                                 </h1>
@@ -174,7 +172,9 @@ onMounted(async () => {
                                     {{ team.status }}
                                 </span>
                             </div>
-                            <div class="flex items-center gap-6 text-base text-brand-light">
+                            <div
+                                class="flex flex-wrap items-center justify-center sm:justify-start gap-4 sm:gap-6 text-base text-brand-light"
+                            >
                                 <div class="flex items-center gap-2">
                                     <Users class="w-4 h-4" />
                                     <span>{{ members?.length || 0 }} members</span>
@@ -207,7 +207,9 @@ onMounted(async () => {
                                     {{ activeMembersStatus }}
                                 </p>
                             </div>
-                            <div class="w-12 h-12 bg-[var(--color-surface-overlay)] rounded-2xl flex items-center justify-center">
+                            <div
+                                class="w-12 h-12 bg-[var(--color-surface-overlay)] rounded-2xl flex items-center justify-center"
+                            >
                                 <Users class="w-6 h-6 text-brand-dark" />
                             </div>
                         </div>
@@ -223,7 +225,9 @@ onMounted(async () => {
                                 </p>
                                 <p class="text-brand-light text-base font-medium">Active projects</p>
                             </div>
-                            <div class="w-12 h-12 bg-[var(--color-surface-overlay)] rounded-2xl flex items-center justify-center">
+                            <div
+                                class="w-12 h-12 bg-[var(--color-surface-overlay)] rounded-2xl flex items-center justify-center"
+                            >
                                 <Folder class="w-6 h-6 text-brand-dark" />
                             </div>
                         </div>
@@ -239,7 +243,9 @@ onMounted(async () => {
                                 </p>
                                 <p class="text-brand-light text-base font-medium">Team capacity</p>
                             </div>
-                            <div class="w-12 h-12 bg-[var(--color-surface-overlay)] rounded-2xl flex items-center justify-center">
+                            <div
+                                class="w-12 h-12 bg-[var(--color-surface-overlay)] rounded-2xl flex items-center justify-center"
+                            >
                                 <TrendingUp class="w-6 h-6 text-brand-dark" />
                             </div>
                         </div>
@@ -255,7 +261,9 @@ onMounted(async () => {
                                 </p>
                                 <p class="text-brand-light text-base font-medium">Leader</p>
                             </div>
-                            <div class="w-12 h-12 bg-[var(--color-surface-overlay)] rounded-2xl flex items-center justify-center">
+                            <div
+                                class="w-12 h-12 bg-[var(--color-surface-overlay)] rounded-2xl flex items-center justify-center"
+                            >
                                 <User class="w-6 h-6 text-brand-dark" />
                             </div>
                         </div>
@@ -302,10 +310,15 @@ onMounted(async () => {
                 </div>
 
                 <!-- Team Members Section -->
-                <div v-if="activeTab === 'members'" class="bg-[var(--color-surface)] border border-brand-border rounded-2xl p-6 mb-6">
+                <div
+                    v-if="activeTab === 'members'"
+                    class="bg-[var(--color-surface)] border border-brand-border rounded-2xl p-6 mb-6"
+                >
                     <div class="flex items-center justify-between mb-6">
                         <div class="flex items-center gap-3">
-                            <div class="w-12 h-12 bg-[var(--color-surface-overlay)] rounded-xl flex items-center justify-center">
+                            <div
+                                class="w-12 h-12 bg-[var(--color-surface-overlay)] rounded-xl flex items-center justify-center"
+                            >
                                 <Users class="w-6 h-6 text-brand-dark" />
                             </div>
                             <div>
@@ -323,11 +336,12 @@ onMounted(async () => {
                         <div
                             v-for="member in members"
                             :key="member.id"
-                            class="border border-brand-border rounded-2xl hover:ring-2 hover:ring-brand-primary/20 hover:shadow-lg transition-all duration-300 p-4"
+                            class="border border-brand-border rounded-2xl hover:ring-2 hover:ring-brand-primary/20 transition-all duration-300 p-4"
                         >
                             <div class="flex flex-col items-center mb-3">
                                 <div class="relative">
-                                    <img loading="lazy"
+                                    <img
+                                        loading="lazy"
                                         :src="member.staff_member?.user?.profile_photo || DEFAULT_AVATAR"
                                         :alt="member.staff_member?.user?.name"
                                         class="w-[100px] h-[100px] rounded-full object-cover mb-3"
@@ -376,10 +390,15 @@ onMounted(async () => {
                 </div>
 
                 <!-- Projects Section -->
-                <div v-if="activeTab === 'projects'" class="bg-[var(--color-surface)] border border-brand-border rounded-2xl p-6 mb-6">
+                <div
+                    v-if="activeTab === 'projects'"
+                    class="bg-[var(--color-surface)] border border-brand-border rounded-2xl p-6 mb-6"
+                >
                     <div class="flex items-center justify-between mb-6">
                         <div class="flex items-center gap-3">
-                            <div class="w-12 h-12 bg-[var(--color-surface-overlay)] rounded-xl flex items-center justify-center">
+                            <div
+                                class="w-12 h-12 bg-[var(--color-surface-overlay)] rounded-xl flex items-center justify-center"
+                            >
                                 <Folder class="w-6 h-6 text-brand-dark" />
                             </div>
                             <div>
@@ -416,7 +435,9 @@ onMounted(async () => {
                     class="bg-[var(--color-surface)] border border-brand-border rounded-2xl p-6 mb-6"
                 >
                     <div class="flex items-center gap-3 mb-6">
-                        <div class="w-12 h-12 bg-[var(--color-surface-overlay)] rounded-xl flex items-center justify-center">
+                        <div
+                            class="w-12 h-12 bg-[var(--color-surface-overlay)] rounded-xl flex items-center justify-center"
+                        >
                             <FileText class="w-6 h-6 text-brand-dark" />
                         </div>
                         <div>

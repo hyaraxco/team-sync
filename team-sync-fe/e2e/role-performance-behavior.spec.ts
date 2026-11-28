@@ -108,6 +108,46 @@ test.describe("Five-role performance behavior", () => {
     });
   }
 
+  test("Manager feedback recipients are scoped to led teams and out-of-scope recipients return 403", async ({ browser }) => {
+    const manager = await actor(browser, "manager");
+    const employee = await actor(browser, "employee");
+    const finance = await actor(browser, "finance");
+    try {
+      const recipientsResponse = manager.page.waitForResponse((response) =>
+        response.url() === `${apiBase}/performance/feedback/recipients` && response.request().method() === "GET",
+      );
+      await manager.page.goto("/admin/performance/feedback/give");
+      const response = await recipientsResponse;
+      expect(response.status()).toBe(200);
+
+      const select = manager.page.locator('select[name="staff_member_id"]');
+      await expect(select).toBeVisible();
+      await expect(select.locator(`option[value="${employee.profile.id}"]`)).toHaveCount(1);
+      await expect(select.locator(`option[value="${finance.profile.id}"]`)).toHaveCount(0);
+
+      const content = `Manager scoped feedback ${Date.now()}`;
+      await select.selectOption(String(employee.profile.id));
+      await manager.page.locator('textarea[name="content"]').fill(content);
+      const sent = manager.page.waitForResponse((res) =>
+        res.url() === `${apiBase}/performance/feedback` && res.request().method() === "POST",
+      );
+      await manager.page.locator('form button[type="submit"]').click();
+      expect((await sent).status()).toBe(201);
+      await expect(manager.page.getByText("Feedback sent", { exact: true })).toBeVisible();
+
+      const forbidden = await manager.page.request.post(`${apiBase}/performance/feedback`, {
+        data: {
+          staff_member_id: finance.profile.id,
+          feedback_type: "positive",
+          content: "Out-of-scope feedback attempt",
+        },
+      });
+      expect(forbidden.status()).toBe(403);
+    } finally {
+      await Promise.all([manager.context.close(), employee.context.close(), finance.context.close()]);
+    }
+  });
+
   test("Staff self-assessment advances through assigned Manager review and HR calibration while all five roles see only their own reviews", async ({ browser }) => {
     const actors: (PerformanceActor & { role: RoleName })[] = [];
     try {
@@ -371,7 +411,21 @@ test.describe("Five-role performance behavior", () => {
       expect(members, "Staff fixture must be an active member of a Manager-led team").toContain(employee.profile.id);
       expect(members, "Finance fixture must remain outside the Manager-led teams").not.toContain(finance.profile.id);
       const payload = { title: `RBAC assigned goal ${Date.now()}`, goal_type: "development", start_date: "2026-01-01", due_date: "2026-01-02" };
-      const assigned = await manager.page.request.post(`${apiBase}/performance/goals`, { data: { ...payload, staff_member_id: employee.profile.id } });
+      await visitList(manager.page, "goals/team-goals", "goals/team-goals", "Team Goals");
+      await manager.page.getByRole("button", { name: "Assign Goal", exact: true }).click();
+      const assigneeSelect = manager.page.locator('select[name="staff_member_id"]');
+      await expect(assigneeSelect.locator(`option[value="${employee.profile.id}"]`)).toHaveCount(1);
+      await expect(assigneeSelect.locator(`option[value="${finance.profile.id}"]`)).toHaveCount(0);
+      await assigneeSelect.selectOption(String(employee.profile.id));
+      await manager.page.locator('input[name="title"]').fill(payload.title);
+      await manager.page.locator('select[name="goal_type"]').selectOption(payload.goal_type);
+      await manager.page.locator('input[name="start_date"]').fill(payload.start_date);
+      await manager.page.locator('input[name="due_date"]').fill(payload.due_date);
+      const assignedResponse = manager.page.waitForResponse((response) =>
+        response.url() === `${apiBase}/performance/goals` && response.request().method() === "POST",
+      );
+      await manager.page.locator('#assign-team-goal-form button[type="submit"]').click();
+      const assigned = await assignedResponse;
       expect(assigned.status()).toBe(201);
       const goal = (await assigned.json()).data;
       goals.push({ page: employee.page, id: goal.id });

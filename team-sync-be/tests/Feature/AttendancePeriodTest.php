@@ -8,6 +8,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
 
 class AttendancePeriodTest extends TestCase
@@ -22,8 +23,10 @@ class AttendancePeriodTest extends TestCase
 
         // Ensure permission exists
         Permission::firstOrCreate(['name' => 'attendance-menu', 'guard_name' => 'sanctum']);
+        Permission::firstOrCreate(['name' => 'settings-hr-manage', 'guard_name' => 'sanctum']);
         $role = Role::firstOrCreate(['name' => 'HR Admin', 'guard_name' => 'sanctum']);
-        $role->givePermissionTo('attendance-menu');
+        $role->givePermissionTo(['attendance-menu', 'settings-hr-manage']);
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
 
         $this->admin = User::factory()->create();
         $this->admin->assignRole('HR Admin');

@@ -74,6 +74,9 @@ class PerformanceNotificationTest extends TestCase
         [$giverUser, $giverProfile] = $this->createUserWithProfile('manager');
         [$recipientUser, $recipientProfile] = $this->createUserWithProfile('staff');
 
+        $team = Team::factory()->create(['team_lead_id' => $giverUser->id]);
+        TeamMember::factory()->create(['team_id' => $team->id, 'staff_member_id' => $recipientProfile->id]);
+
         Sanctum::actingAs($giverUser);
 
         $this->postJson('/api/v1/performance/feedback', [
@@ -98,6 +101,9 @@ class PerformanceNotificationTest extends TestCase
     {
         [$giverUser, $giverProfile] = $this->createUserWithProfile('manager');
         [, $recipientProfile] = $this->createUserWithProfile('staff');
+
+        $team = Team::factory()->create(['team_lead_id' => $giverUser->id]);
+        TeamMember::factory()->create(['team_id' => $team->id, 'staff_member_id' => $recipientProfile->id]);
 
         Sanctum::actingAs($giverUser);
 

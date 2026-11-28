@@ -58,7 +58,10 @@ const factory = () =>
                 },
                 Pagination: defineComponent({ name: "Pagination", template: '<div class="pagination-stub"></div>' }),
                 EmptyState: defineComponent({ name: "EmptyState", template: '<div class="empty-state-stub"></div>' }),
-                StatusBadge: defineComponent({ name: "StatusBadge", template: '<div class="status-badge-stub"></div>' }),
+                StatusBadge: defineComponent({
+                    name: "StatusBadge",
+                    template: '<div class="status-badge-stub"></div>',
+                }),
             },
         },
     });

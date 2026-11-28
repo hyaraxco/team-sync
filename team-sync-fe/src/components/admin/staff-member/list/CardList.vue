@@ -29,11 +29,12 @@ const goToDetail = () => {
 <template>
     <!-- Employee Card 1 -->
     <div
-        class="border border-brand-border rounded-2xl hover:ring-2 hover:ring-brand-primary/20 hover:shadow-lg transition-all duration-300 p-4"
+        class="border border-brand-border rounded-2xl hover:ring-2 hover:ring-brand-primary/20 transition-all duration-300 p-4"
     >
         <div class="flex flex-col items-center mb-3">
             <div class="relative">
-                <img loading="lazy"
+                <img
+                    loading="lazy"
                     :src="data?.user?.profile_photo || DEFAULT_AVATAR"
                     alt="Sarah Johnson"
                     class="w-20 h-20 rounded-full object-cover mb-3"

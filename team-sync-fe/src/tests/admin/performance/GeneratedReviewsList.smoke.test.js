@@ -37,11 +37,19 @@ vi.mock("@/stores/staffMember", () => ({
         fetchStaffMembers: vi.fn(),
     }),
 }));
+const authState = vi.hoisted(() => ({
+    permissions: ["review-cycle-manage", "review-assign-reviewer"],
+}));
+
+vi.mock("@/helpers/permissionHelper", () => ({
+    can: (permission) => authState.permissions.includes(permission),
+}));
 
 describe("GeneratedReviewsList.vue Smoke Test", () => {
     beforeEach(() => {
         setActivePinia(createPinia());
         vi.clearAllMocks();
+        authState.permissions = ["review-cycle-manage", "review-assign-reviewer"];
     });
 
     it('keeps confirmation busy until generation completes', async () => {
@@ -145,5 +153,29 @@ describe("GeneratedReviewsList.vue Smoke Test", () => {
         });
 
         expect(wrapper.text()).toContain("Unassigned");
+    });
+
+    it("hides generation and reviewer override controls without required permissions", () => {
+        authState.permissions = ["performance-menu"];
+        const wrapper = mount(GeneratedReviewsList, {
+            global: { plugins: [createPinia()] },
+            props: {
+                cycle: {
+                    id: 1,
+                    status: "active",
+                    reviews: [
+                        {
+                            id: 10,
+                            status: "pending_self",
+                            staff_member: { id: 1, user: { name: "Ahmad Fauzi" } },
+                            reviewer: null,
+                        },
+                    ],
+                },
+            },
+        });
+
+        expect(wrapper.text()).not.toContain("Generate Reviews");
+        expect(wrapper.find('button[title="Override Reviewer"]').exists()).toBe(false);
     });
 });

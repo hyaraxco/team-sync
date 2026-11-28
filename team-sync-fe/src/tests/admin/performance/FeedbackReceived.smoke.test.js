@@ -107,6 +107,13 @@ describe("FeedbackReceived smoke", () => {
         performanceFeedbackRefs.receivedFeedback.value = [];
         performanceFeedbackRefs.feedbackLoading.value = false;
         performanceFeedbackRefs.error.value = null;
+        authRefs.user.value = {
+            id: 1,
+            name: "Ahmad Fauzi",
+            email: "john@example.com",
+            roles: ["staff"],
+            permissions: ["performance-menu"],
+        };
     });
 
     it("renders without crashing", () => {
@@ -146,5 +153,20 @@ describe("FeedbackReceived smoke", () => {
         const wrapper = factory();
         expect(wrapper.text()).toContain("Jane Manager");
         expect(wrapper.text()).toContain("Great work on the project!");
+    });
+
+    it("shows Given and Give Feedback links only when feedback-give is permitted", () => {
+        const staffWrapper = factory();
+        expect(staffWrapper.text()).not.toContain("Feedback Given");
+        expect(staffWrapper.text()).not.toContain("Give Feedback");
+
+        authRefs.user.value = {
+            ...authRefs.user.value,
+            roles: ["manager"],
+            permissions: ["performance-menu", "feedback-give"],
+        };
+        const managerWrapper = factory();
+        expect(managerWrapper.text()).toContain("Feedback Given");
+        expect(managerWrapper.text()).toContain("Give Feedback");
     });
 });

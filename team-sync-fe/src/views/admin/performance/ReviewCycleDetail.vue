@@ -166,7 +166,7 @@ onMounted(async () => {
                 <ArrowLeft class="w-5 h-5 text-brand-dark" />
             </button>
             <div class="flex-1">
-                <div v-if="cyclesLoading" class="h-8 w-64 bg-gray-200 animate-pulse rounded" />
+                <div v-if="cyclesLoading" class="h-8 w-64 bg-[var(--color-surface-overlay)] motion-safe:animate-pulse rounded" />
                 <template v-else-if="currentCycle">
                     <div class="flex items-center gap-3 flex-wrap">
                         <h1 class="text-3xl font-bold text-brand-dark">
@@ -176,7 +176,7 @@ onMounted(async () => {
                             :value="currentCycle.status"
                             :label="cycleStatusConfig[currentCycle.status]?.label"
                         />
-                        <span class="px-3 py-1 bg-gray-100 text-gray-700 rounded-full text-sm font-medium">
+                        <span class="px-3 py-1 bg-[var(--color-surface-overlay)] text-brand-dark border border-brand-border rounded-full text-sm font-medium">
                             {{ cycleTypeLabel[currentCycle.cycle_type] }}
                         </span>
                     </div>
@@ -371,7 +371,7 @@ onMounted(async () => {
 
                 <!-- Loading skeleton -->
                 <div v-if="topsisLoading" class="space-y-3">
-                    <div v-for="i in 4" :key="i" class="h-16 bg-gray-100 animate-pulse rounded-xl" />
+                    <div v-for="i in 4" :key="i" class="h-16 bg-[var(--color-surface-overlay)] motion-safe:animate-pulse rounded-xl" />
                 </div>
 
                 <!-- Ranking Table -->

@@ -23,6 +23,14 @@ const mockEmployeeStore = {
     fetchStaffMembers: vi.fn().mockResolvedValue([]),
 };
 
+const mockProjectStore = {
+    fetchProjectMembers: vi.fn().mockResolvedValue([]),
+};
+
+vi.mock("@/stores/project", () => ({
+    useProjectStore: () => mockProjectStore,
+}));
+
 vi.mock("@/stores/task", () => ({
     useTaskStore: () => mockTaskStore,
 }));
@@ -102,7 +110,7 @@ const makeTask = (overrides = {}) => ({
     ...overrides,
 });
 
-const factory = (task, authUser) => {
+const factory = (task, authUser, propOverrides = {}) => {
     mockAuthUser.value = authUser;
 
     return mount(TaskDetailModal, {
@@ -110,6 +118,7 @@ const factory = (task, authUser) => {
             task,
             isOpen: true,
             projectId: 1,
+            ...propOverrides,
         },
         global: {
             stubs: {
@@ -141,6 +150,7 @@ describe("TaskDetailModal - Permission Matrix", () => {
             }
         });
         mockEmployeeStore.fetchStaffMembers.mockClear();
+        mockProjectStore.fetchProjectMembers.mockClear();
     });
 
     // --- canManageAssignee (task-edit + (project-edit OR isProjectLeader) + !locked) ---
@@ -322,6 +332,77 @@ describe("TaskDetailModal - Permission Matrix", () => {
         it("returns false for manager", () => {
             const wrapper = factory(makeTask({ status: "todo" }), buildUser("manager"));
             expect(wrapper.vm.canSearchStaffMembers).toBe(false);
+        });
+    });
+
+    // --- assignee candidate loading ---
+    describe("assignee candidate loading", () => {
+        it("fetches project members for project leader without staff-member-list permission", async () => {
+            mockProjectStore.fetchProjectMembers.mockResolvedValue([
+                { id: 101, user: { name: "Squad Dev" }, job_information: { job_title: "Developer" } },
+            ]);
+            const leaderUser = {
+                employee_profile: { id: 500 },
+                roles: [{ name: "staff" }],
+                permissions: ["task-edit", "task-list"],
+            };
+            const task = makeTask({ status: "todo", project: { leader: { id: 500 } } });
+            const wrapper = factory(task, leaderUser);
+            await flushPromises();
+
+            expect(mockProjectStore.fetchProjectMembers).toHaveBeenCalledWith(1);
+            expect(mockEmployeeStore.fetchStaffMembers).not.toHaveBeenCalled();
+            expect(wrapper.vm.canManageAssignee).toBe(true);
+            expect(wrapper.vm.canSearchStaffMembers).toBe(false);
+            expect(wrapper.vm.availableAssignees).toHaveLength(1);
+            expect(wrapper.vm.availableAssignees[0].user.name).toBe("Squad Dev");
+        });
+
+        it("does not fetch project members for manager who lacks task-edit", async () => {
+            const managerUser = buildUser("manager");
+            const wrapper = factory(makeTask({ status: "todo" }), managerUser);
+            await flushPromises();
+
+            expect(wrapper.vm.canManageAssignee).toBe(false);
+            expect(mockProjectStore.fetchProjectMembers).not.toHaveBeenCalled();
+            expect(mockEmployeeStore.fetchStaffMembers).not.toHaveBeenCalled();
+        });
+
+        it("re-fetches when isOpen becomes true and filters candidates locally", async () => {
+            mockProjectStore.fetchProjectMembers.mockResolvedValue([
+                {
+                    id: 101,
+                    user: { name: "Alice Wonderland" },
+                    job_information: { job_title: "Designer" },
+                    code: "EMP-01",
+                },
+                { id: 102, user: { name: "Bob Builder" }, job_information: { job_title: "Engineer" }, code: "EMP-02" },
+            ]);
+            const leaderUser = {
+                employee_profile: { id: 500 },
+                roles: [{ name: "staff" }],
+                permissions: ["task-edit", "task-list"],
+            };
+            const task = makeTask({ status: "todo", project: { leader: { id: 500 } } });
+            const wrapper = factory(task, leaderUser, { isOpen: false });
+            await flushPromises();
+
+            expect(mockProjectStore.fetchProjectMembers).not.toHaveBeenCalled();
+
+            await wrapper.setProps({ isOpen: true });
+            await flushPromises();
+
+            expect(mockProjectStore.fetchProjectMembers).toHaveBeenCalledWith(1);
+            expect(wrapper.vm.availableAssignees).toHaveLength(2);
+
+            // Local search by title
+            wrapper.vm.searchAssignee = "engineer";
+            expect(wrapper.vm.availableAssignees).toHaveLength(1);
+            expect(wrapper.vm.availableAssignees[0].user.name).toBe("Bob Builder");
+
+            // Close modal resets search
+            await wrapper.setProps({ isOpen: false });
+            expect(wrapper.vm.searchAssignee).toBe("");
         });
     });
 
@@ -804,7 +885,10 @@ describe("TaskDetailModal - Permission Matrix", () => {
 
             const commentCard = wrapper.findAll(".border").find((element) => element.text().includes("Mock comment"));
             await commentCard.findAll("button")[1].trigger("click");
-            await wrapper.findAll("button").find((button) => button.text() === "Cancel confirmation").trigger("click");
+            await wrapper
+                .findAll("button")
+                .find((button) => button.text() === "Cancel confirmation")
+                .trigger("click");
 
             expect(mockTaskStore.deleteTaskComment).not.toHaveBeenCalled();
         });
@@ -825,7 +909,10 @@ describe("TaskDetailModal - Permission Matrix", () => {
             const commentCard = wrapper.findAll(".border").find((element) => element.text().includes("Mock comment"));
             await commentCard.findAll("button")[1].trigger("click");
             expect(mockTaskStore.deleteTaskComment).not.toHaveBeenCalled();
-            await wrapper.findAll("button").find((button) => button.text() === "Confirm").trigger("click");
+            await wrapper
+                .findAll("button")
+                .find((button) => button.text() === "Confirm")
+                .trigger("click");
             await flushPromises();
 
             expect(mockTaskStore.deleteTaskComment).toHaveBeenCalledTimes(1);

@@ -1,14 +1,17 @@
 <script setup>
 import { ref, onMounted, computed } from "vue";
+import { RouterLink } from "vue-router";
 import { storeToRefs } from "pinia";
 import { usePerformanceFeedbackStore } from "@/stores/performanceFeedback";
 import { ThumbsUp, AlertCircle, MessageCircle, EyeOff } from "lucide-vue-next";
+import { can } from "@/helpers/permissionHelper";
 import MainCard from "@/components/common/MainCard.vue";
 import EmptyState from "@/components/common/EmptyState.vue";
 import StatusBadge from "@/components/common/StatusBadge.vue";
 
 const feedbackStore = usePerformanceFeedbackStore();
-const { givenFeedback, feedbackLoading } = storeToRefs(feedbackStore);
+const { givenFeedback, feedbackLoading, error } = storeToRefs(feedbackStore);
+const canGiveFeedback = computed(() => can("feedback-give"));
 
 const selectedType = ref("all");
 const selectedCategory = ref("all");
@@ -48,17 +51,40 @@ const feedbackTypeConfig = {
 };
 
 onMounted(async () => {
-    await feedbackStore.fetchGivenFeedback();
+    await loadGivenFeedback();
 });
+const loadGivenFeedback = async () => {
+    try {
+        await feedbackStore.fetchGivenFeedback();
+    } catch {
+        // Store error is rendered inline
+    }
+};
+
 </script>
 
 <template>
     <div class="space-y-6">
-        <div class="flex items-center justify-between">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
                 <h1 class="text-3xl font-bold text-brand-dark">Feedback Given</h1>
                 <p class="text-brand-light mt-1">View and track feedback you have shared with colleagues</p>
             </div>
+            <nav aria-label="Feedback views" class="flex flex-wrap items-center gap-2">
+                <RouterLink
+                    :to="{ name: 'admin.performance.feedback.received' }"
+                    class="px-4 py-2 rounded-lg border border-brand-border bg-[var(--color-surface)] text-brand-dark hover:bg-[var(--color-surface-overlay)] text-sm font-semibold transition-colors"
+                >
+                    Feedback Received
+                </RouterLink>
+                <RouterLink
+                    v-if="canGiveFeedback"
+                    :to="{ name: 'admin.performance.feedback.give' }"
+                    class="px-4 py-2 rounded-lg bg-primary-700 text-white hover:bg-primary-800 text-sm font-semibold transition-colors"
+                >
+                    Give Feedback
+                </RouterLink>
+            </nav>
         </div>
 
         <div class="bg-[var(--color-surface)] border border-brand-border rounded-2xl p-4 sm:p-6 space-y-6">
@@ -91,20 +117,30 @@ onMounted(async () => {
                 </div>
             </div>
 
-            <div v-if="feedbackLoading" class="flex justify-center items-center py-12">
+            <div v-if="feedbackLoading" role="status" class="flex justify-center items-center py-12">
                 <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-brand-primary"></div>
+                <span class="sr-only">Loading given feedback...</span>
+            </div>
+
+            <div v-else-if="error" class="space-y-4">
+                <div class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
+                    {{ error }}
+                </div>
+                <button type="button" class="btn-secondary cursor-pointer" @click="loadGivenFeedback">
+                    Retry
+                </button>
             </div>
 
         <div v-else-if="filteredFeedback.length > 0" class="space-y-4">
             <div v-for="(feedback, index) in filteredFeedback" :key="feedback.id" class="relative">
                 <div
                     v-if="index < filteredFeedback.length - 1"
-                    class="absolute left-6 top-16 bottom-0 w-0.5 bg-gray-200"
+                    class="absolute left-6 top-16 bottom-0 w-0.5 bg-[var(--color-border-default)]"
                 ></div>
 
                 <MainCard class="relative hover:ring-2 hover:ring-brand-primary/20 transition-shadow duration-200">
                     <div
-                        class="absolute left-0 top-6 w-12 h-12 rounded-full flex items-center justify-center border-4 border-white"
+                        class="absolute left-0 top-6 w-12 h-12 rounded-full flex items-center justify-center border-4 border-[var(--color-surface)]"
                         :class="feedbackTypeConfig[feedback.feedback_type]?.color"
                     >
                         <component
@@ -124,7 +160,7 @@ onMounted(async () => {
                                     <StatusBadge :value="feedback.feedback_type" type="status" />
                                     <span
                                         v-if="feedback.is_private"
-                                        class="flex items-center gap-1 px-2 py-1 bg-gray-100 text-gray-600 rounded text-xs"
+                                        class="flex items-center gap-1 px-2 py-1 bg-[var(--color-surface-overlay)] text-brand-dark border border-brand-border rounded text-xs"
                                     >
                                         <EyeOff class="w-3 h-3" />
                                         Private

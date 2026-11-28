@@ -310,16 +310,16 @@ onMounted(async () => {
                 </button>
             </div>
 
-            <div v-if="goalsLoading" class="flex justify-center items-center py-12">
+            <div v-if="goalsLoading" role="status" class="flex justify-center items-center py-12">
                 <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-brand-primary"></div>
+                <span class="sr-only">Loading goals...</span>
             </div>
 
         <div v-else-if="filteredGoals.length > 0" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             <MainCard
                 v-for="goal in filteredGoals"
                 :key="goal.id"
-                class="hover:ring-2 hover:ring-brand-primary/20 transition-all duration-200 cursor-pointer group relative overflow-hidden"
-                @click="viewGoal(goal.id)"
+                class="hover:ring-2 hover:ring-brand-primary/20 transition-all duration-200 group relative overflow-hidden"
             >
                 <div class="absolute top-4 right-4">
                     <div class="flex items-center gap-2">
@@ -332,17 +332,24 @@ onMounted(async () => {
 
                         <div v-if="canManageGoal(goal)" class="relative">
                             <button
-                                class="p-1.5 rounded-md hover:bg-gray-100 transition-colors"
+                                type="button"
+                                class="p-1.5 rounded-md hover:bg-[var(--color-surface-overlay)] transition-colors cursor-pointer"
                                 title="Actions"
+                                aria-label="Goal actions"
+                                aria-haspopup="menu"
+                                :aria-expanded="openActionMenuId === goal.id"
                                 @click.stop="toggleActionMenu(goal.id)"
+                                @keydown.escape="openActionMenuId = null"
                             >
                                 <MoreVertical class="w-4 h-4 text-brand-light" />
                             </button>
 
                             <div
                                 v-if="openActionMenuId === goal.id"
-                                class="absolute right-0 mt-2 w-36 bg-[var(--color-surface)] border border-gray-200 rounded-lg shadow-lg py-1 z-10"
+                                role="menu"
+                                class="absolute right-0 mt-2 w-36 bg-[var(--color-surface)] border border-brand-border rounded-lg shadow-lg py-1 z-10"
                                 @click.stop
+                                @keydown.escape="openActionMenuId = null"
                             >
                                 <button
                                     class="w-full px-3 py-2 text-sm text-left text-brand-dark hover:bg-[var(--color-surface-raised)] flex items-center gap-2"
@@ -367,10 +374,14 @@ onMounted(async () => {
                     <div>
                         <div class="flex items-start gap-3 mb-2">
                             <Target class="w-6 h-6 text-brand-primary flex-shrink-0 mt-1" />
-                            <h3
-                                class="text-lg font-semibold text-brand-dark group-hover:text-brand-primary transition-colors"
-                            >
-                                {{ goal.title }}
+                            <h3 class="text-lg font-semibold text-brand-dark group-hover:text-brand-primary transition-colors">
+                                <button
+                                    type="button"
+                                    class="text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary rounded cursor-pointer"
+                                    @click.stop="viewGoal(goal.id)"
+                                >
+                                    {{ goal.title }}
+                                </button>
                             </h3>
                         </div>
                         <p class="text-sm text-brand-light line-clamp-2">

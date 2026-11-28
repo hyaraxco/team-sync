@@ -13,7 +13,7 @@ const DataTableCardStub = defineComponent({
 const TableStateRowsStub = defineComponent({
     name: "TableStateRows",
     props: ["loading", "empty", "colspan"],
-    template: "<tr v-if=\"loading || empty\"><td>stub</td></tr>",
+    template: '<tr v-if="loading || empty"><td>stub</td></tr>',
 });
 const EmployeeCellStub = defineComponent({
     name: "EmployeeCell",

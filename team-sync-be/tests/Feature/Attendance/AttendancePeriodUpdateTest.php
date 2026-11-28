@@ -17,18 +17,26 @@ class AttendancePeriodUpdateTest extends TestCase
 
     private User $admin;
 
+    private User $manager;
+
     protected function setUp(): void
     {
         parent::setUp();
 
         Permission::firstOrCreate(['name' => 'attendance-menu', 'guard_name' => 'sanctum']);
+        Permission::firstOrCreate(['name' => 'settings-hr-manage', 'guard_name' => 'sanctum']);
         $role = Role::firstOrCreate(['name' => 'HR Admin', 'guard_name' => 'sanctum']);
-        $role->givePermissionTo('attendance-menu');
+        $role->givePermissionTo(['attendance-menu', 'settings-hr-manage']);
 
         app(PermissionRegistrar::class)->forgetCachedPermissions();
 
         $this->admin = User::factory()->create();
         $this->admin->assignRole('HR Admin');
+
+        $managerRole = Role::firstOrCreate(['name' => 'manager', 'guard_name' => 'sanctum']);
+        $managerRole->givePermissionTo('attendance-menu');
+        $this->manager = User::factory()->create();
+        $this->manager->assignRole($managerRole);
     }
 
     public function test_unauthenticated_user_cannot_update_period(): void
@@ -173,5 +181,24 @@ class AttendancePeriodUpdateTest extends TestCase
         $this->putJson("/api/v1/attendance-periods/{$period->id}", [])
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['status']);
+    }
+
+    public function test_manager_cannot_create_or_change_company_attendance_period(): void
+    {
+        Sanctum::actingAs($this->manager);
+        $period = AttendancePeriod::factory()->create(['status' => AttendancePeriod::STATUS_OPEN]);
+
+        $this->putJson("/api/v1/attendance-periods/{$period->id}", [
+            'status' => AttendancePeriod::STATUS_REVIEW,
+        ])->assertForbidden();
+        $this->assertDatabaseHas('attendance_periods', [
+            'id' => $period->id,
+            'status' => AttendancePeriod::STATUS_OPEN,
+        ]);
+        $this->postJson('/api/v1/attendance-periods', [
+            'start_date' => '2026-04-26',
+            'end_date' => '2026-05-25',
+            'cutoff_date' => '2026-05-25',
+        ])->assertForbidden();
     }
 }

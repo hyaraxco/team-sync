@@ -25,12 +25,20 @@
             </div>
 
             <!-- Loading State -->
-            <div v-else-if="loading" class="rounded-2xl border border-brand-border p-4 space-y-4" style="background: var(--color-surface)">
-                <div v-for="i in 5" :key="i" class="h-16 bg-brand-border/40 rounded-2xl animate-pulse" />
+            <div
+                v-else-if="loading"
+                class="rounded-2xl border border-brand-border p-4 space-y-4"
+                style="background: var(--color-surface)"
+            >
+                <div v-for="i in 5" :key="i" class="h-16 bg-brand-border/40 rounded-2xl motion-safe:animate-pulse" />
             </div>
 
             <!-- Empty State -->
-            <div v-else-if="!filteredMismatches.length" class="border border-brand-border rounded-2xl p-6" style="background: var(--color-surface)">
+            <div
+                v-else-if="!filteredMismatches.length"
+                class="border border-brand-border rounded-2xl p-6"
+                style="background: var(--color-surface)"
+            >
                 <EmptyState
                     icon="AlertTriangle"
                     title="No policy mismatches"
@@ -40,7 +48,11 @@
             </div>
 
             <!-- Table -->
-            <div v-else class="border border-brand-border rounded-2xl overflow-hidden" style="background: var(--color-surface)">
+            <div
+                v-else
+                class="border border-brand-border rounded-2xl overflow-hidden"
+                style="background: var(--color-surface)"
+            >
                 <div class="overflow-x-auto">
                     <table class="w-full text-left">
                         <thead>

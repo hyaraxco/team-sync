@@ -377,9 +377,16 @@ class AttendanceRepository implements AttendanceRepositoryInterface
 
     public function getStatistics()
     {
+        $user = Auth::user();
+        $isManager = $user && $user->hasRole('manager') && ! $user->hasAnyRole(['hr', 'superadmin']);
+        $manageableEmployeeIds = $isManager ? $this->getManageableEmployeeIdsForManager() : null;
         $cacheKey = CacheConstants::CACHE_KEY_ATTENDANCE_STATISTICS.now()->format('Y-m-d-H');
 
-        return cache()->remember($cacheKey, CacheConstants::ONE_HOUR, function () {
+        if ($isManager) {
+            $cacheKey .= '_manager_'.$user->id.'_'.hash('sha256', implode(',', $manageableEmployeeIds));
+        }
+
+        $calculate = function () use ($manageableEmployeeIds) {
             $today = now()->format('Y-m-d');
             $yesterday = now()->subDay()->format('Y-m-d');
             $lastWeekStart = now()->subWeek()->startOfWeek()->format('Y-m-d');
@@ -387,6 +394,8 @@ class AttendanceRepository implements AttendanceRepositoryInterface
 
             // Single optimized query for attendance stats
             $attendanceStats = DB::table('attendances')
+                ->whereNull('attendances.deleted_at')
+                ->when($manageableEmployeeIds !== null, fn ($query) => $query->whereIn('staff_member_id', $manageableEmployeeIds))
                 ->selectRaw("
                     COUNT(CASE
                         WHEN DATE(date) = ?
@@ -433,13 +442,19 @@ class AttendanceRepository implements AttendanceRepositoryInterface
             $remoteToday = DB::table('attendances')
                 ->join('staff_member_profiles', 'attendances.staff_member_id', '=', 'staff_member_profiles.id')
                 ->join('job_information', 'staff_member_profiles.id', '=', 'job_information.staff_member_id')
+                ->whereNull('attendances.deleted_at')
+                ->whereNull('staff_member_profiles.deleted_at')
+                ->whereNull('job_information.deleted_at')
                 ->where('attendances.date', '>=', $today.' 00:00:00')
                 ->where('attendances.date', '<=', $today.' 23:59:59')
                 ->where('job_information.work_location', 'remote')
+                ->when($manageableEmployeeIds !== null, fn ($query) => $query->whereIn('attendances.staff_member_id', $manageableEmployeeIds))
                 ->count();
 
             // Leave requests stats
             $leaveStats = DB::table('leave_requests')
+                ->whereNull('leave_requests.deleted_at')
+                ->when($manageableEmployeeIds !== null, fn ($query) => $query->whereIn('staff_member_id', $manageableEmployeeIds))
                 ->selectRaw("
                     COUNT(CASE
                         WHEN status = 'approved'
@@ -451,10 +466,11 @@ class AttendanceRepository implements AttendanceRepositoryInterface
                 ", [$today, $today])
                 ->first();
 
-            // Get cached employee count
-            $totalEmployees = cache()->remember(CacheConstants::CACHE_KEY_EMPLOYEE_TOTAL_COUNT, CacheConstants::ONE_HOUR, function () {
-                return DB::table('staff_member_profiles')->count();
-            });
+            $employeesQuery = DB::table('staff_member_profiles')->whereNull('deleted_at');
+            if ($manageableEmployeeIds !== null) {
+                $employeesQuery->whereIn('id', $manageableEmployeeIds);
+            }
+            $totalEmployees = $employeesQuery->count();
 
             // Calculate rates
             $presentToday = (int) $attendanceStats->present_today;
@@ -484,11 +500,15 @@ class AttendanceRepository implements AttendanceRepositoryInterface
                 'rate_change' => round($attendanceRate - $lastWeekRate, 1),
                 'pending_requests' => (int) $leaveStats->pending_requests,
             ];
-        });
+        };
+
+        return $isManager
+            ? $calculate()
+            : cache()->remember($cacheKey, CacheConstants::ONE_HOUR, $calculate);
     }
 
     /**
-     * Clear attendance statistics cache
+     * Clear attendance statistics cache.
      */
     public function clearAttendanceCache(): void
     {

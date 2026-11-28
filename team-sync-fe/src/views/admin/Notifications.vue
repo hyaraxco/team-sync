@@ -140,12 +140,12 @@ onMounted(() => {
             <div
                 v-for="index in 5"
                 :key="`notifications-skeleton-${index}`"
-                class="flex items-start gap-3 animate-pulse"
+                class="flex items-start gap-3 motion-safe:animate-pulse"
             >
-                <div class="h-11 w-11 rounded-xl bg-primary-50"></div>
+                <div class="h-11 w-11 rounded-xl bg-[var(--color-surface-overlay)]"></div>
                 <div class="flex-1 space-y-2 pt-1">
-                    <div class="h-2.5 w-3/4 rounded-full bg-gray-200"></div>
-                    <div class="h-2 w-1/2 rounded-full bg-gray-100"></div>
+                    <div class="h-2.5 w-3/4 rounded-full bg-[var(--color-surface-raised)]"></div>
+                    <div class="h-2 w-1/2 rounded-full bg-[var(--color-surface-overlay)]"></div>
                 </div>
             </div>
         </div>

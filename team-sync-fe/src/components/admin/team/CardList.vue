@@ -12,15 +12,13 @@ defineProps({
 </script>
 <template>
     <div
-        class="border border-brand-border rounded-2xl hover:ring-2 hover:ring-brand-primary/20 hover:shadow-lg transition-all duration-300 p-4"
+        class="border border-brand-border rounded-2xl hover:ring-2 hover:ring-brand-primary/20 transition-all duration-300 p-4"
     >
         <div class="flex items-center justify-between mb-3">
             <div class="flex items-center gap-3">
                 <div class="w-14 h-14 relative flex items-center justify-center rounded-xl overflow-hidden">
                     <!-- Main blue background -->
-                    <div
-                        class="w-full h-full absolute bg-brand-primary rounded-xl"
-                    ></div>
+                    <div class="w-full h-full absolute bg-brand-primary rounded-xl"></div>
                     <!-- Lucide icon -->
                     <img loading="lazy" :src="data.icon" alt="Team Icon" class="w-6 h-6 text-white relative z-10" />
                 </div>
@@ -38,7 +36,8 @@ defineProps({
         <!-- Team Leader Section -->
         <div class="mb-4" v-if="data.leader">
             <div class="flex items-center gap-3">
-                <img loading="lazy"
+                <img
+                    loading="lazy"
                     :src="data.leader.profile_photo || DEFAULT_AVATAR"
                     alt="Team Lead"
                     class="w-12 h-12 rounded-full object-cover"

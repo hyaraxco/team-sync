@@ -22,6 +22,14 @@ const mockEmployeeStore = {
     fetchStaffMembers: vi.fn().mockResolvedValue([]),
 };
 
+const mockProjectStore = {
+    fetchProjectMembers: vi.fn().mockResolvedValue([]),
+};
+
+vi.mock("@/stores/project", () => ({
+    useProjectStore: () => mockProjectStore,
+}));
+
 vi.mock("@/stores/task", () => ({
     useTaskStore: () => mockTaskStore,
 }));

@@ -44,7 +44,7 @@ const handleDeleteProject = async () => {
 <template>
     <div
         @click="navigateToDetail"
-        class="border border-brand-border rounded-2xl hover:ring-2 hover:ring-brand-primary/20 hover:shadow-lg transition-all duration-300 p-4 cursor-pointer"
+        class="border border-brand-border rounded-2xl hover:ring-2 hover:ring-brand-primary/20 transition-all duration-300 p-4 cursor-pointer"
     >
         <!-- Project Image -->
         <div
@@ -88,7 +88,8 @@ const handleDeleteProject = async () => {
 
         <div class="border-t border-brand-border pt-4 mb-4" v-if="data.leader">
             <div class="flex items-center gap-3">
-                <img loading="lazy"
+                <img
+                    loading="lazy"
                     :src="data.leader?.user?.profile_photo || DEFAULT_AVATAR"
                     class="w-10 h-10 rounded-full object-cover"
                 />

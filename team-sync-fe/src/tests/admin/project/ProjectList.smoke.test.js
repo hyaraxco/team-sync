@@ -155,7 +155,12 @@ describe("ProjectList smoke", () => {
     it("hides empty state and pagination before the initial load completes", () => {
         searchFilterState.fetchData.mockReturnValue(new Promise(() => {}));
         projectStoreRefs.projects.value = [];
-        projectStoreRefs.meta.value = { current_page: undefined, last_page: undefined, per_page: undefined, total: undefined };
+        projectStoreRefs.meta.value = {
+            current_page: undefined,
+            last_page: undefined,
+            per_page: undefined,
+            total: undefined,
+        };
 
         const wrapper = factory();
 
@@ -184,5 +189,11 @@ describe("ProjectList smoke", () => {
         expect(wrapper.text()).toContain("Mobile Revamp");
         expect(wrapper.find(".empty-state-stub").exists()).toBe(false);
         expect(wrapper.find(".pagination-stub").text()).toContain("2 / 4");
+    });
+
+    it("renders Add Project when permitted and omits inert Import CSV", () => {
+        const wrapper = factory();
+        expect(wrapper.text()).toContain("Add Project");
+        expect(wrapper.text()).not.toContain("Import CSV");
     });
 });

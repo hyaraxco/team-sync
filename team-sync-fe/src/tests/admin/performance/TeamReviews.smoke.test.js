@@ -105,12 +105,13 @@ describe("TeamReviews smoke", () => {
         expect(reviewStoreMock.fetchTeamReviews).toHaveBeenCalled();
     });
 
-    it("navigates to review detail when row clicked", async () => {
+    it("navigates to review detail when action button clicked", async () => {
         const wrapper = factory();
         await flushAsync();
 
-        const row = wrapper.find("tbody tr");
-        await row.trigger("click");
+        const actionBtn = wrapper.findAll("button").find((b) => b.text().includes("Review Now"));
+        expect(actionBtn).toBeTruthy();
+        await actionBtn.trigger("click");
 
         expect(routerPushMock).toHaveBeenCalledWith({
             name: "admin.performance.review.detail",

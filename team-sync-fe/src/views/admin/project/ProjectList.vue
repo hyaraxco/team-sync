@@ -4,7 +4,7 @@ import Statistics from "@/components/admin/project/list/Statistics.vue";
 import SearchFilter from "@/components/common/SearchFilter.vue";
 import { useProjectStore } from "@/stores/project";
 import { storeToRefs } from "pinia";
-import { Upload, Plus, Briefcase } from "lucide-vue-next";
+import { Plus, Briefcase } from "lucide-vue-next";
 import { onMounted, ref } from "vue";
 import Pagination from "@/components/admin/team/Pagination.vue";
 import { can } from "@/helpers/permissionHelper";
@@ -34,7 +34,6 @@ const projectStatuses = [
     { value: "completed", label: "Completed" },
     { value: "cancelled", label: "Cancelled" },
 ];
-
 </script>
 
 <template>
@@ -44,7 +43,7 @@ const projectStatuses = [
 
     <!-- Projects Grid Section -->
     <div class="bg-[var(--color-surface)] border border-brand-border rounded-2xl p-4 sm:p-5 mb-6">
-        <div class="flex items-center justify-between mb-6">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
             <div class="flex items-center gap-3">
                 <div class="w-12 h-12 bg-[var(--color-surface-overlay)] rounded-xl flex items-center justify-center">
                     <Briefcase class="w-6 h-6 text-brand-dark" />
@@ -54,15 +53,9 @@ const projectStatuses = [
                     <p class="text-brand-light text-sm font-normal">View and manage all project information</p>
                 </div>
             </div>
-            <div class="flex items-center gap-4" v-if="can('project-create')">
-                <button
-                    class="bg-[var(--color-surface)] border border-brand-border text-brand-dark py-3 px-4 rounded-lg font-medium hover:bg-[var(--color-surface-overlay)] transition-colors flex items-center gap-2"
-                >
-                    <Upload class="w-4 h-4" />
-                    <span class="text-sm font-semibold">Import CSV</span>
-                </button>
+            <div class="flex flex-col sm:flex-row sm:items-center gap-2 w-full sm:w-auto" v-if="can('project-create')">
                 <RouterLink
-                    class="btn-primary rounded-lg hover:brightness-110 focus:ring-2 focus:ring-brand-primary transition-all duration-300 px-4 py-3 flex items-center gap-2"
+                    class="btn-primary rounded-lg hover:brightness-110 focus:ring-2 focus:ring-brand-primary transition-all duration-300 px-4 py-3 flex items-center justify-center gap-2 w-full sm:w-auto"
                     :to="{ name: 'admin.projects.create' }"
                 >
                     <Plus class="w-4 h-4 text-white" />
@@ -102,7 +95,13 @@ const projectStatuses = [
     </div>
 
     <Pagination
-        v-if="hasLoaded && meta?.current_page != null && meta?.last_page != null && meta?.per_page != null && meta?.total != null"
+        v-if="
+            hasLoaded &&
+            meta?.current_page != null &&
+            meta?.last_page != null &&
+            meta?.per_page != null &&
+            meta?.total != null
+        "
         :meta="meta"
         :loading="loading"
         @page-change="handlePageChange"

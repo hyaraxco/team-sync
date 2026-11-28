@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted, computed } from "vue";
+import { ref, onMounted, computed, watch } from "vue";
 import { TrendingUp, CheckCircle, Clock, CalendarClock, CalendarDays, Timer, MapPin } from "lucide-vue-next";
 import { useAttendanceStore } from "@/stores/attendance";
 import StatsCard from "@/components/common/StatsCard.vue";
@@ -28,10 +28,9 @@ const statistics = ref({
     pending_requests: 0,
 });
 
-
 const loadingStatistics = ref(false);
 
-const activeTab = ref("leave-requests");
+const activeTab = ref("");
 
 const sections = computed(() => {
     const items = [];
@@ -47,9 +46,21 @@ const sections = computed(() => {
     if (can("overtime-list")) {
         items.push({ id: "overtime", label: "Overtime", icon: Timer });
     }
-    items.push({ id: "hybrid", label: "Hybrid Schedules", icon: MapPin });
+    if (can("attendance-menu")) {
+        items.push({ id: "hybrid", label: "Hybrid Schedules", icon: MapPin });
+    }
     return items;
 });
+
+watch(
+    sections,
+    (availableSections) => {
+        if (!availableSections.some((section) => section.id === activeTab.value)) {
+            activeTab.value = availableSections[0]?.id || "";
+        }
+    },
+    { immediate: true },
+);
 
 const setActiveTab = (id) => {
     activeTab.value = id;
@@ -117,8 +128,7 @@ onMounted(async () => {
 
                     <div class="flex items-center gap-3 mt-auto">
                         <div class="flex items-center gap-1">
-                            <div class="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
-                            <span class="text-brand-white-70 text-xs font-normal">Real-time</span>
+                            <span class="text-brand-white-70 text-xs font-normal">Today’s attendance</span>
                         </div>
                     </div>
                 </div>
@@ -192,14 +202,17 @@ onMounted(async () => {
                     v-for="section in sections"
                     :key="section.id"
                     type="button"
+                    :aria-pressed="activeTab === section.id"
                     @click="setActiveTab(section.id)"
-                    class="rounded-lg px-4 py-3 border transition-all duration-300 flex items-center justify-center gap-2"
+                    class="rounded-lg px-4 py-3 border transition-all duration-300 flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
                     :class="
                         activeTab === section.id
                             ? 'bg-brand-primary border border-primary-700 text-white'
                             : 'border-brand-border hover:ring-2 hover:ring-brand-primary/20'
                     "
-                    :style="{ color: activeTab === section.id ? 'var(--color-text-inverse)' : 'var(--color-text-primary)' }"
+                    :style="{
+                        color: activeTab === section.id ? 'var(--color-text-inverse)' : 'var(--color-text-primary)',
+                    }"
                 >
                     <component
                         :is="section.icon"
@@ -220,7 +233,9 @@ onMounted(async () => {
             <div class="flex items-center justify-between mb-6">
                 <div>
                     <h3 class="text-brand-dark font-['Plus_Jakarta_Sans'] text-[20px] font-bold">Leave Requests</h3>
-                    <p class="text-brand-light font-['Plus_Jakarta_Sans'] text-[14px] font-normal mt-1">View and manage leave requests</p>
+                    <p class="text-brand-light font-['Plus_Jakarta_Sans'] text-[14px] font-normal mt-1">
+                        View and manage leave requests
+                    </p>
                 </div>
             </div>
             <LeaveRequestList embedded />
@@ -234,8 +249,12 @@ onMounted(async () => {
         >
             <div class="flex items-center justify-between mb-6">
                 <div>
-                    <h3 class="text-brand-dark font-['Plus_Jakarta_Sans'] text-[20px] font-bold">Attendance Corrections</h3>
-                    <p class="text-brand-light font-['Plus_Jakarta_Sans'] text-[14px] font-normal mt-1">View and manage attendance corrections</p>
+                    <h3 class="text-brand-dark font-['Plus_Jakarta_Sans'] text-[20px] font-bold">
+                        Attendance Corrections
+                    </h3>
+                    <p class="text-brand-light font-['Plus_Jakarta_Sans'] text-[14px] font-normal mt-1">
+                        View and manage attendance corrections
+                    </p>
                 </div>
             </div>
             <AttendanceCorrectionList embedded />
@@ -250,7 +269,9 @@ onMounted(async () => {
             <div class="flex items-center justify-between mb-6">
                 <div>
                     <h3 class="text-brand-dark font-['Plus_Jakarta_Sans'] text-[20px] font-bold">Attendance Logs</h3>
-                    <p class="text-brand-light font-['Plus_Jakarta_Sans'] text-[14px] font-normal mt-1">View and manage attendance records</p>
+                    <p class="text-brand-light font-['Plus_Jakarta_Sans'] text-[14px] font-normal mt-1">
+                        View and manage attendance records
+                    </p>
                 </div>
             </div>
             <AttendanceRecordList embedded />
@@ -264,8 +285,12 @@ onMounted(async () => {
         >
             <div class="flex items-center justify-between mb-6">
                 <div>
-                    <h3 class="text-brand-dark font-['Plus_Jakarta_Sans'] text-[20px] font-bold">Overtime Management</h3>
-                    <p class="text-brand-light font-['Plus_Jakarta_Sans'] text-[14px] font-normal mt-1">Manage employee overtime records and approvals</p>
+                    <h3 class="text-brand-dark font-['Plus_Jakarta_Sans'] text-[20px] font-bold">
+                        Overtime Management
+                    </h3>
+                    <p class="text-brand-light font-['Plus_Jakarta_Sans'] text-[14px] font-normal mt-1">
+                        Manage employee overtime records and approvals
+                    </p>
                 </div>
             </div>
             <OvertimeManagement embedded />
@@ -273,14 +298,16 @@ onMounted(async () => {
 
         <!-- Hybrid Schedules Tab -->
         <div
-            v-if="activeTab === 'hybrid'"
+            v-if="can('attendance-menu') && activeTab === 'hybrid'"
             class="border border-brand-border rounded-2xl p-6 mb-6"
             style="background: var(--color-surface)"
         >
             <div class="flex items-center justify-between mb-6">
                 <div>
                     <h3 class="text-brand-dark font-['Plus_Jakarta_Sans'] text-[20px] font-bold">Hybrid Schedules</h3>
-                    <p class="text-brand-light font-['Plus_Jakarta_Sans'] text-[14px] font-normal mt-1">Manage employee hybrid work schedules and exceptions</p>
+                    <p class="text-brand-light font-['Plus_Jakarta_Sans'] text-[14px] font-normal mt-1">
+                        Manage employee hybrid work schedules and exceptions
+                    </p>
                 </div>
             </div>
             <HybridScheduleList embedded />

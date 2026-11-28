@@ -67,4 +67,10 @@ describe("Step2JobInfo role selector", () => {
 
         expect(roleOptionValues(mountStep(""))).toEqual(["superadmin", "manager", "hr", "finance", "staff"]);
     });
+
+    it("offers every role to a superadmin when roles are objects with name", () => {
+        authState.roles = [{ name: "superadmin" }];
+
+        expect(roleOptionValues(mountStep(""))).toEqual(["superadmin", "manager", "hr", "finance", "staff"]);
+    });
 });

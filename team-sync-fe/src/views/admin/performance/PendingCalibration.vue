@@ -160,8 +160,9 @@ onMounted(async () => {
             </div>
 
         <!-- Loading State -->
-            <div v-if="pendingCalibrationLoading" class="flex justify-center items-center py-12">
+            <div v-if="pendingCalibrationLoading" role="status" class="flex justify-center items-center py-12">
                 <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-brand-primary"></div>
+                <span class="sr-only">Loading pending calibration reviews...</span>
             </div>
 
             <div v-else-if="filteredReviews.length > 0" class="overflow-x-auto">
@@ -180,8 +181,7 @@ onMounted(async () => {
                         <tr
                             v-for="review in filteredReviews"
                             :key="review.id"
-                            class="border-b border-gray-100 hover:bg-[var(--color-surface-raised)] transition-colors cursor-pointer"
-                            @click="viewReview(review.id)"
+                            class="border-b border-brand-border hover:bg-[var(--color-surface-raised)] transition-colors"
                         >
                             <td class="py-4 px-4">
                                 <div class="flex items-center gap-3">
@@ -203,7 +203,7 @@ onMounted(async () => {
                             <td class="py-4 px-4">
                                 <div class="flex items-center gap-3">
                                     <div
-                                        class="w-8 h-8 bg-gray-200 rounded-full flex items-center justify-center text-gray-600 font-semibold text-xs"
+                                        class="w-8 h-8 bg-[var(--color-surface-overlay)] border border-brand-border rounded-full flex items-center justify-center text-brand-dark font-semibold text-xs"
                                     >
                                         {{ review.reviewer?.full_name?.charAt(0) || "M" }}
                                     </div>
@@ -225,7 +225,7 @@ onMounted(async () => {
                                     <span class="text-lg font-bold text-brand-dark">{{ review.final_rating }}</span>
                                     <span class="text-xs text-brand-light">/ 5.00</span>
                                 </div>
-                                <span v-else class="text-sm text-gray-400">-</span>
+                                <span v-else class="text-sm text-brand-light">-</span>
                             </td>
                             <td class="py-4 px-4">
                                 <StatusBadge :value="review.status" :label="statusConfig[review.status]?.label" />
@@ -235,8 +235,9 @@ onMounted(async () => {
                             </td>
                             <td class="py-4 px-4 text-right">
                                 <button
-                                    class="px-4 py-2 text-xs font-semibold rounded-lg transition-colors bg-primary-700 text-white hover:bg-primary-800"
-                                    @click.stop="viewReview(review.id)"
+                                    type="button"
+                                    class="px-4 py-2 text-xs font-semibold rounded-lg transition-colors bg-primary-700 text-white hover:bg-primary-800 cursor-pointer"
+                                    @click="viewReview(review.id)"
                                 >
                                     Calibrate
                                 </button>

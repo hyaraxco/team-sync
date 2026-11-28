@@ -4,52 +4,52 @@ import { nextTick } from "vue";
 
 const {
     performanceFeedbackStoreMock,
-    staffMemberStoreMock,
     performanceGoalStoreMock,
     performanceFeedbackRefs,
-    staffMemberRefs,
     performanceGoalRefs,
     authStoreMock,
+    routerLinkStub,
     toastSuccessMock,
     toastErrorMock,
 } = vi.hoisted(() => ({
     performanceFeedbackStoreMock: {
         createFeedback: vi.fn(),
+        fetchFeedbackRecipients: vi.fn(),
         error: null,
     },
-    staffMemberStoreMock: {
-        fetchStaffMembers: vi.fn(),
-    },
     performanceGoalStoreMock: {
-        fetchMyGoals: vi.fn(),
+        fetchLinkableGoals: vi.fn(),
     },
     performanceFeedbackRefs: {
         feedbackLoading: {
             __v_isRef: true,
             value: false,
         },
-    },
-    staffMemberRefs: {
-        staffMembers: {
+        recipients: {
             __v_isRef: true,
             value: [],
         },
-        loading: {
+        recipientsLoading: {
             __v_isRef: true,
             value: false,
         },
-    },
-    performanceGoalRefs: {
-        myGoals: {
+        recipientsError: {
             __v_isRef: true,
-            value: [],
+            value: null,
         },
     },
+    performanceGoalRefs: {},
     authStoreMock: {
         user: {
             id: 1,
             name: "HR Admin",
+            permissions: ["performance-menu", "feedback-give", "goal-assign-team"],
         },
+    },
+    routerLinkStub: {
+        name: "RouterLink",
+        props: ["to"],
+        template: '<a class="router-link-stub"><slot /></a>',
     },
     toastSuccessMock: vi.fn(),
     toastErrorMock: vi.fn(),
@@ -57,10 +57,6 @@ const {
 
 vi.mock("@/stores/performanceFeedback", () => ({
     usePerformanceFeedbackStore: () => performanceFeedbackStoreMock,
-}));
-
-vi.mock("@/stores/staffMember", () => ({
-    useStaffMemberStore: () => staffMemberStoreMock,
 }));
 
 vi.mock("@/stores/performanceGoal", () => ({
@@ -78,6 +74,10 @@ vi.mock("@/composables/useToast", () => ({
     }),
 }));
 
+vi.mock("vue-router", () => ({
+    RouterLink: routerLinkStub,
+}));
+
 vi.mock("pinia", async (importOriginal) => {
     const actual = await importOriginal();
     return {
@@ -85,9 +85,6 @@ vi.mock("pinia", async (importOriginal) => {
         storeToRefs: (store) => {
             if (store === performanceFeedbackStoreMock) {
                 return performanceFeedbackRefs;
-            }
-            if (store === staffMemberStoreMock) {
-                return staffMemberRefs;
             }
             if (store === performanceGoalStoreMock) {
                 return performanceGoalRefs;
@@ -99,7 +96,14 @@ vi.mock("pinia", async (importOriginal) => {
 
 import GiveFeedback from "@/views/admin/performance/GiveFeedback.vue";
 
-const factory = () => mount(GiveFeedback);
+const factory = () =>
+    mount(GiveFeedback, {
+        global: {
+            stubs: {
+                RouterLink: routerLinkStub,
+            },
+        },
+    });
 
 const flushAsync = async () => {
     await nextTick();
@@ -111,28 +115,31 @@ describe("GiveFeedback smoke", () => {
     beforeEach(() => {
         vi.clearAllMocks();
         performanceFeedbackRefs.feedbackLoading.value = false;
+        performanceFeedbackRefs.recipientsLoading.value = false;
+        performanceFeedbackRefs.recipientsError.value = null;
         performanceFeedbackStoreMock.error = null;
-
-        staffMemberRefs.loading.value = false;
-        staffMemberRefs.staffMembers.value = [
+        performanceFeedbackRefs.recipients.value = [
             {
                 id: 10,
-                full_name: "Jane Employee",
+                name: "Jane Employee",
+                job_title: "Developer",
             },
         ];
-
-        performanceGoalRefs.myGoals.value = [
-            {
-                id: 99,
-                title: "Improve communication",
-            },
-        ];
-
         performanceFeedbackStoreMock.createFeedback.mockResolvedValue({
             id: 111,
         });
-        staffMemberStoreMock.fetchStaffMembers.mockResolvedValue(undefined);
-        performanceGoalStoreMock.fetchMyGoals.mockResolvedValue(undefined);
+        performanceFeedbackStoreMock.fetchFeedbackRecipients.mockResolvedValue(performanceFeedbackRefs.recipients.value);
+        performanceGoalStoreMock.fetchLinkableGoals.mockImplementation(async (staffMemberId) => {
+            if (Number(staffMemberId) === 10) {
+                return [{ id: 99, staff_member_id: 10, title: "Improve communication", status: "in_progress" }];
+            }
+            return [{ id: 100, staff_member_id: 22, title: "Other employee goal", status: "in_progress" }];
+        });
+        authStoreMock.user = {
+            id: 1,
+            name: "HR Admin",
+            permissions: ["performance-menu", "feedback-give"],
+        };
     });
 
     it("renders without crashing", () => {
@@ -140,10 +147,23 @@ describe("GiveFeedback smoke", () => {
         expect(wrapper.exists()).toBe(true);
     });
 
-    it("calls fetchStaffMembers on mount", async () => {
+    it("calls fetchFeedbackRecipients on mount", async () => {
         factory();
         await flushAsync();
-        expect(staffMemberStoreMock.fetchStaffMembers).toHaveBeenCalled();
+        expect(performanceFeedbackStoreMock.fetchFeedbackRecipients).toHaveBeenCalled();
+    });
+
+    it("shows inline retry error when recipients fail to load", async () => {
+        performanceFeedbackRefs.recipients.value = [];
+        performanceFeedbackRefs.recipientsError.value = "Forbidden";
+        const wrapper = factory();
+        await flushAsync();
+
+        expect(wrapper.text()).toContain("Unable to load feedback recipients");
+        const retryBtn = wrapper.findAll("button").find((b) => b.text().trim() === "Retry");
+        expect(retryBtn).toBeTruthy();
+        await retryBtn.trigger("click");
+        expect(performanceFeedbackStoreMock.fetchFeedbackRecipients).toHaveBeenCalledTimes(2);
     });
 
     it("displays form fields", () => {
@@ -159,9 +179,42 @@ describe("GiveFeedback smoke", () => {
         expect(submitButton.attributes("disabled")).toBeDefined();
     });
 
+    it("fetches linkable goals per selected recipient and ignores stale out-of-order responses", async () => {
+        let resolveFirst;
+        performanceGoalStoreMock.fetchLinkableGoals
+            .mockImplementationOnce(
+                () =>
+                    new Promise((resolve) => {
+                        resolveFirst = resolve;
+                    }),
+            )
+            .mockResolvedValueOnce([{ id: 100, staff_member_id: 22, title: "Second recipient goal", status: "in_progress" }]);
+
+        performanceFeedbackRefs.recipients.value = [
+            { id: 10, name: "Jane Employee", job_title: "Developer" },
+            { id: 22, name: "Budi Staff", job_title: "QA" },
+        ];
+
+        const wrapper = factory();
+        await flushAsync();
+        expect(performanceGoalStoreMock.fetchLinkableGoals).not.toHaveBeenCalled();
+
+        await wrapper.find('select[name="staff_member_id"]').setValue("10");
+        await wrapper.find('select[name="staff_member_id"]').setValue("22");
+        await flushAsync();
+
+        resolveFirst([{ id: 99, staff_member_id: 10, title: "Stale first goal", status: "in_progress" }]);
+        await flushAsync();
+
+        const goalSelectText = wrapper.find('select[name="linked_goal_id"]').text();
+        expect(goalSelectText).toContain("Second recipient goal");
+        expect(goalSelectText).not.toContain("Stale first goal");
+    });
+
     it("submits feedback via store action", async () => {
         const wrapper = factory();
         await wrapper.find('select[name="staff_member_id"]').setValue("10");
+        await flushAsync();
         await wrapper.find('select[name="feedback_type"]').setValue("positive");
         await wrapper.find('textarea[name="content"]').setValue("Great teamwork.");
         await wrapper.find('input[name="category"]').setValue("Teamwork");

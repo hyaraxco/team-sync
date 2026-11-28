@@ -2,14 +2,18 @@
 
 namespace App\Http\Controllers;
 
+use App\DTOs\HybridScheduleOverrideDto;
+use App\DTOs\HybridScheduleOverrideFilterDto;
 use App\Helpers\ResponseHelper;
 use App\Http\Requests\HybridScheduleOverrideListRequest;
 use App\Http\Requests\HybridScheduleOverrideRejectRequest;
 use App\Http\Requests\HybridScheduleOverrideStoreRequest;
 use App\Http\Resources\HybridScheduleOverrideResource;
 use App\Http\Resources\PaginateResource;
-use App\Interfaces\HybridWorkScheduleRepositoryInterface;
 use App\Models\HybridScheduleOverride;
+use App\Services\Attendance\HybridScheduleOverrideService;
+use App\Services\Attendance\HybridScheduleOverrideStateException;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -26,43 +30,30 @@ class HybridScheduleOverrideController extends Controller implements HasMiddlewa
         ];
     }
 
-    public function __construct(private HybridWorkScheduleRepositoryInterface $repository) {}
+    public function __construct(private readonly HybridScheduleOverrideService $service) {}
 
     public function index(HybridScheduleOverrideListRequest $request): JsonResponse
     {
-        $overrides = $this->repository->getOverridesPaginated(
-            (int) ($request->validated('per_page') ?? 15),
-            $request->validated('search'),
-            $request->validated('status'),
-            $request->validated('date_from'),
-            $request->validated('date_to'),
-        );
+        $overrides = $this->service->list(HybridScheduleOverrideFilterDto::fromArray($request->validated()));
 
         return response()->json([
             'success' => true,
-            'data'    => PaginateResource::make($overrides, HybridScheduleOverrideResource::class),
+            'data' => PaginateResource::make($overrides, HybridScheduleOverrideResource::class),
         ]);
     }
 
     public function store(HybridScheduleOverrideStoreRequest $request): JsonResponse
     {
+        $profile = $request->user()->staffMemberProfile;
+
+        if (! $profile) {
+            return ResponseHelper::jsonResponse(false, 'Profile not found.', null, 404);
+        }
+
         try {
-            $profile = $request->user()->staffMemberProfile;
+            $override = $this->service->create($profile, HybridScheduleOverrideDto::fromArray($request->validated()));
 
-            if (! $profile) {
-                return ResponseHelper::jsonResponse(false, 'Profile not found.', null, 404);
-            }
-
-            $override = HybridScheduleOverride::create([
-                'staff_member_id' => $profile->id,
-                'date' => $request->validated('date'),
-                'planned_work_mode' => $request->validated('planned_work_mode'),
-                'reason' => $request->validated('reason'),
-                'status' => 'pending',
-                'requested_by' => $profile->id,
-            ]);
-
-            return ResponseHelper::jsonResponse(true, 'Permintaan override berhasil dikirim.', $override, 201);
+            return ResponseHelper::jsonResponse(true, 'Permintaan override berhasil dikirim.', new HybridScheduleOverrideResource($override), 201);
         } catch (\Throwable $e) {
             Log::error('HybridScheduleOverrideController store error: '.$e->getMessage(), ['trace' => $e->getTraceAsString()]);
 
@@ -73,17 +64,13 @@ class HybridScheduleOverrideController extends Controller implements HasMiddlewa
     public function approve(Request $request, HybridScheduleOverride $hybridScheduleOverride): JsonResponse
     {
         try {
-            if ($hybridScheduleOverride->status !== 'pending') {
-                return ResponseHelper::jsonResponse(false, 'Hanya permintaan dengan status pending yang dapat disetujui.', null, 422);
-            }
+            $override = $this->service->approve($hybridScheduleOverride, $request->user()->staffMemberProfile);
 
-            $hybridScheduleOverride->update([
-                'status' => 'approved',
-                'approved_by' => $request->user()->staffMemberProfile?->id,
-                'approved_at' => now(),
-            ]);
-
-            return ResponseHelper::jsonResponse(true, 'Permintaan override disetujui.', $hybridScheduleOverride);
+            return ResponseHelper::jsonResponse(true, 'Permintaan override disetujui.', new HybridScheduleOverrideResource($override));
+        } catch (AuthorizationException $e) {
+            return ResponseHelper::jsonResponse(false, 'Forbidden.', null, 403);
+        } catch (HybridScheduleOverrideStateException $e) {
+            return ResponseHelper::jsonResponse(false, $e->getMessage(), null, 422);
         } catch (\Throwable $e) {
             Log::error('HybridScheduleOverrideController approve error: '.$e->getMessage(), ['trace' => $e->getTraceAsString()]);
 
@@ -94,16 +81,13 @@ class HybridScheduleOverrideController extends Controller implements HasMiddlewa
     public function reject(HybridScheduleOverrideRejectRequest $request, HybridScheduleOverride $hybridScheduleOverride): JsonResponse
     {
         try {
-            if ($hybridScheduleOverride->status !== 'pending') {
-                return ResponseHelper::jsonResponse(false, 'Hanya permintaan dengan status pending yang dapat ditolak.', null, 422);
-            }
+            $override = $this->service->reject($hybridScheduleOverride, $request->validated('review_notes'));
 
-            $hybridScheduleOverride->update([
-                'status' => 'rejected',
-                'review_notes' => $request->validated('review_notes'),
-            ]);
-
-            return ResponseHelper::jsonResponse(true, 'Permintaan override ditolak.', $hybridScheduleOverride);
+            return ResponseHelper::jsonResponse(true, 'Permintaan override ditolak.', new HybridScheduleOverrideResource($override));
+        } catch (AuthorizationException $e) {
+            return ResponseHelper::jsonResponse(false, 'Forbidden.', null, 403);
+        } catch (HybridScheduleOverrideStateException $e) {
+            return ResponseHelper::jsonResponse(false, $e->getMessage(), null, 422);
         } catch (\Throwable $e) {
             Log::error('HybridScheduleOverrideController reject error: '.$e->getMessage(), ['trace' => $e->getTraceAsString()]);
 

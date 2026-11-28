@@ -579,11 +579,11 @@ const formatAdjustmentStatus = (status) => {
 
 const getAdjustmentStatusClass = (status) => {
     if (status === "applied") {
-        return "bg-green-100 text-green-700";
+        return "bg-success-50 text-success-700";
     }
 
     if (status === "approved") {
-        return "bg-green-100 text-green-700";
+        return "bg-success-50 text-success-700";
     }
 
     return "bg-[var(--color-surface-overlay)] text-brand-dark border border-brand-border";
@@ -627,10 +627,10 @@ const formatReconciliationType = (type) => {
 
 const getReconciliationSeverityClass = (severity) => {
     if (severity === "critical") {
-        return "bg-red-100 text-red-700";
+        return "bg-danger-50 text-danger-700";
     }
 
-    return "bg-amber-100 text-amber-700";
+    return "bg-warning-50 text-warning-700";
 };
 
 const formatResolutionAction = (action) => {
@@ -663,15 +663,15 @@ const formatNotificationTrigger = (trigger) => {
 
 const getNotificationStatusClass = (status) => {
     if (status === "sent") {
-        return "bg-green-100 text-green-700";
+        return "bg-success-50 text-success-700";
     }
 
     if (status === "failed") {
-        return "bg-red-100 text-red-700";
+        return "bg-danger-50 text-danger-700";
     }
 
     if (status === "skipped") {
-        return "bg-amber-100 text-amber-700";
+        return "bg-warning-50 text-warning-700";
     }
 
     return "bg-[var(--color-surface-overlay)] text-brand-dark border border-brand-border";
@@ -796,7 +796,9 @@ const handleApprovePayroll = () => {
                             </p>
                             <p class="text-success text-sm font-medium">All departments</p>
                         </div>
-                        <div class="w-14 h-14 bg-[var(--color-surface-overlay)] rounded-2xl flex items-center justify-center">
+                        <div
+                            class="w-14 h-14 bg-[var(--color-surface-overlay)] rounded-2xl flex items-center justify-center"
+                        >
                             <Users class="w-7 h-7 text-brand-dark" />
                         </div>
                     </div>
@@ -817,7 +819,9 @@ const handleApprovePayroll = () => {
                             </p>
                             <p class="text-success text-sm font-medium">This period</p>
                         </div>
-                        <div class="w-14 h-14 bg-[var(--color-surface-overlay)] rounded-2xl flex items-center justify-center">
+                        <div
+                            class="w-14 h-14 bg-[var(--color-surface-overlay)] rounded-2xl flex items-center justify-center"
+                        >
                             <DollarSign class="w-7 h-7 text-brand-dark" />
                         </div>
                     </div>
@@ -838,7 +842,9 @@ const handleApprovePayroll = () => {
                             </p>
                             <p class="text-success text-sm font-medium">Per employee</p>
                         </div>
-                        <div class="w-14 h-14 bg-[var(--color-surface-overlay)] rounded-2xl flex items-center justify-center">
+                        <div
+                            class="w-14 h-14 bg-[var(--color-surface-overlay)] rounded-2xl flex items-center justify-center"
+                        >
                             <Banknote class="w-7 h-7 text-brand-dark" />
                         </div>
                     </div>
@@ -864,7 +870,9 @@ const handleApprovePayroll = () => {
                                 {{ new Date(payroll?.created_at).getFullYear() }}
                             </p>
                         </div>
-                        <div class="w-14 h-14 bg-[var(--color-surface-overlay)] rounded-2xl flex items-center justify-center">
+                        <div
+                            class="w-14 h-14 bg-[var(--color-surface-overlay)] rounded-2xl flex items-center justify-center"
+                        >
                             <CalendarCheck class="w-7 h-7 text-brand-dark" />
                         </div>
                     </div>
@@ -885,7 +893,7 @@ const handleApprovePayroll = () => {
                     <span
                         v-if="isCorrected"
                         data-testid="payroll-correction-badge"
-                        class="inline-flex rounded-full bg-amber-100 px-2 py-1 text-xs font-semibold text-amber-700"
+                        class="inline-flex rounded-full bg-warning-50 px-2 py-1 text-xs font-semibold text-warning-700"
                     >
                         Corrected ×{{ correctionCount }}
                     </span>
@@ -983,7 +991,10 @@ const handleApprovePayroll = () => {
                     "
                     data-testid="tab-approvals"
                 >
-                    <ShieldCheck class="w-4 h-4" :class="activeTab === 'approvals' ? 'text-white' : 'text-brand-light'" />
+                    <ShieldCheck
+                        class="w-4 h-4"
+                        :class="activeTab === 'approvals' ? 'text-white' : 'text-brand-light'"
+                    />
                     <span class="text-sm font-semibold">Approvals</span>
                 </button>
             </div>
@@ -993,7 +1004,7 @@ const handleApprovePayroll = () => {
             v-show="activeTab === 'employees'"
             class="bg-[var(--color-surface)] border border-brand-border rounded-2xl p-6 animate-fade-in"
         >
-                <div class="flex items-center justify-between mb-6">
+            <div class="flex items-center justify-between mb-6">
                 <div>
                     <h2 class="text-lg font-semibold text-brand-dark">Staff Member Details</h2>
                 </div>
@@ -1030,7 +1041,7 @@ const handleApprovePayroll = () => {
             <div class="overflow-x-auto">
                 <table class="w-full">
                     <thead>
-                        <tr class="border-b border-gray-200">
+                        <tr class="border-b border-brand-border">
                             <th class="text-left py-3 px-4 font-semibold text-brand-dark text-sm">Employee</th>
                             <th class="text-left py-3 px-4 font-semibold text-brand-dark text-sm">Job Position</th>
                             <th class="text-left py-3 px-4 font-semibold text-brand-dark text-sm">Bank Account</th>
@@ -1046,11 +1057,12 @@ const handleApprovePayroll = () => {
                         <tr
                             v-for="emp in filteredEmployees"
                             :key="emp.id"
-                            class="border-b border-gray-100 hover:bg-gray-50 transition-colors duration-200"
+                            class="border-b border-brand-border hover:bg-[var(--color-surface-muted)] transition-colors duration-200"
                         >
                             <td class="py-4 px-4">
                                 <div class="flex items-center gap-3">
-                                    <img loading="lazy"
+                                    <img
+                                        loading="lazy"
                                         :src="emp.profile_photo || DEFAULT_AVATAR"
                                         :alt="emp.name"
                                         class="w-10 h-10 rounded-full object-cover"
@@ -1081,10 +1093,11 @@ const handleApprovePayroll = () => {
                                             :class="[
                                                 'text-sm font-semibold',
                                                 getAttendancePercentage(emp.attended_days, emp.total_work_days) >= 90
-                                                    ? 'text-green-600'
-                                                    : getAttendancePercentage(emp.attended_days, emp.total_work_days) >= 80
-                                                      ? 'text-yellow-600'
-                                                      : 'text-red-600',
+                                                    ? 'text-success-700'
+                                                    : getAttendancePercentage(emp.attended_days, emp.total_work_days) >=
+                                                        80
+                                                      ? 'text-warning-700'
+                                                      : 'text-danger-700',
                                             ]"
                                         >
                                             {{ getAttendancePercentage(emp.attended_days, emp.total_work_days) }}%
@@ -1095,10 +1108,10 @@ const handleApprovePayroll = () => {
                                     </div>
                                     <div
                                         v-if="emp.overtime_hours > 0"
-                                        class="flex items-center justify-center gap-1 px-2 py-0.5 bg-orange-50 rounded-full border border-orange-200"
+                                        class="flex items-center justify-center gap-1 px-2 py-0.5 bg-warning-50 rounded-full border border-warning-200"
                                     >
-                                        <Clock class="w-3 h-3 text-orange-600" />
-                                        <span class="text-xs font-medium text-orange-700">
+                                        <Clock class="w-3 h-3 text-warning-700" />
+                                        <span class="text-xs font-medium text-warning-700">
                                             OT {{ emp.overtime_hours }}h
                                         </span>
                                     </div>
@@ -1137,7 +1150,9 @@ const handleApprovePayroll = () => {
                                 <span v-else class="text-brand-light text-sm">-</span>
                             </td>
                             <td class="py-4 px-4 text-right">
-                                <span class="text-green-600 text-sm font-bold tabular-nums">{{ formatRupiah(emp.net_salary) }}</span>
+                                <span class="text-green-600 text-sm font-bold tabular-nums">
+                                    {{ formatRupiah(emp.net_salary) }}
+                                </span>
                             </td>
                             <td class="py-4 px-4 text-center">
                                 <span class="px-2 py-1 bg-green-100 text-green-800 rounded-full text-xs font-semibold">
@@ -1174,13 +1189,13 @@ const handleApprovePayroll = () => {
                 v-else-if="!hasApprovalSteps"
                 class="rounded-xl border border-dashed border-brand-border px-4 py-6 text-sm text-brand-light"
             >
-                Tiered approval workflow has not started for this payroll. Use the Approve Payroll action to
-                initialize matching approval policies.
+                Tiered approval workflow has not started for this payroll. Use the Approve Payroll action to initialize
+                matching approval policies.
             </div>
             <div v-else class="space-y-4">
                 <div class="overflow-x-auto rounded-xl border border-brand-border">
-                    <table class="min-w-full divide-y divide-[#E5E7EB] text-sm">
-                        <thead class="bg-gray-50">
+                    <table class="min-w-full divide-y divide-brand-border text-sm">
+                        <thead class="bg-[var(--color-surface-muted)]">
                             <tr>
                                 <th class="px-4 py-3 text-left font-semibold text-brand-dark">Order</th>
                                 <th class="px-4 py-3 text-left font-semibold text-brand-dark">Policy</th>
@@ -1190,7 +1205,7 @@ const handleApprovePayroll = () => {
                                 <th class="px-4 py-3 text-left font-semibold text-brand-dark">Notes</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-[#F1F5F9] bg-[var(--color-surface)]">
+                        <tbody class="divide-y divide-brand-border bg-[var(--color-surface)]">
                             <tr v-for="step in approvalSteps" :key="step.id">
                                 <td class="px-4 py-3 font-semibold text-brand-dark">{{ step.approval_order }}</td>
                                 <td class="px-4 py-3 text-brand-dark">{{ step.policy_name || "-" }}</td>
@@ -1200,10 +1215,10 @@ const handleApprovePayroll = () => {
                                         class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold capitalize"
                                         :class="
                                             step.status === 'approved'
-                                                ? 'bg-green-100 text-green-700'
+                                                ? 'bg-success-50 text-success-700'
                                                 : step.status === 'rejected'
-                                                  ? 'bg-red-100 text-red-700'
-                                                  : 'bg-yellow-100 text-yellow-700'
+                                                  ? 'bg-danger-50 text-danger-700'
+                                                  : 'bg-warning-50 text-warning-700'
                                         "
                                     >
                                         {{ step.status }}
@@ -1231,7 +1246,7 @@ const handleApprovePayroll = () => {
                         <button
                             type="button"
                             :disabled="submittingApprovalDecision"
-                            class="rounded-lg bg-green-600 px-4 py-3 text-sm font-semibold text-white disabled:opacity-50"
+                            class="rounded-lg bg-success-600 px-4 py-3 text-sm font-semibold text-white disabled:opacity-50 cursor-pointer"
                             @click="submitApprovalDecision('approved')"
                         >
                             {{
@@ -1243,7 +1258,7 @@ const handleApprovePayroll = () => {
                         <button
                             type="button"
                             :disabled="submittingApprovalDecision"
-                            class="rounded-lg bg-red-600 px-4 py-3 text-sm font-semibold text-white disabled:opacity-50"
+                            class="rounded-lg bg-danger-600 px-4 py-3 text-sm font-semibold text-white disabled:opacity-50 cursor-pointer"
                             @click="submitApprovalDecision('rejected')"
                         >
                             {{
@@ -1308,12 +1323,12 @@ const handleApprovePayroll = () => {
                             :class="[
                                 'px-2 py-1 rounded-full text-xs font-semibold uppercase',
                                 log.event_type === 'reopened_for_correction'
-                                    ? 'bg-amber-100 text-amber-700'
+                                    ? 'bg-warning-50 text-warning-700'
                                     : log.event_type === 'approved'
-                                      ? 'bg-green-100 text-green-700'
+                                      ? 'bg-success-50 text-success-700'
                                       : log.event_type === 'marked_paid'
-                                        ? 'bg-blue-100 text-blue-700'
-                                        : 'bg-gray-100 text-gray-700',
+                                        ? 'bg-[var(--color-surface-muted)] text-brand-dark'
+                                        : 'bg-[var(--color-surface-muted)] text-brand-dark',
                             ]"
                         >
                             {{ log.event_type.replaceAll("_", " ") }}
@@ -1400,7 +1415,7 @@ const handleApprovePayroll = () => {
             <div
                 v-else
                 data-testid="payroll-settings-used-legacy"
-                class="rounded-xl border border-dashed border-amber-300 bg-amber-50 px-4 py-4 text-sm text-amber-800"
+                class="rounded-xl border border-warning-200 bg-warning-50 px-4 py-4 text-sm text-warning-700"
             >
                 <p class="font-semibold">Legacy payroll settings reference</p>
                 <p class="mt-1">
@@ -1412,7 +1427,7 @@ const handleApprovePayroll = () => {
             <div
                 v-if="isLegacySettingsVersion"
                 data-testid="payroll-settings-used-legacy-warning"
-                class="mt-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-800"
+                class="mt-4 rounded-xl border border-warning-200 bg-warning-50 px-4 py-3 text-xs text-warning-700"
             >
                 Legacy payroll detected: version reference was backfilled or unavailable when generated.
             </div>
@@ -1445,7 +1460,7 @@ const handleApprovePayroll = () => {
                         class="rounded-xl border px-4 py-3"
                         :class="
                             (reconciliationSummary.critical_count || 0) > 0
-                                ? 'border-red-200 bg-red-50'
+                                ? 'border-danger-200 bg-danger-50'
                                 : 'border-brand-border'
                         "
                     >
@@ -1454,17 +1469,17 @@ const handleApprovePayroll = () => {
                             data-testid="payroll-reconciliation-critical-count"
                             class="text-2xl font-extrabold mt-1"
                             :class="
-                                (reconciliationSummary.critical_count || 0) > 0 ? 'text-red-700' : 'text-brand-dark'
+                                (reconciliationSummary.critical_count || 0) > 0 ? 'text-danger-700' : 'text-brand-dark'
                             "
                         >
                             {{ reconciliationSummary.critical_count || 0 }}
                         </p>
                     </div>
-                    <div class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
-                        <p class="text-xs uppercase tracking-wide text-amber-700">Warnings</p>
+                    <div class="rounded-xl border border-warning-200 bg-warning-50 px-4 py-3">
+                        <p class="text-xs uppercase tracking-wide text-warning-700">Warnings</p>
                         <p
                             data-testid="payroll-reconciliation-warning-count"
-                            class="text-amber-700 text-2xl font-extrabold mt-1"
+                            class="text-warning-700 text-2xl font-extrabold mt-1"
                         >
                             {{ reconciliationSummary.warning_count || 0 }}
                         </p>
@@ -1579,7 +1594,7 @@ const handleApprovePayroll = () => {
                                         type="button"
                                         @click="openResolveExceptionModal(issue)"
                                         data-testid="reconciliation-resolve-btn"
-                                        class="inline-flex items-center gap-1 rounded-lg border border-brand-border px-2.5 py-1.5 text-xs font-semibold text-brand-dark hover:border-brand-primary hover:bg-gray-50 transition-all duration-300"
+                                        class="inline-flex items-center gap-1 rounded-lg border border-brand-border px-2.5 py-1.5 text-xs font-semibold text-brand-dark hover:border-brand-primary hover:bg-[var(--color-surface-muted)] transition-all duration-300"
                                     >
                                         <ShieldCheck class="w-3.5 h-3.5" />
                                         Resolve
@@ -1604,9 +1619,9 @@ const handleApprovePayroll = () => {
                         @click="exportPdf"
                         :disabled="exportingPdf"
                         data-testid="payroll-export-pdf"
-                        class="border border-brand-border rounded-xl hover:ring-2 hover:ring-brand-primary/20 hover:bg-gray-50 transition-all duration-300 px-4 py-2 flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                        class="border border-brand-border rounded-xl hover:ring-2 hover:ring-brand-primary/20 hover:bg-[var(--color-surface-muted)] transition-all duration-300 px-4 py-2 flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                     >
-                        <Download class="w-4 h-4 text-gray-600" />
+                        <Download class="w-4 h-4 text-brand-light" />
                         <span class="text-brand-dark text-sm font-semibold">
                             {{ exportingPdf ? "Exporting ZIP..." : "Export Payslip ZIP" }}
                         </span>
@@ -1616,9 +1631,9 @@ const handleApprovePayroll = () => {
                         v-if="hasPayrollList"
                         @click="exportExcel"
                         data-testid="payroll-export-excel"
-                        class="border border-brand-border rounded-xl hover:ring-2 hover:ring-brand-primary/20 hover:bg-gray-50 transition-all duration-300 px-4 py-2 flex items-center gap-2"
+                        class="border border-brand-border rounded-xl hover:ring-2 hover:ring-brand-primary/20 hover:bg-[var(--color-surface-muted)] transition-all duration-300 px-4 py-2 flex items-center gap-2"
                     >
-                        <Download class="w-4 h-4 text-gray-600" />
+                        <Download class="w-4 h-4 text-brand-light" />
                         <span class="text-brand-dark text-sm font-semibold">Export Excel</span>
                     </button>
 
@@ -1626,10 +1641,10 @@ const handleApprovePayroll = () => {
                         v-if="canApprovePayroll"
                         @click="openApprovePayrollModal"
                         data-testid="payroll-approve"
-                        class="border border-blue-600 bg-blue-50 rounded-xl hover:bg-blue-100 hover:border-blue-700 transition-all duration-300 px-4 py-2 flex items-center gap-2"
+                        class="border border-brand-primary bg-[var(--color-surface-muted)] rounded-xl hover:bg-[var(--color-surface-overlay)] transition-all duration-300 px-4 py-2 flex items-center gap-2 cursor-pointer"
                     >
-                        <CheckCircle class="w-4 h-4 text-blue-600" />
-                        <span class="text-blue-700 text-sm font-semibold">Approve Payroll</span>
+                        <CheckCircle class="w-4 h-4 text-brand-primary" />
+                        <span class="text-brand-primary text-sm font-semibold">Approve Payroll</span>
                     </button>
 
                     <button
@@ -1637,10 +1652,10 @@ const handleApprovePayroll = () => {
                         @click="openMarkAsPaidModal"
                         :disabled="!canTriggerMarkAsPaid"
                         data-testid="payroll-mark-as-paid"
-                        class="border border-green-600 bg-green-50 rounded-xl hover:bg-green-100 hover:border-green-700 transition-all duration-300 px-4 py-2 flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-green-50 disabled:hover:border-green-600"
+                        class="border border-success-600 bg-success-50 rounded-xl hover:bg-success-100 hover:border-success-700 transition-all duration-300 px-4 py-2 flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-success-50 disabled:hover:border-success-600"
                     >
-                        <CheckCircle class="w-4 h-4 text-green-600" />
-                        <span class="text-green-700 text-sm font-semibold">Mark as Paid</span>
+                        <CheckCircle class="w-4 h-4 text-success-700" />
+                        <span class="text-success-700 text-sm font-semibold">Mark as Paid</span>
                     </button>
 
                     <button
@@ -1648,9 +1663,9 @@ const handleApprovePayroll = () => {
                         type="button"
                         @click="openReopenPayrollModal"
                         data-testid="payroll-reopen"
-                        class="border border-amber-600 bg-amber-50 rounded-xl hover:bg-amber-100 hover:border-amber-700 transition-all duration-300 px-4 py-2 flex items-center gap-2"
+                        class="border border-warning-600 bg-warning-50 rounded-xl hover:bg-warning-100 hover:border-warning-700 transition-all duration-300 px-4 py-2 flex items-center gap-2 cursor-pointer"
                     >
-                        <RotateCcw class="w-4 h-4 text-amber-700" />
+                        <RotateCcw class="w-4 h-4 text-warning-700" />
                         <span class="text-amber-700 text-sm font-semibold">Reopen for Correction</span>
                     </button>
                 </div>
@@ -1658,12 +1673,14 @@ const handleApprovePayroll = () => {
 
             <div
                 v-if="payroll?.status === 'approved'"
-                class="mt-4 rounded-2xl border border-blue-200 bg-blue-50 px-4 py-3 flex items-start gap-3"
+                class="mt-4 rounded-2xl border border-brand-primary/30 bg-[var(--color-surface-muted)] px-4 py-3 flex items-start gap-3"
             >
-                <CheckCircle class="w-5 h-5 text-blue-600 mt-0.5" />
+                <CheckCircle class="w-5 h-5 text-brand-primary mt-0.5" />
                 <div>
-                    <p class="text-blue-700 text-sm font-semibold">Payroll approved</p>
-                    <p class="text-blue-700 text-sm">Review is complete. Finance can now mark this payroll as paid.</p>
+                    <p class="text-brand-primary text-sm font-semibold">Payroll approved</p>
+                    <p class="text-brand-dark text-sm">
+                        Review is complete. Finance can now mark this payroll as paid.
+                    </p>
                 </div>
             </div>
 
@@ -1732,24 +1749,24 @@ const handleApprovePayroll = () => {
                                 class="text-sm font-extrabold"
                                 :class="
                                     notificationDeliveryRate >= 80
-                                        ? 'text-green-700'
+                                        ? 'text-success-700'
                                         : notificationDeliveryRate >= 50
-                                          ? 'text-amber-700'
-                                          : 'text-red-700'
+                                          ? 'text-warning-700'
+                                          : 'text-danger-700'
                                 "
                             >
                                 {{ notificationDeliveryRate }}%
                             </span>
                         </div>
-                        <div class="w-full h-2 bg-gray-200 rounded-full overflow-hidden">
+                        <div class="w-full h-2 bg-[var(--color-surface-muted)] rounded-full overflow-hidden">
                             <div
                                 class="h-full rounded-full transition-all duration-500"
                                 :class="
                                     notificationDeliveryRate >= 80
-                                        ? 'bg-green-500'
+                                        ? 'bg-success-600 bg-green-500'
                                         : notificationDeliveryRate >= 50
-                                          ? 'bg-amber-500'
-                                          : 'bg-red-500'
+                                          ? 'bg-warning-600'
+                                          : 'bg-danger-600'
                                 "
                                 :style="{ width: `${notificationDeliveryRate}%` }"
                             />
@@ -1761,21 +1778,21 @@ const handleApprovePayroll = () => {
                     </div>
 
                     <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                        <div class="rounded-xl border border-green-200 bg-green-50 px-3 py-3">
-                            <p class="text-xs uppercase tracking-wide text-green-700">Sent</p>
-                            <p class="mt-1 text-xl font-extrabold text-green-700">
+                        <div class="rounded-xl border border-success-200 bg-success-50 px-3 py-3">
+                            <p class="text-xs uppercase tracking-wide text-success-700">Sent</p>
+                            <p class="mt-1 text-xl font-extrabold text-success-700">
                                 {{ notificationDeliverySummary.sent_count || 0 }}
                             </p>
                         </div>
-                        <div class="rounded-xl border border-red-200 bg-red-50 px-3 py-3">
-                            <p class="text-xs uppercase tracking-wide text-red-700">Failed</p>
-                            <p class="mt-1 text-xl font-extrabold text-red-700">
+                        <div class="rounded-xl border border-danger-200 bg-danger-50 px-3 py-3">
+                            <p class="text-xs uppercase tracking-wide text-danger-700">Failed</p>
+                            <p class="mt-1 text-xl font-extrabold text-danger-700">
                                 {{ notificationDeliverySummary.failed_count || 0 }}
                             </p>
                         </div>
-                        <div class="rounded-xl border border-amber-200 bg-amber-50 px-3 py-3">
-                            <p class="text-xs uppercase tracking-wide text-amber-700">Skipped</p>
-                            <p class="mt-1 text-xl font-extrabold text-amber-700">
+                        <div class="rounded-xl border border-warning-200 bg-warning-50 px-3 py-3">
+                            <p class="text-xs uppercase tracking-wide text-warning-700">Skipped</p>
+                            <p class="mt-1 text-xl font-extrabold text-warning-700">
                                 {{ notificationDeliverySummary.skipped_count || 0 }}
                             </p>
                         </div>
@@ -1820,11 +1837,11 @@ const handleApprovePayroll = () => {
                     <div
                         v-if="hasFailedDeliveries"
                         data-testid="notification-resend-failed"
-                        class="flex items-center justify-between rounded-xl border border-red-200 bg-red-50 px-4 py-3"
+                        class="flex items-center justify-between rounded-xl border border-danger-200 bg-danger-50 px-4 py-3"
                     >
                         <div class="flex items-center gap-2">
-                            <XCircle class="w-4 h-4 text-red-600" />
-                            <p class="text-sm text-red-700">
+                            <XCircle class="w-4 h-4 text-danger-700" />
+                            <p class="text-sm text-danger-700">
                                 {{ notificationDeliverySummary.failed_count }} notification(s) failed to deliver.
                             </p>
                         </div>
@@ -1832,7 +1849,7 @@ const handleApprovePayroll = () => {
                             type="button"
                             @click="openResendNotificationsModal"
                             data-testid="notification-resend-failed-btn"
-                            class="rounded-lg border border-red-300 bg-[var(--color-surface)] px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100 transition-all duration-300"
+                            class="rounded-lg border border-danger-300 bg-[var(--color-surface)] px-3 py-1.5 text-xs font-semibold text-danger-700 hover:bg-danger-50 transition-all duration-300"
                         >
                             Resend to Failed
                         </button>
@@ -1856,17 +1873,17 @@ const handleApprovePayroll = () => {
                                     <div class="mt-0.5">
                                         <CheckCircle
                                             v-if="delivery.delivery_status === 'sent'"
-                                            class="w-5 h-5 text-green-600"
+                                            class="w-5 h-5 text-success-700"
                                             data-testid="notification-status-icon-sent"
                                         />
                                         <XCircle
                                             v-else-if="delivery.delivery_status === 'failed'"
-                                            class="w-5 h-5 text-red-600"
+                                            class="w-5 h-5 text-danger-700"
                                             data-testid="notification-status-icon-failed"
                                         />
                                         <Minus
                                             v-else
-                                            class="w-5 h-5 text-gray-400"
+                                            class="w-5 h-5 text-brand-light"
                                             data-testid="notification-status-icon-skipped"
                                         />
                                     </div>
@@ -1926,9 +1943,9 @@ const handleApprovePayroll = () => {
                     type="button"
                     @click="openResendNotificationsModal"
                     data-testid="payroll-resend-notifications"
-                    class="border border-brand-border rounded-xl hover:border-brand-primary hover:bg-gray-50 transition-all duration-300 px-4 py-2 flex items-center gap-2"
+                    class="border border-brand-border rounded-xl hover:border-brand-primary hover:bg-[var(--color-surface-muted)] transition-all duration-300 px-4 py-2 flex items-center gap-2"
                 >
-                    <CheckCircle class="w-4 h-4 text-gray-600" />
+                    <CheckCircle class="w-4 h-4 text-brand-light" />
                     <span class="text-brand-dark text-sm font-semibold">Resend Notifications</span>
                 </button>
             </div>
@@ -2173,12 +2190,27 @@ const handleApprovePayroll = () => {
                 </p>
 
                 <div class="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 mb-4">
-                    <svg class="w-4 h-4 text-amber-600 mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" /></svg>
+                    <svg
+                        class="w-4 h-4 text-amber-600 mt-0.5 shrink-0"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                    >
+                        <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="2"
+                            d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"
+                        />
+                    </svg>
                     <div class="text-xs text-amber-800">
                         <span class="font-semibold">Re-approval required.</span>
                         After correction, payroll must go through the approval process again before payment.
                         <span v-if="correctionCount > 0" class="block mt-0.5 text-amber-700">
-                            This payroll has been corrected {{ correctionCount }} time{{ correctionCount === 1 ? '' : 's' }} previously.
+                            This payroll has been corrected {{ correctionCount }} time{{
+                                correctionCount === 1 ? "" : "s"
+                            }}
+                            previously.
                         </span>
                     </div>
                 </div>

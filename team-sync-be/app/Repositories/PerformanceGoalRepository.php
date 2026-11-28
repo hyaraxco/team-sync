@@ -5,7 +5,9 @@ namespace App\Repositories;
 use App\Interfaces\PerformanceGoalRepositoryInterface;
 use App\Models\PerformanceGoal;
 use App\Models\PerformanceGoalUpdate;
+use App\Models\StaffMemberProfile;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 
@@ -47,8 +49,52 @@ class PerformanceGoalRepository implements PerformanceGoalRepositoryInterface
             $query->where('status', $filters['status']);
         }
 
+        if (isset($filters['staff_member_id'])) {
+            $query->where('staff_member_id', (int) $filters['staff_member_id']);
+        }
+
         return $query->orderBy('due_date', 'asc')
             ->paginate($filters['per_page'] ?? 15);
+    }
+
+    public function getLinkableGoalsForRecipient(User $user, int $staffMemberId): Collection
+    {
+        $query = PerformanceGoal::query()->where('staff_member_id', $staffMemberId);
+
+        if (! $user->can('staff-member-list') && ! $user->hasAnyRole(['hr', 'superadmin'])) {
+            $teamIds = $user->leadTeams()->pluck('teams.id');
+            $query->whereHas('staffMember', function ($q) use ($teamIds) {
+                $q->where(function ($inner) use ($teamIds) {
+                    $inner->whereHas('teamMembers', fn ($m) => $m
+                        ->whereNull('left_at')->whereIn('team_id', $teamIds))
+                        ->orWhereHas('jobInformation', fn ($j) => $j->whereIn('team_id', $teamIds));
+                });
+            });
+        }
+
+        return $query->orderBy('due_date', 'asc')->get();
+    }
+
+    public function getAssignableMembers(User $user): Collection
+    {
+        $query = StaffMemberProfile::with(['user', 'jobInformation']);
+
+        if ($user->staffMemberProfile?->id) {
+            $query->where('id', '!=', $user->staffMemberProfile->id);
+        }
+
+        if (! $user->hasAnyRole(['hr', 'superadmin'])) {
+            $teamIds = $user->leadTeams()->select('teams.id');
+
+            $query->where(function ($subQuery) use ($teamIds) {
+                $subQuery->whereHas('teamMembers', fn ($members) => $members
+                    ->whereNull('left_at')
+                    ->whereIn('team_id', $teamIds))
+                    ->orWhereHas('jobInformation', fn ($job) => $job->whereIn('team_id', $teamIds));
+            });
+        }
+
+        return $query->orderBy('id')->get();
     }
 
     public function getGoalById(int $id)

@@ -5,10 +5,7 @@ import { join } from "node:path";
 import AttendanceSettings from "@/views/admin/attendance/AttendanceSettings.vue";
 import { createPinia, setActivePinia } from "pinia";
 
-const source = readFileSync(
-    join(process.cwd(), "src/views/admin/attendance/AttendanceSettings.vue"),
-    "utf8",
-);
+const source = readFileSync(join(process.cwd(), "src/views/admin/attendance/AttendanceSettings.vue"), "utf8");
 
 vi.mock("@/stores/attendancePolicy", () => ({
     useAttendancePolicyStore: vi.fn(() => ({
@@ -44,6 +41,10 @@ vi.mock("@/stores/leaveEntitlement", () => ({
 
 vi.mock("@/composables/useToast", () => ({
     useToast: () => ({ error: vi.fn(), success: vi.fn() }),
+}));
+
+vi.mock("@/helpers/permissionHelper", () => ({
+    can: (permission) => permission === "settings-hr-manage",
 }));
 
 describe("AttendanceSettings.vue", () => {
@@ -84,6 +85,8 @@ describe("AttendanceSettings.vue", () => {
 
     it("keeps touched attendance settings surfaces tokenized for dark mode", () => {
         expect(source).toContain("bg-[var(--color-surface)]");
-        expect(source).not.toMatch(/\b(bg-gray-50|border-gray-300|text-gray-500|divide-gray-100|hover:bg-gray-50|bg-red-50)\b/);
+        expect(source).not.toMatch(
+            /\b(bg-gray-50|border-gray-300|text-gray-500|divide-gray-100|hover:bg-gray-50|bg-red-50)\b/,
+        );
     });
 });

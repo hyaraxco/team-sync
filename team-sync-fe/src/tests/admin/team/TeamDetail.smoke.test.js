@@ -198,9 +198,7 @@ describe("TeamDetail smoke", () => {
         expect(emptyState.exists()).toBe(true);
         expect(emptyState.attributes("data-icon")).toBe("Layout");
         expect(emptyState.attributes("data-title")).toBe("Belum ada aktivitas");
-        expect(emptyState.attributes("data-subtitle")).toContain(
-            "Aktivitas tim akan tampil di sini"
-        );
+        expect(emptyState.attributes("data-subtitle")).toContain("Aktivitas tim akan tampil di sini");
         expect(wrapper.text()).toContain("Belum ada aktivitas");
     });
 
