@@ -126,7 +126,10 @@ const factory = () =>
                         "<button class=\"search-trigger\" @click=\"$emit('search', { search: 'John' })\">Search</button>",
                 },
                 Pagination: { template: '<div class="pagination-stub"></div>' },
-                Alert: { props: ["title", "message"], template: '<div class="alert-stub">{{ title }} {{ message }}</div>' },
+                Alert: {
+                    props: ["title", "message"],
+                    template: '<div class="alert-stub">{{ title }} {{ message }}</div>',
+                },
                 RouterLink: {
                     props: ["to"],
                     template: '<a class="router-link-stub"><slot /></a>',
@@ -215,5 +218,11 @@ describe("StaffMemberList smoke", () => {
         await wrapper.find(".search-trigger").trigger("click");
 
         expect(searchFilterState.handleSearch).toHaveBeenCalledWith({ search: "John" });
+    });
+
+    it("renders Add Staff Member when permitted and omits inert Import CSV", () => {
+        const wrapper = factory();
+        expect(wrapper.text()).toContain("Add Staff Member");
+        expect(wrapper.text()).not.toContain("Import CSV");
     });
 });

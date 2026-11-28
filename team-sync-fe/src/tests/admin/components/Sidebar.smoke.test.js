@@ -342,13 +342,23 @@ const allPermissions = {
     ],
 };
 
-
 describe("Sidebar smoke", () => {
     beforeEach(() => {
         routeRef.value = { name: "admin.dashboard", query: {} };
         setPermissions([]);
         sidebarHolder.refs.isOpen.value = true;
         sidebarHolder.refs.isCollapsed.value = false;
+    });
+
+    it("places the mobile drawer close control in the top-right corner", async () => {
+        const wrapper = factory();
+        const closeButton = wrapper.find('[aria-label="Close sidebar"]');
+
+        expect(closeButton.classes()).toContain("absolute");
+        expect(closeButton.classes()).toContain("right-3");
+        expect(closeButton.classes()).toContain("top-3");
+        await closeButton.trigger("click");
+        expect(sidebarHolder.refs.closeMobile).toHaveBeenCalled();
     });
 
     it.each([

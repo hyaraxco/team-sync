@@ -32,7 +32,7 @@ const toast = useToast();
 
 const showCreateModal = ref(false);
 
-const {  fetchData, handleSearch, handleReset, handlePageChange, handlePerPageChange } = useSearchFilter({
+const { fetchData, handleSearch, handleReset, handlePageChange, handlePerPageChange } = useSearchFilter({
     defaultFilters: { search: null, status: "" },
     fetchFn: store.fetchOvertimeRecords,
 });
@@ -147,12 +147,17 @@ const submitCreate = async () => {
 <template>
     <div :class="embedded ? 'space-y-6' : 'space-y-6 p-3 sm:p-4 md:p-6 lg:p-8'">
         <!-- Header -->
-        <div v-if="!embedded" class="flex items-center justify-between">
-            <div></div>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <h2 v-if="embedded" class="text-lg font-bold text-brand-dark">Overtime Management</h2>
             <button
                 v-if="can('overtime-create')"
+                :class="
+                    embedded
+                        ? 'btn-primary rounded-lg bg-brand-primary px-4 py-3 flex items-center gap-2 cursor-pointer'
+                        : 'btn-primary rounded-lg hover:brightness-110 focus:ring-2 focus:ring-brand-primary transition-all duration-300 bg-brand-primary px-4 py-3 flex items-center gap-2 cursor-pointer'
+                "
+                type="button"
                 @click="openCreateModal"
-                class="btn-primary rounded-lg hover:brightness-110 focus:ring-2 focus:ring-brand-primary transition-all duration-300 bg-brand-primary px-4 py-3 flex items-center gap-2"
             >
                 <Plus class="h-4 w-4 text-white" />
                 <span class="text-brand-white text-sm font-semibold">Record Overtime</span>
@@ -181,43 +186,60 @@ const submitCreate = async () => {
         </div>
 
         <!-- Table -->
-        <DataTableCard :meta="meta" :loading="loading" @page-change="handlePageChange" @per-page-change="handlePerPageChange">
-                <table class="min-w-full divide-y divide-brand-border">
-                    <thead>
-                        <tr class="bg-brand-border/20 border-b border-brand-border">
-                            <th class="py-4 px-6 text-left text-xs font-semibold text-brand-dark uppercase tracking-wider">
-                                Employee
-                            </th>
-                            <th class="py-4 px-6 text-center text-xs font-semibold text-brand-dark uppercase tracking-wider">
-                                Date
-                            </th>
-                            <th class="py-4 px-6 text-center text-xs font-semibold text-brand-dark uppercase tracking-wider">
-                                Time
-                            </th>
-                            <th class="py-4 px-6 text-center text-xs font-semibold text-brand-dark uppercase tracking-wider">
-                                Hours
-                            </th>
-                            <th class="py-4 px-6 text-center text-xs font-semibold text-brand-dark uppercase tracking-wider">
-                                Type
-                            </th>
-                            <th class="py-4 px-6 text-center text-xs font-semibold text-brand-dark uppercase tracking-wider">
-                                Status
-                            </th>
-                            <th class="py-4 px-6 text-center text-xs font-semibold text-brand-dark uppercase tracking-wider">
-                                Actions
-                            </th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-brand-border">
-                        <TableStateRows
-                            :loading="loading"
-                            :empty="!records || records.length === 0"
-                            :colspan="7"
-                            empty-icon="Timer"
-                            empty-title="No overtime records found"
-                            empty-subtitle="Adjust your filters or wait for employees to log overtime."
-                        />
-                        <template v-if="records && records.length > 0 && !loading">
+        <DataTableCard
+            :meta="meta"
+            :loading="loading"
+            @page-change="handlePageChange"
+            @per-page-change="handlePerPageChange"
+        >
+            <table class="min-w-full divide-y divide-brand-border">
+                <thead>
+                    <tr class="bg-brand-border/20 border-b border-brand-border">
+                        <th class="py-4 px-6 text-left text-xs font-semibold text-brand-dark uppercase tracking-wider">
+                            Employee
+                        </th>
+                        <th
+                            class="py-4 px-6 text-center text-xs font-semibold text-brand-dark uppercase tracking-wider"
+                        >
+                            Date
+                        </th>
+                        <th
+                            class="py-4 px-6 text-center text-xs font-semibold text-brand-dark uppercase tracking-wider"
+                        >
+                            Time
+                        </th>
+                        <th
+                            class="py-4 px-6 text-center text-xs font-semibold text-brand-dark uppercase tracking-wider"
+                        >
+                            Hours
+                        </th>
+                        <th
+                            class="py-4 px-6 text-center text-xs font-semibold text-brand-dark uppercase tracking-wider"
+                        >
+                            Type
+                        </th>
+                        <th
+                            class="py-4 px-6 text-center text-xs font-semibold text-brand-dark uppercase tracking-wider"
+                        >
+                            Status
+                        </th>
+                        <th
+                            class="py-4 px-6 text-center text-xs font-semibold text-brand-dark uppercase tracking-wider"
+                        >
+                            Actions
+                        </th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-brand-border">
+                    <TableStateRows
+                        :loading="loading"
+                        :empty="!records || records.length === 0"
+                        :colspan="7"
+                        empty-icon="Timer"
+                        empty-title="No overtime records found"
+                        empty-subtitle="Adjust your filters or wait for employees to log overtime."
+                    />
+                    <template v-if="records && records.length > 0 && !loading">
                         <tr v-for="record in records" :key="record.id" class="hover:bg-brand-gray/50">
                             <td class="py-4 px-6">
                                 <EmployeeCell
@@ -232,7 +254,9 @@ const submitCreate = async () => {
                             </td>
 
                             <td class="py-4 px-6 text-center">
-                                <div class="inline-flex items-center gap-1.5 px-3 py-1 bg-brand-border/20 rounded-lg border border-brand-border">
+                                <div
+                                    class="inline-flex items-center gap-1.5 px-3 py-1 bg-brand-border/20 rounded-lg border border-brand-border"
+                                >
                                     <Clock class="w-3.5 h-3.5 text-brand-light" />
                                     <span class="text-sm font-medium text-brand-dark tabular-nums">
                                         {{ formatTime(record.start_time) }} - {{ formatTime(record.end_time) }}
@@ -283,22 +307,34 @@ const submitCreate = async () => {
                                         <X class="w-4 h-4" />
                                     </button>
                                 </div>
-                                <span v-else class="text-xs text-brand-light">—</span>
+                                <span v-else class="text-xs text-brand-light">-</span>
                             </td>
                         </tr>
-                        </template>
-                    </tbody>
-                </table>
+                    </template>
+                </tbody>
+            </table>
         </DataTableCard>
 
         <!-- Approve Confirmation Modal -->
         <ModalWrapper :show="showApproveModalState" @close="closeApproveModal" title="Approve Overtime" maxWidth="md">
             <div class="space-y-4">
                 <ModalConfirmBanner variant="green" message="Confirm approval for this overtime record." />
-                <div v-if="selectedApproveRecord" class="rounded-xl border border-brand-border p-4 text-sm text-brand-dark space-y-1">
-                    <p><span class="font-semibold">Employee:</span> {{ selectedApproveRecord?.staff_member?.user?.name }}</p>
-                    <p><span class="font-semibold">Date:</span> {{ formatDateShort(selectedApproveRecord?.date) }}</p>
-                    <p><span class="font-semibold">Hours:</span> {{ selectedApproveRecord?.hours }}h ({{ selectedApproveRecord?.overtime_type }})</p>
+                <div
+                    v-if="selectedApproveRecord"
+                    class="rounded-xl border border-brand-border p-4 text-sm text-brand-dark space-y-1"
+                >
+                    <p>
+                        <span class="font-semibold">Employee:</span>
+                        {{ selectedApproveRecord?.staff_member?.user?.name }}
+                    </p>
+                    <p>
+                        <span class="font-semibold">Date:</span>
+                        {{ formatDateShort(selectedApproveRecord?.date) }}
+                    </p>
+                    <p>
+                        <span class="font-semibold">Hours:</span>
+                        {{ selectedApproveRecord?.hours }}h ({{ selectedApproveRecord?.overtime_type }})
+                    </p>
                 </div>
             </div>
             <template #footer>
@@ -316,10 +352,22 @@ const submitCreate = async () => {
         <ModalWrapper :show="showRejectModal" @close="closeRejectModal" title="Reject Overtime" maxWidth="md">
             <div class="space-y-4">
                 <ModalConfirmBanner variant="red" message="Provide rejection reason for this overtime record." />
-                <div v-if="rejectingRecord" class="rounded-xl border border-brand-border p-4 text-sm text-brand-dark space-y-1">
-                    <p><span class="font-semibold">Employee:</span> {{ rejectingRecord?.staff_member?.user?.name }}</p>
-                    <p><span class="font-semibold">Date:</span> {{ formatDateShort(rejectingRecord?.date) }}</p>
-                    <p><span class="font-semibold">Hours:</span> {{ rejectingRecord?.hours }}h ({{ rejectingRecord?.overtime_type }})</p>
+                <div
+                    v-if="rejectingRecord"
+                    class="rounded-xl border border-brand-border p-4 text-sm text-brand-dark space-y-1"
+                >
+                    <p>
+                        <span class="font-semibold">Employee:</span>
+                        {{ rejectingRecord?.staff_member?.user?.name }}
+                    </p>
+                    <p>
+                        <span class="font-semibold">Date:</span>
+                        {{ formatDateShort(rejectingRecord?.date) }}
+                    </p>
+                    <p>
+                        <span class="font-semibold">Hours:</span>
+                        {{ rejectingRecord?.hours }}h ({{ rejectingRecord?.overtime_type }})
+                    </p>
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-brand-dark mb-1">Rejection Reason</label>
@@ -329,10 +377,7 @@ const submitCreate = async () => {
                         class="w-full rounded-lg border-brand-border shadow-sm focus:border-brand-primary focus:ring-brand-primary text-sm"
                         :placeholder="`Provide a reason for rejection (min ${rejectMinLength} characters)...`"
                     ></textarea>
-                    <p
-                        v-if="rejectionReason.length > 0 && !isReasonValid"
-                        class="text-xs text-red-500 mt-1"
-                    >
+                    <p v-if="rejectionReason.length > 0 && !isReasonValid" class="text-xs text-red-500 mt-1">
                         Minimum {{ rejectMinLength }} characters required
                     </p>
                 </div>

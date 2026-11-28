@@ -2,6 +2,8 @@
 
 namespace App\Interfaces;
 
+use App\Models\User;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
 
 interface PerformanceFeedbackRepositoryInterface
@@ -15,4 +17,8 @@ interface PerformanceFeedbackRepositoryInterface
     public function createFeedback(array $data);
 
     public function acknowledgeFeedback(int $id);
+
+    public function getRecipientsForUser(User $user): Collection;
+
+    public function isInManagedTeams(User $user, int $staffMemberId): bool;
 }

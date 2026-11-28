@@ -3,6 +3,7 @@
 namespace App\Interfaces;
 
 use App\Models\User;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
 
 interface PerformanceGoalRepositoryInterface
@@ -23,4 +24,8 @@ interface PerformanceGoalRepositoryInterface
     public function addProgressUpdate(int $goalId, array $data);
 
     public function getProgressUpdates(int $goalId);
+
+    public function getAssignableMembers(User $user): Collection;
+
+    public function getLinkableGoalsForRecipient(User $user, int $staffMemberId): Collection;
 }

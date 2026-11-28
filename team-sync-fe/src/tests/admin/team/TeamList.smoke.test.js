@@ -1,6 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { mount } from "@vue/test-utils";
-import { nextTick } from "vue";
+import { nextTick, ref } from "vue";
+
+const permissionState = ref(["team-create"]);
+
+vi.mock("@/helpers/permissionHelper", () => ({
+    can: (permission) => permissionState.value.includes(permission),
+}));
 
 const { routerPushMock, teamStoreMock, teamStoreRefs, optionStoreMock, optionStoreRefs, searchFilterState } =
     vi.hoisted(() => ({
@@ -146,5 +152,19 @@ describe("TeamList smoke", () => {
         await wrapper.find(".search-trigger").trigger("click");
 
         expect(searchFilterState.handleSearch).toHaveBeenCalledWith({ search: "Platform" });
+    });
+
+    it("gates Add Team button behind team-create permission and omits inert Import CSV", async () => {
+        permissionState.value = [];
+        const unprivilegedWrapper = factory();
+        await flushAsync();
+        expect(unprivilegedWrapper.text()).not.toContain("Add Team");
+        expect(unprivilegedWrapper.text()).not.toContain("Import CSV");
+
+        permissionState.value = ["team-create"];
+        const privilegedWrapper = factory();
+        await flushAsync();
+        expect(privilegedWrapper.text()).toContain("Add Team");
+        expect(privilegedWrapper.text()).not.toContain("Import CSV");
     });
 });

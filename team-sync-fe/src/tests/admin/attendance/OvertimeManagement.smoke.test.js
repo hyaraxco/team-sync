@@ -278,12 +278,12 @@ describe("OvertimeManagement.vue", () => {
         // Row 2 (approved): shows dash, no action buttons
         expect(rows[1].find('button[aria-label="Approve overtime"]').exists()).toBe(false);
         expect(rows[1].find('button[aria-label="Reject overtime"]').exists()).toBe(false);
-        expect(rows[1].text()).toContain("—");
+        expect(rows[1].text()).toContain("-");
 
         // Row 3 (rejected): shows dash, no action buttons
         expect(rows[2].find('button[aria-label="Approve overtime"]').exists()).toBe(false);
         expect(rows[2].find('button[aria-label="Reject overtime"]').exists()).toBe(false);
-        expect(rows[2].text()).toContain("—");
+        expect(rows[2].text()).toContain("-");
     });
 
     it("shows Record Overtime button", () => {
@@ -307,4 +307,9 @@ describe("OvertimeManagement.vue", () => {
         expect(wrapper.text()).toContain("End Time");
         expect(wrapper.text()).toContain("Overtime Type");
     });
+});
+it("shows overtime creation when embedded and permission allows it", () => {
+    currentPermissions = ["overtime-list", "overtime-create"];
+    const wrapper = mount(OvertimeManagement, { props: { embedded: true } });
+    expect(wrapper.findAll("button").some((button) => button.text().includes("Record Overtime"))).toBe(true);
 });

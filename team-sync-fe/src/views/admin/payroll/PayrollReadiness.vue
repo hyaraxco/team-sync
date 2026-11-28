@@ -3,6 +3,7 @@ import { ref, computed, onMounted, watch } from "vue";
 import { usePayrollStore } from "@/stores/payroll";
 import { useRouter } from "vue-router";
 import { useToast } from "@/composables/useToast";
+import { can } from "@/helpers/permissionHelper";
 import {
     Calendar,
     RefreshCw,
@@ -372,7 +373,9 @@ watch(salaryMonth, () => {
         <div class="bg-[var(--color-surface)] border border-brand-border rounded-2xl p-6">
             <div class="flex items-center justify-between gap-4 flex-wrap">
                 <div class="flex items-center gap-3">
-                    <div class="w-12 h-12 bg-[var(--color-surface-overlay)] rounded-xl flex items-center justify-center">
+                    <div
+                        class="w-12 h-12 bg-[var(--color-surface-overlay)] rounded-xl flex items-center justify-center"
+                    >
                         <Users class="w-6 h-6 text-brand-dark" />
                     </div>
                     <div>
@@ -420,10 +423,10 @@ watch(salaryMonth, () => {
                         class="h-full rounded-full transition-all duration-500"
                         :class="
                             overallReadinessPct === 100
-                                ? 'bg-green-500'
+                                ? 'bg-success-600'
                                 : overallReadinessPct >= 70
                                   ? 'bg-primary-700'
-                                  : 'bg-amber-500'
+                                  : 'bg-warning-600'
                         "
                         :style="{ width: `${overallReadinessPct}%` }"
                         data-testid="readiness-progress-bar"
@@ -439,37 +442,41 @@ watch(salaryMonth, () => {
             data-testid="readiness-summary-cards"
         >
             <div class="bg-[var(--color-surface)] border border-brand-border rounded-2xl p-4">
-                <p class="text-slate-500 text-xs font-medium">Total</p>
-                <p class="text-slate-900 text-2xl font-bold mt-1" data-testid="readiness-total">{{ totalEmployees }}</p>
+                <p class="text-brand-light text-xs font-medium">Total</p>
+                <p class="text-brand-dark text-2xl font-bold mt-1" data-testid="readiness-total">
+                    {{ totalEmployees }}
+                </p>
             </div>
-            <div class="bg-[var(--color-surface)] border border-green-200 rounded-2xl p-4">
-                <p class="text-green-600 text-xs font-medium">Ready</p>
-                <p class="text-green-700 text-2xl font-bold mt-1" data-testid="readiness-ready">{{ readyEmployees }}</p>
+            <div class="bg-[var(--color-surface)] border border-success-200 rounded-2xl p-4">
+                <p class="text-success-700 text-xs font-medium">Ready</p>
+                <p class="text-success-700 text-2xl font-bold mt-1" data-testid="readiness-ready">
+                    {{ readyEmployees }}
+                </p>
             </div>
-            <div class="bg-[var(--color-surface)] border border-amber-200 rounded-2xl p-4">
-                <p class="text-amber-600 text-xs font-medium">Warning</p>
-                <p class="text-amber-700 text-2xl font-bold mt-1" data-testid="readiness-warning">
+            <div class="bg-[var(--color-surface)] border border-warning-200 rounded-2xl p-4">
+                <p class="text-warning-700 text-xs font-medium">Warning</p>
+                <p class="text-warning-700 text-2xl font-bold mt-1" data-testid="readiness-warning">
                     {{ warningEmployees }}
                 </p>
             </div>
-            <div class="bg-[var(--color-surface)] border border-red-200 rounded-2xl p-4">
-                <p class="text-red-600 text-xs font-medium">Blocked</p>
-                <p class="text-red-700 text-2xl font-bold mt-1" data-testid="readiness-blocked">
+            <div class="bg-[var(--color-surface)] border border-danger-200 rounded-2xl p-4">
+                <p class="text-danger-700 text-xs font-medium">Blocked</p>
+                <p class="text-danger-700 text-2xl font-bold mt-1" data-testid="readiness-blocked">
                     {{ blockedEmployees }}
                 </p>
             </div>
             <div class="bg-[var(--color-surface)] border border-brand-border rounded-2xl p-4">
-                <p class="text-slate-500 text-xs font-medium">Coverage</p>
-                <p class="text-slate-900 text-2xl font-bold mt-1" data-testid="readiness-coverage">
+                <p class="text-brand-light text-xs font-medium">Coverage</p>
+                <p class="text-brand-dark text-2xl font-bold mt-1" data-testid="readiness-coverage">
                     {{ overallCoveragePct }}%
                 </p>
             </div>
         </div>
 
         <!-- Main Content: Two Column Layout -->
-        <div class="flex gap-5 items-start" v-if="readinessDashboard">
-            <!-- Left: Table + Team Breakdown -->
-            <div class="flex-1 space-y-5">
+        <div class="grid gap-5 items-start lg:grid-cols-[minmax(0,1fr)_20rem]" v-if="readinessDashboard">
+            <!-- Main: readiness table and team breakdown -->
+            <div class="min-w-0 space-y-5">
                 <!-- Team Breakdown Section -->
                 <div
                     v-if="teams.length > 0"
@@ -481,52 +488,52 @@ watch(salaryMonth, () => {
                         <div
                             v-for="team in teams"
                             :key="team.team_name"
-                            class="border border-slate-200 rounded-xl overflow-hidden"
+                            class="border border-brand-border rounded-xl overflow-hidden"
                         >
                             <button
                                 type="button"
                                 @click="toggleTeam(team.team_name)"
-                                class="w-full flex items-center justify-between px-4 py-3 hover:bg-slate-50 transition-colors"
+                                class="w-full flex items-center justify-between px-4 py-3 hover:bg-[var(--color-surface-muted)] transition-colors"
                             >
                                 <div class="flex items-center gap-3">
                                     <component
                                         :is="expandedTeams[team.team_name] ? ChevronDown : ChevronRight"
-                                        class="w-4 h-4 text-slate-400"
+                                        class="w-4 h-4 text-brand-light"
                                     />
-                                    <span class="text-sm font-semibold text-slate-800">{{ team.team_name }}</span>
-                                    <span class="text-xs text-slate-500">({{ team.total }} members)</span>
+                                    <span class="text-sm font-semibold text-brand-dark">{{ team.team_name }}</span>
+                                    <span class="text-xs text-brand-light">({{ team.total }} members)</span>
                                 </div>
                                 <div class="flex items-center gap-3">
-                                    <div class="w-32 h-2 bg-slate-100 rounded-full overflow-hidden">
+                                    <div class="w-32 h-2 bg-[var(--color-surface-muted)] rounded-full overflow-hidden">
                                         <div
-                                            class="h-full bg-green-500 rounded-full"
+                                            class="h-full bg-success-600 rounded-full"
                                             :style="{
                                                 width: `${team.total > 0 ? (team.ready / team.total) * 100 : 0}%`,
                                             }"
                                         ></div>
                                     </div>
-                                    <span class="text-xs font-semibold text-slate-600">
+                                    <span class="text-xs font-semibold text-brand-dark">
                                         {{ team.ready }}/{{ team.total }}
                                     </span>
                                 </div>
                             </button>
-                            <div v-if="expandedTeams[team.team_name]" class="px-4 pb-3 border-t border-slate-100">
+                            <div v-if="expandedTeams[team.team_name]" class="px-4 pb-3 border-t border-brand-border">
                                 <div class="grid grid-cols-4 gap-2 mt-3 text-xs">
                                     <div class="text-center">
-                                        <p class="text-green-600 font-semibold">{{ team.ready }}</p>
-                                        <p class="text-slate-500">Ready</p>
+                                        <p class="text-success-700 font-semibold">{{ team.ready }}</p>
+                                        <p class="text-brand-light">Ready</p>
                                     </div>
                                     <div class="text-center">
-                                        <p class="text-amber-600 font-semibold">{{ team.warning }}</p>
-                                        <p class="text-slate-500">Warning</p>
+                                        <p class="text-warning-700 font-semibold">{{ team.warning }}</p>
+                                        <p class="text-brand-light">Warning</p>
                                     </div>
                                     <div class="text-center">
-                                        <p class="text-red-600 font-semibold">{{ team.blocked }}</p>
-                                        <p class="text-slate-500">Blocked</p>
+                                        <p class="text-danger-700 font-semibold">{{ team.blocked }}</p>
+                                        <p class="text-brand-light">Blocked</p>
                                     </div>
                                     <div class="text-center">
-                                        <p class="text-slate-800 font-semibold">{{ team.coverage_pct }}%</p>
-                                        <p class="text-slate-500">Coverage</p>
+                                        <p class="text-brand-dark font-semibold">{{ team.coverage_pct }}%</p>
+                                        <p class="text-brand-light">Coverage</p>
                                     </div>
                                 </div>
                             </div>
@@ -535,7 +542,10 @@ watch(salaryMonth, () => {
                 </div>
 
                 <!-- Employee Table Section -->
-                <div class="bg-[var(--color-surface)] border border-brand-border rounded-2xl p-6" data-testid="readiness-employee-table">
+                <div
+                    class="bg-[var(--color-surface)] border border-brand-border rounded-2xl p-6"
+                    data-testid="readiness-employee-table"
+                >
                     <div class="flex items-center justify-between gap-4 mb-4 flex-wrap">
                         <h2 class="text-brand-dark text-lg font-bold">Employee Readiness</h2>
                         <div class="flex items-center gap-2">
@@ -543,7 +553,7 @@ watch(salaryMonth, () => {
                                 type="button"
                                 data-testid="readiness-export-btn"
                                 @click="exportCsv"
-                                class="border border-brand-border rounded-lg px-3 py-2 text-xs font-semibold text-slate-700 hover:border-brand-primary hover:text-brand-primary transition-all duration-300 flex items-center gap-1.5"
+                                class="border border-brand-border rounded-lg px-3 py-2 text-xs font-semibold text-brand-dark hover:border-brand-primary hover:text-brand-primary transition-all duration-300 flex items-center gap-1.5"
                             >
                                 <Download class="w-3.5 h-3.5" />
                                 Export CSV
@@ -561,8 +571,8 @@ watch(salaryMonth, () => {
                             class="text-xs px-3 py-1.5 rounded-full border transition-all duration-300"
                             :class="
                                 readinessStatusFilter === filter.value && !activeBlockerFilter && !activeWarningFilter
-                                    ? 'border-brand-primary bg-blue-50 text-brand-primary'
-                                    : 'border-slate-200 bg-[var(--color-surface)] text-slate-600 hover:border-brand-primary hover:text-brand-primary'
+                                    ? 'border-brand-primary bg-[var(--color-surface-muted)] text-brand-primary'
+                                    : 'border-brand-border bg-[var(--color-surface)] text-brand-dark hover:border-brand-primary hover:text-brand-primary'
                             "
                             @click="setStatusFilter(filter.value)"
                         >
@@ -574,7 +584,7 @@ watch(salaryMonth, () => {
                             type="button"
                             data-testid="readiness-clear-aggregate-filter"
                             @click="clearAggregateFilter"
-                            class="text-xs px-3 py-1.5 rounded-full border border-red-200 bg-red-50 text-red-600 hover:bg-red-100 transition-all duration-300"
+                            class="text-xs px-3 py-1.5 rounded-full border border-danger-200 bg-danger-50 text-danger-700 hover:bg-danger-100 transition-all duration-300"
                         >
                             Clear filter: {{ activeBlockerFilter?.label || activeWarningFilter?.label }}
                             &times;
@@ -583,13 +593,13 @@ watch(salaryMonth, () => {
 
                     <!-- Search -->
                     <div class="relative mb-4">
-                        <Search class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                        <Search class="w-4 h-4 text-brand-light absolute left-3 top-1/2 -translate-y-1/2" />
                         <input
                             v-model="readinessSearchQuery"
                             data-testid="readiness-search"
                             type="text"
                             placeholder="Search by name or employee code..."
-                            class="w-full pl-10 pr-4 py-2.5 text-sm border border-slate-200 rounded-xl bg-[var(--color-surface)] focus:border-brand-primary outline-none transition-all duration-300"
+                            class="w-full pl-10 pr-4 py-2.5 text-sm border border-brand-border rounded-xl bg-[var(--color-surface)] text-brand-dark focus:border-brand-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary transition-all duration-300"
                         />
                     </div>
 
@@ -597,49 +607,49 @@ watch(salaryMonth, () => {
                     <div class="overflow-x-auto">
                         <table class="w-full text-sm" data-testid="readiness-table">
                             <thead>
-                                <tr class="border-b border-slate-200">
+                                <tr class="border-b border-brand-border">
                                     <th
-                                        class="text-left py-3 px-3 text-xs font-semibold text-slate-500 uppercase tracking-wide cursor-pointer hover:text-slate-800"
+                                        class="text-left py-3 px-3 text-xs font-semibold text-brand-light uppercase tracking-wide cursor-pointer hover:text-brand-dark"
                                         @click="toggleSort('name')"
                                     >
                                         Name
                                     </th>
                                     <th
-                                        class="text-left py-3 px-3 text-xs font-semibold text-slate-500 uppercase tracking-wide cursor-pointer hover:text-slate-800"
+                                        class="text-left py-3 px-3 text-xs font-semibold text-brand-light uppercase tracking-wide cursor-pointer hover:text-brand-dark"
                                         @click="toggleSort('code')"
                                     >
                                         Code
                                     </th>
                                     <th
-                                        class="text-left py-3 px-3 text-xs font-semibold text-slate-500 uppercase tracking-wide cursor-pointer hover:text-slate-800"
+                                        class="text-left py-3 px-3 text-xs font-semibold text-brand-light uppercase tracking-wide cursor-pointer hover:text-brand-dark"
                                         @click="toggleSort('team')"
                                     >
                                         Team
                                     </th>
                                     <th
-                                        class="text-left py-3 px-3 text-xs font-semibold text-slate-500 uppercase tracking-wide cursor-pointer hover:text-slate-800"
+                                        class="text-left py-3 px-3 text-xs font-semibold text-brand-light uppercase tracking-wide cursor-pointer hover:text-brand-dark"
                                         @click="toggleSort('status')"
                                     >
                                         Status
                                     </th>
                                     <th
-                                        class="text-left py-3 px-3 text-xs font-semibold text-slate-500 uppercase tracking-wide cursor-pointer hover:text-slate-800"
+                                        class="text-left py-3 px-3 text-xs font-semibold text-brand-light uppercase tracking-wide cursor-pointer hover:text-brand-dark"
                                         @click="toggleSort('coverage')"
                                     >
                                         Coverage %
                                     </th>
                                     <th
-                                        class="text-left py-3 px-3 text-xs font-semibold text-slate-500 uppercase tracking-wide"
+                                        class="text-left py-3 px-3 text-xs font-semibold text-brand-light uppercase tracking-wide"
                                     >
                                         Blockers
                                     </th>
                                     <th
-                                        class="text-left py-3 px-3 text-xs font-semibold text-slate-500 uppercase tracking-wide"
+                                        class="text-left py-3 px-3 text-xs font-semibold text-brand-light uppercase tracking-wide"
                                     >
                                         Warnings
                                     </th>
                                     <th
-                                        class="text-right py-3 px-3 text-xs font-semibold text-slate-500 uppercase tracking-wide"
+                                        class="text-right py-3 px-3 text-xs font-semibold text-brand-light uppercase tracking-wide"
                                     >
                                         Actions
                                     </th>
@@ -648,22 +658,22 @@ watch(salaryMonth, () => {
                             <tbody>
                                 <template v-for="row in sortedEmployees" :key="row.staff_member_id">
                                     <tr
-                                        class="border-b border-slate-100 hover:bg-slate-50 transition-colors cursor-pointer"
+                                        class="border-b border-brand-border hover:bg-[var(--color-surface-muted)] transition-colors cursor-pointer"
                                         :data-testid="`readiness-row-${row.staff_member_id}`"
                                         @click="toggleRow(row.staff_member_id)"
                                     >
-                                        <td class="py-3 px-3 font-semibold text-slate-800">{{ row.employee_name }}</td>
-                                        <td class="py-3 px-3 text-slate-600">{{ row.employee_code || "-" }}</td>
-                                        <td class="py-3 px-3 text-slate-600">{{ row.team_name || "-" }}</td>
+                                        <td class="py-3 px-3 font-semibold text-brand-dark">{{ row.employee_name }}</td>
+                                        <td class="py-3 px-3 text-brand-light">{{ row.employee_code || "-" }}</td>
+                                        <td class="py-3 px-3 text-brand-light">{{ row.team_name || "-" }}</td>
                                         <td class="py-3 px-3">
                                             <span
                                                 class="text-[11px] font-semibold px-2 py-1 rounded-full"
                                                 :class="
                                                     row.status === 'blocked'
-                                                        ? 'bg-red-100 text-red-700'
+                                                        ? 'bg-danger-50 text-danger-700'
                                                         : row.status === 'warning'
-                                                          ? 'bg-amber-100 text-amber-700'
-                                                          : 'bg-green-100 text-green-700'
+                                                          ? 'bg-warning-50 text-warning-700'
+                                                          : 'bg-success-50 text-success-700'
                                                 "
                                             >
                                                 {{
@@ -677,15 +687,17 @@ watch(salaryMonth, () => {
                                         </td>
                                         <td class="py-3 px-3">
                                             <div class="flex items-center gap-2">
-                                                <div class="w-16 h-1.5 bg-[var(--color-surface-overlay)] rounded-full overflow-hidden">
+                                                <div
+                                                    class="w-16 h-1.5 bg-[var(--color-surface-overlay)] rounded-full overflow-hidden"
+                                                >
                                                     <div
                                                         class="h-full rounded-full"
                                                         :class="
                                                             getCoveragePct(row) === 100
-                                                                ? 'bg-green-500'
+                                                                ? 'bg-success-600'
                                                                 : getCoveragePct(row) >= 80
-                                                                  ? 'bg-primary-700'
-                                                                  : 'bg-amber-500'
+                                                                  ? 'bg-brand-primary'
+                                                                  : 'bg-warning-600'
                                                         "
                                                         :style="{ width: `${getCoveragePct(row)}%` }"
                                                     ></div>
@@ -700,13 +712,13 @@ watch(salaryMonth, () => {
                                                 <span
                                                     v-for="reason in (row.blocker_reasons ?? []).slice(0, 2)"
                                                     :key="reason"
-                                                    class="text-[10px] px-2 py-0.5 rounded-full bg-red-100 text-red-700"
+                                                    class="text-[10px] px-2 py-0.5 rounded-full bg-danger-50 text-danger-700"
                                                 >
                                                     {{ mapReadinessLabel(reason, readinessReasonLabels) }}
                                                 </span>
                                                 <span
                                                     v-if="(row.blocker_reasons ?? []).length > 2"
-                                                    class="text-[10px] px-2 py-0.5 rounded-full bg-red-50 text-red-600"
+                                                    class="text-[10px] px-2 py-0.5 rounded-full bg-danger-50 text-danger-700"
                                                 >
                                                     +{{ row.blocker_reasons.length - 2 }}
                                                 </span>
@@ -717,13 +729,13 @@ watch(salaryMonth, () => {
                                                 <span
                                                     v-for="flag in (row.warning_flags ?? []).slice(0, 2)"
                                                     :key="flag"
-                                                    class="text-[10px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-700"
+                                                    class="text-[10px] px-2 py-0.5 rounded-full bg-warning-50 text-warning-700"
                                                 >
                                                     {{ mapReadinessLabel(flag, readinessWarningLabels) }}
                                                 </span>
                                                 <span
                                                     v-if="(row.warning_flags ?? []).length > 2"
-                                                    class="text-[10px] px-2 py-0.5 rounded-full bg-amber-50 text-amber-600"
+                                                    class="text-[10px] px-2 py-0.5 rounded-full bg-warning-50 text-warning-700"
                                                 >
                                                     +{{ row.warning_flags.length - 2 }}
                                                 </span>
@@ -742,48 +754,65 @@ watch(salaryMonth, () => {
                                         </td>
                                     </tr>
                                     <!-- Expanded Row -->
-                                    <tr v-if="expandedRows[row.staff_member_id]" class="bg-slate-50">
+                                    <tr
+                                        v-if="expandedRows[row.staff_member_id]"
+                                        class="bg-[var(--color-surface-muted)]"
+                                    >
                                         <td colspan="8" class="px-6 py-4">
                                             <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3 text-xs">
-                                                <div class="bg-[var(--color-surface)] rounded-lg border border-slate-200 px-3 py-2">
-                                                    <p class="text-slate-500">Scheduled Days</p>
-                                                    <p class="text-slate-900 font-bold">
+                                                <div
+                                                    class="bg-[var(--color-surface)] rounded-lg border border-brand-border px-3 py-2"
+                                                >
+                                                    <p class="text-brand-light">Scheduled Days</p>
+                                                    <p class="text-brand-dark font-bold">
                                                         {{ row.metrics?.scheduled_working_days ?? 0 }}
                                                     </p>
                                                 </div>
-                                                <div class="bg-[var(--color-surface)] rounded-lg border border-slate-200 px-3 py-2">
-                                                    <p class="text-slate-500">Covered Days</p>
-                                                    <p class="text-slate-900 font-bold">
+                                                <div
+                                                    class="bg-[var(--color-surface)] rounded-lg border border-brand-border px-3 py-2"
+                                                >
+                                                    <p class="text-brand-light">Covered Days</p>
+                                                    <p class="text-brand-dark font-bold">
                                                         {{ row.metrics?.covered_days ?? 0 }}
                                                     </p>
                                                 </div>
-                                                <div class="bg-[var(--color-surface)] rounded-lg border border-slate-200 px-3 py-2">
-                                                    <p class="text-slate-500">Present Days</p>
-                                                    <p class="text-slate-900 font-bold">
+                                                <div
+                                                    class="bg-[var(--color-surface)] rounded-lg border border-brand-border px-3 py-2"
+                                                >
+                                                    <p class="text-brand-light">Present Days</p>
+                                                    <p class="text-brand-dark font-bold">
                                                         {{ row.metrics?.present_days ?? 0 }}
                                                     </p>
                                                 </div>
-                                                <div class="bg-[var(--color-surface)] rounded-lg border border-slate-200 px-3 py-2">
-                                                    <p class="text-slate-500">Late Days</p>
-                                                    <p class="text-slate-900 font-bold">
+                                                <div
+                                                    class="bg-[var(--color-surface)] rounded-lg border border-brand-border px-3 py-2"
+                                                >
+                                                    <p class="text-brand-light">Late Days</p>
+                                                    <p class="text-brand-dark font-bold">
                                                         {{ row.metrics?.late_days ?? 0 }}
                                                     </p>
                                                 </div>
-                                                <div class="bg-[var(--color-surface)] rounded-lg border border-slate-200 px-3 py-2">
-                                                    <p class="text-slate-500">Half Days</p>
-                                                    <p class="text-slate-900 font-bold">
+                                                <div
+                                                    class="bg-[var(--color-surface)] rounded-lg border border-brand-border px-3 py-2"
+                                                >
+                                                    <p class="text-brand-light">Half Days</p>
+                                                    <p class="text-brand-dark font-bold">
                                                         {{ row.metrics?.half_day_count ?? 0 }}
                                                     </p>
                                                 </div>
-                                                <div class="bg-[var(--color-surface)] rounded-lg border border-slate-200 px-3 py-2">
-                                                    <p class="text-slate-500">Paid Leave</p>
-                                                    <p class="text-slate-900 font-bold">
+                                                <div
+                                                    class="bg-[var(--color-surface)] rounded-lg border border-brand-border px-3 py-2"
+                                                >
+                                                    <p class="text-brand-light">Paid Leave</p>
+                                                    <p class="text-brand-dark font-bold">
                                                         {{ row.metrics?.paid_leave_days ?? 0 }}
                                                     </p>
                                                 </div>
-                                                <div class="bg-[var(--color-surface)] rounded-lg border border-slate-200 px-3 py-2">
-                                                    <p class="text-slate-500">Absent Days</p>
-                                                    <p class="text-slate-900 font-bold">
+                                                <div
+                                                    class="bg-[var(--color-surface)] rounded-lg border border-brand-border px-3 py-2"
+                                                >
+                                                    <p class="text-brand-light">Absent Days</p>
+                                                    <p class="text-brand-dark font-bold">
                                                         {{ row.metrics?.absent_days ?? 0 }}
                                                     </p>
                                                 </div>
@@ -792,7 +821,7 @@ watch(salaryMonth, () => {
                                     </tr>
                                 </template>
                                 <tr v-if="sortedEmployees.length === 0">
-                                    <td colspan="8" class="py-8 text-center text-slate-500 text-sm">
+                                    <td colspan="8" class="py-8 text-center text-brand-light text-sm">
                                         No employees match the current filters.
                                     </td>
                                 </tr>
@@ -803,7 +832,7 @@ watch(salaryMonth, () => {
             </div>
 
             <!-- Right Sidebar: Blocker Aggregates + Actions -->
-            <div class="w-80 flex-shrink-0 space-y-5">
+            <div class="min-w-0 space-y-5">
                 <!-- Blocker Aggregate Panel -->
                 <div
                     v-if="blockedReasonAggregates.length > 0"
@@ -811,7 +840,7 @@ watch(salaryMonth, () => {
                     data-testid="readiness-blocker-panel"
                 >
                     <h3 class="text-brand-dark text-sm font-bold mb-3 flex items-center gap-2">
-                        <XCircle class="w-4 h-4 text-red-500" />
+                        <XCircle class="w-4 h-4 text-danger-700" />
                         Blocker Reasons
                     </h3>
                     <div class="space-y-2">
@@ -820,11 +849,11 @@ watch(salaryMonth, () => {
                             :key="item.key"
                             type="button"
                             @click="filterByBlocker(item)"
-                            class="w-full text-left flex items-center justify-between px-3 py-2 rounded-lg border border-red-100 hover:border-red-300 hover:bg-red-50 transition-all duration-300"
-                            :class="activeBlockerFilter?.key === item.key ? 'bg-red-50 border-red-300' : ''"
+                            class="w-full text-left flex items-center justify-between px-3 py-2 rounded-lg border border-danger-200 hover:border-danger-300 hover:bg-danger-50 transition-all duration-300"
+                            :class="activeBlockerFilter?.key === item.key ? 'bg-danger-50 border-danger-300' : ''"
                         >
-                            <span class="text-xs text-red-700">{{ item.label }}</span>
-                            <span class="text-xs font-bold text-red-700 bg-red-100 px-2 py-0.5 rounded-full">
+                            <span class="text-xs text-danger-700">{{ item.label }}</span>
+                            <span class="text-xs font-bold text-danger-700 bg-danger-50 px-2 py-0.5 rounded-full">
                                 {{ item.count }}
                             </span>
                         </button>
@@ -838,7 +867,7 @@ watch(salaryMonth, () => {
                     data-testid="readiness-warning-panel"
                 >
                     <h3 class="text-brand-dark text-sm font-bold mb-3 flex items-center gap-2">
-                        <AlertTriangle class="w-4 h-4 text-amber-500" />
+                        <AlertTriangle class="w-4 h-4 text-warning-700" />
                         Warning Flags
                     </h3>
                     <div class="space-y-2">
@@ -847,11 +876,11 @@ watch(salaryMonth, () => {
                             :key="item.key"
                             type="button"
                             @click="filterByWarning(item)"
-                            class="w-full text-left flex items-center justify-between px-3 py-2 rounded-lg border border-amber-100 hover:border-amber-300 hover:bg-amber-50 transition-all duration-300"
-                            :class="activeWarningFilter?.key === item.key ? 'bg-amber-50 border-amber-300' : ''"
+                            class="w-full text-left flex items-center justify-between px-3 py-2 rounded-lg border border-warning-200 hover:border-warning-300 hover:bg-warning-50 transition-all duration-300"
+                            :class="activeWarningFilter?.key === item.key ? 'bg-warning-50 border-warning-300' : ''"
                         >
-                            <span class="text-xs text-amber-700">{{ item.label }}</span>
-                            <span class="text-xs font-bold text-amber-700 bg-amber-100 px-2 py-0.5 rounded-full">
+                            <span class="text-xs text-warning-700">{{ item.label }}</span>
+                            <span class="text-xs font-bold text-warning-700 bg-warning-50 px-2 py-0.5 rounded-full">
                                 {{ item.count }}
                             </span>
                         </button>
@@ -861,10 +890,11 @@ watch(salaryMonth, () => {
                 <!-- Action Buttons -->
                 <div class="bg-[var(--color-surface)] border border-brand-border rounded-2xl p-5 space-y-3">
                     <h3 class="text-brand-dark text-sm font-bold mb-3 flex items-center gap-2">
-                        <CheckCircle class="w-4 h-4 text-green-500" />
+                        <CheckCircle class="w-4 h-4 text-success-700" />
                         Actions
                     </h3>
                     <button
+                        v-if="can('payroll-create')"
                         type="button"
                         data-testid="readiness-go-generate"
                         @click="goToGeneratePayroll"
@@ -877,7 +907,7 @@ watch(salaryMonth, () => {
                         type="button"
                         data-testid="readiness-export-report-btn"
                         @click="exportCsv"
-                        class="w-full border border-brand-border rounded-xl hover:border-brand-primary hover:text-brand-primary transition-all duration-300 px-4 py-3 flex items-center justify-center gap-2 text-sm font-semibold text-slate-700"
+                        class="w-full border border-brand-border rounded-xl hover:border-brand-primary hover:text-brand-primary transition-all duration-300 px-4 py-3 flex items-center justify-center gap-2 text-sm font-semibold text-brand-dark"
                     >
                         <Download class="w-4 h-4" />
                         Export Readiness Report
@@ -891,8 +921,8 @@ watch(salaryMonth, () => {
             v-if="loading && !readinessDashboard"
             class="bg-[var(--color-surface)] border border-brand-border rounded-2xl p-12 text-center"
         >
-            <RefreshCw class="w-8 h-8 text-slate-400 animate-spin mx-auto mb-3" />
-            <p class="text-slate-600 text-sm">Loading readiness data for {{ formatMonth(salaryMonth) }}...</p>
+            <RefreshCw class="w-8 h-8 text-brand-light motion-safe:animate-spin mx-auto mb-3" />
+            <p class="text-brand-light text-sm">Loading readiness data for {{ formatMonth(salaryMonth) }}...</p>
         </div>
     </div>
 </template>

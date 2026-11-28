@@ -218,16 +218,14 @@ watch(
                     <div class="flex items-center justify-between">
                         <div class="flex items-center gap-4">
                             <div class="relative">
-                                <img loading="lazy"
+                                <img
+                                    loading="lazy"
                                     :src="team.leader.profile_photo"
                                     alt="Team Lead"
                                     class="w-16 h-16 rounded-full object-cover"
                                     v-if="team.leader.profile_photo"
                                 />
-                                <div
-                                    class="w-12 h-12 rounded-xl flex items-center justify-center bg-gray-100"
-                                    v-else
-                                >
+                                <div class="w-12 h-12 rounded-xl flex items-center justify-center bg-gray-100" v-else>
                                     <User class="w-5 h-5 text-gray-400" />
                                 </div>
                                 <div
@@ -254,7 +252,9 @@ watch(
                         <div
                             class="flex items-center gap-3 p-2 rounded-lg hover:bg-gray-50 transition-all duration-300"
                         >
-                            <div class="w-8 h-8 bg-[var(--color-surface-overlay)] rounded-lg flex items-center justify-center">
+                            <div
+                                class="w-8 h-8 bg-[var(--color-surface-overlay)] rounded-lg flex items-center justify-center"
+                            >
                                 <Mail class="w-4 h-4 text-brand-dark" />
                             </div>
                             <div class="flex-1 min-w-0">
@@ -267,7 +267,9 @@ watch(
                         <div
                             class="flex items-center gap-3 p-2 rounded-lg hover:bg-gray-50 transition-all duration-300"
                         >
-                            <div class="w-8 h-8 bg-[var(--color-surface-overlay)] rounded-lg flex items-center justify-center">
+                            <div
+                                class="w-8 h-8 bg-[var(--color-surface-overlay)] rounded-lg flex items-center justify-center"
+                            >
                                 <Phone class="w-4 h-4 text-brand-dark" />
                             </div>
                             <div class="flex-1">
@@ -308,12 +310,12 @@ watch(
         </div>
 
         <div class="bg-[var(--color-surface)] border border-brand-border rounded-2xl p-4 sm:p-5">
-                <div class="flex items-center gap-3 mb-6">
-                    <div class="w-12 h-12 bg-[var(--color-surface-overlay)] rounded-xl flex items-center justify-center">
-                        <Settings class="w-6 h-6 text-brand-dark" />
-                    </div>
-                    <h2 class="text-brand-dark text-lg font-semibold">Team Settings</h2>
+            <div class="flex items-center gap-3 mb-6">
+                <div class="w-12 h-12 bg-[var(--color-surface-overlay)] rounded-xl flex items-center justify-center">
+                    <Settings class="w-6 h-6 text-brand-dark" />
                 </div>
+                <h2 class="text-brand-dark text-lg font-semibold">Team Settings</h2>
+            </div>
             <div class="space-y-3">
                 <div class="flex justify-between items-center">
                     <span class="text-brand-light text-base">Department</span>
@@ -335,7 +337,8 @@ watch(
             </div>
 
             <div class="mt-4">
-                <img loading="lazy"
+                <img
+                    loading="lazy"
                     src="https://images.unsplash.com/photo-1557804506-669a67965ba0"
                     alt="Team Banner"
                     class="w-full h-[138px] object-cover rounded-xl"
@@ -386,7 +389,7 @@ watch(
 
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
             <div
-                class="relative border border-brand-border rounded-2xl hover:ring-2 hover:ring-brand-primary/20 hover:shadow-lg transition-all duration-300 p-4"
+                class="relative border border-brand-border rounded-2xl hover:ring-2 hover:ring-brand-primary/20 transition-all duration-300 p-4"
                 v-for="member in team.members"
                 :key="member.id"
             >
@@ -400,7 +403,8 @@ watch(
                 </button>
                 <div class="flex flex-col items-center mb-3">
                     <div class="relative">
-                        <img loading="lazy"
+                        <img
+                            loading="lazy"
                             :src="member.staff_member.user?.profile_photo"
                             alt="Team Member"
                             class="w-[100px] h-[100px] rounded-full object-cover mb-3"
@@ -485,7 +489,9 @@ watch(
                 <div
                     class="flex items-center gap-4 p-4 bg-gray-50 rounded-xl hover:bg-gray-100 transition-colors cursor-pointer"
                 >
-                    <div class="w-10 h-10 bg-[var(--color-surface-overlay)] rounded-lg flex items-center justify-center">
+                    <div
+                        class="w-10 h-10 bg-[var(--color-surface-overlay)] rounded-lg flex items-center justify-center"
+                    >
                         <FileText class="w-5 h-5 text-brand-dark" />
                     </div>
                     <div class="flex-1">
@@ -497,7 +503,9 @@ watch(
                 <div
                     class="flex items-center gap-4 p-4 bg-gray-50 rounded-xl hover:bg-gray-100 transition-colors cursor-pointer"
                 >
-                    <div class="w-10 h-10 bg-[var(--color-surface-overlay)] rounded-lg flex items-center justify-center">
+                    <div
+                        class="w-10 h-10 bg-[var(--color-surface-overlay)] rounded-lg flex items-center justify-center"
+                    >
                         <Calendar class="w-5 h-5 text-brand-dark" />
                     </div>
                     <div class="flex-1">
@@ -509,7 +517,9 @@ watch(
                 <div
                     class="flex items-center gap-4 p-4 bg-gray-50 rounded-xl hover:bg-gray-100 transition-colors cursor-pointer"
                 >
-                    <div class="w-10 h-10 bg-[var(--color-surface-overlay)] rounded-lg flex items-center justify-center">
+                    <div
+                        class="w-10 h-10 bg-[var(--color-surface-overlay)] rounded-lg flex items-center justify-center"
+                    >
                         <MessageSquare class="w-5 h-5 text-brand-dark" />
                     </div>
                     <div class="flex-1">
@@ -577,7 +587,9 @@ watch(
             <div class="p-6 border-b border-brand-border">
                 <div class="flex items-center justify-between">
                     <div class="flex items-center gap-3">
-                        <div class="w-12 h-12 bg-[var(--color-surface-overlay)] rounded-xl flex items-center justify-center">
+                        <div
+                            class="w-12 h-12 bg-[var(--color-surface-overlay)] rounded-xl flex items-center justify-center"
+                        >
                             <UserPlus class="w-6 h-6 text-brand-dark" />
                         </div>
                         <h3 class="text-brand-dark text-lg font-semibold">Add Team Member</h3>
@@ -609,26 +621,22 @@ watch(
             <div class="p-6 overflow-y-auto max-h-96">
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div
-                        class="border border-brand-border rounded-2xl hover:ring-2 hover:ring-brand-primary/20 hover:shadow-lg transition-all duration-300 p-4 cursor-pointer"
+                        class="border border-brand-border rounded-2xl hover:ring-2 hover:ring-brand-primary/20 transition-all duration-300 p-4 cursor-pointer"
                         v-for="employee in availableEmployees"
                         :key="employee.id"
                         @click="handleAddMember(employee)"
                     >
                         <div class="flex items-center gap-4">
-                            <div
-                                class="w-14 h-14 relative flex items-center justify-center rounded-xl overflow-hidden"
-                            >
-                                <img loading="lazy"
+                            <div class="w-14 h-14 relative flex items-center justify-center rounded-xl overflow-hidden">
+                                <img
+                                    loading="lazy"
                                     :src="employee.user?.profile_photo"
                                     :alt="employee.user?.name"
                                     class="w-14 h-14 rounded-xl object-cover"
                                     v-if="employee.user?.profile_photo"
                                 />
 
-                                <div
-                                    class="w-14 h-14 rounded-xl flex items-center justify-center bg-gray-100"
-                                    v-else
-                                >
+                                <div class="w-14 h-14 rounded-xl flex items-center justify-center bg-gray-100" v-else>
                                     <User class="w-5 h-5 text-gray-400" />
                                 </div>
                             </div>

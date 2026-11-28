@@ -17,7 +17,8 @@ class AttendancePeriodController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware(PermissionMiddleware::using('attendance-menu')),
+            new Middleware(PermissionMiddleware::using('attendance-menu'), only: ['index']),
+            new Middleware(PermissionMiddleware::using('settings-hr-manage'), only: ['store', 'update']),
         ];
     }
 

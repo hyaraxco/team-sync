@@ -15,7 +15,18 @@ const {
     rejectConfirmMock,
     useConfirmActionCallCount,
     searchFilterMocks,
+    permissionState,
 } = vi.hoisted(() => ({
+    permissionState: {
+        value: [
+            "attendance-menu",
+            "attendance-list",
+            "leave-request-list",
+            "attendance-correction-list",
+            "overtime-list",
+            "overtime-create",
+        ],
+    },
     attendanceStoreMock: {
         fetchAdminStatistics: vi.fn(),
         error: null,
@@ -64,7 +75,7 @@ const {
             handlePerPageChange: vi.fn(),
         },
         correction: {
-            filters: { __v_isRef: true, value: { search: null, status: '' } },
+            filters: { __v_isRef: true, value: { search: null, status: "" } },
             fetchData: vi.fn(),
             handleSearch: vi.fn(),
             handleReset: vi.fn(),
@@ -87,7 +98,7 @@ vi.mock("@/stores/attendanceCorrection", () => ({
 }));
 
 vi.mock("@/helpers/permissionHelper", () => ({
-    can: () => true,
+    can: (permission) => permissionState.value.includes(permission),
 }));
 
 vi.mock("@/composables/useToast", () => ({
@@ -255,10 +266,7 @@ describe("AttendanceList smoke", () => {
     });
 
     it("uses tokenized surface shells instead of solid white cards", () => {
-        const source = readFileSync(
-            resolve(process.cwd(), "src/views/admin/attendance/AttendanceList.vue"),
-            "utf8",
-        );
+        const source = readFileSync(resolve(process.cwd(), "src/views/admin/attendance/AttendanceList.vue"), "utf8");
 
         expect(source).toContain("var(--color-surface)");
         expect(source).not.toMatch(/\bbg-white\b(?!\/)/);
@@ -302,5 +310,13 @@ describe("AttendanceList smoke", () => {
         await flushAsync();
 
         expect(attendanceStoreMock.fetchAdminStatistics).toHaveBeenCalled();
+    });
+    it("selects the first permitted section and hides Hybrid without attendance-menu", async () => {
+        permissionState.value = ["attendance-list"];
+        const wrapper = factory();
+        await flushAsync();
+        expect(wrapper.findAll("button").find((button) => button.text().includes("Attendance Logs"))).toBeTruthy();
+        expect(wrapper.findAll("button").some((button) => button.text().includes("Hybrid Schedules"))).toBe(false);
+        expect(wrapper.find(".attendance-record-list-stub").exists()).toBe(true);
     });
 });

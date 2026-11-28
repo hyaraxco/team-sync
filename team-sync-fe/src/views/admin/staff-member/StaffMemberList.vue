@@ -6,7 +6,7 @@ import { useStaffMemberStore } from "@/stores/staffMember";
 import { useOptionStore } from "@/stores/option";
 import { storeToRefs } from "pinia";
 import { onMounted } from "vue";
-import { Upload, UserPlus } from "lucide-vue-next";
+import { UserPlus } from "lucide-vue-next";
 import Pagination from "@/components/admin/team/Pagination.vue";
 import { can } from "@/helpers/permissionHelper";
 import Alert from "@/components/common/Alert.vue";
@@ -61,25 +61,18 @@ onMounted(async () => {
     <Alert type="success" :title="success || ''" :message="success || ''" :show="Boolean(success)" />
 
     <div class="bg-[var(--color-surface)] border border-brand-border rounded-2xl mb-6 p-4 sm:p-5">
-        <div class="flex items-center justify-between mb-6">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
             <div>
                 <h3 class="text-brand-dark font-['Plus_Jakarta_Sans'] text-[20px] font-bold">All Staff Members</h3>
                 <p class="text-brand-light font-['Plus_Jakarta_Sans'] text-[14px] font-normal mt-1">
                     Showing {{ meta.from }} - {{ meta.to }} of {{ meta.total }} employees
                 </p>
             </div>
-            <div class="flex items-center gap-[10px]">
-                <button
-                    v-if="can('staff-member-create')"
-                    class="border border-brand-border rounded-lg hover:ring-2 hover:ring-brand-primary/20 hover:bg-gray-50 transition-all duration-300 px-4 py-3 flex items-center gap-2"
-                >
-                    <Upload class="w-4 h-4 text-gray-600" />
-                    <span class="text-brand-dark text-sm font-semibold">Import CSV</span>
-                </button>
+            <div class="flex flex-col sm:flex-row sm:items-center gap-2 w-full sm:w-auto">
                 <RouterLink
-                    :to="{ name: 'admin.staffMembers.create' }"
-                    class="btn-primary rounded-lg hover:brightness-110 focus:ring-2 focus:ring-brand-primary transition-all duration-300 bg-brand-primary px-4 py-3"
                     v-if="can('staff-member-create')"
+                    :to="{ name: 'admin.staffMembers.create' }"
+                    class="btn-primary rounded-lg hover:brightness-110 focus:ring-2 focus:ring-brand-primary transition-all duration-300 bg-brand-primary px-4 py-3 flex items-center justify-center gap-2 w-full sm:w-auto"
                 >
                     <UserPlus class="w-4 h-4 text-white" />
                     <span class="text-brand-white text-sm font-semibold">Add Staff Member</span>

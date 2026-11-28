@@ -4,18 +4,22 @@
             <header class="flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
                 <div>
                     <p class="text-brand-light text-sm">
-                        Monitor period statuses, review timesheets, and access the payroll readiness workspace before cutoff.
+                        Monitor period statuses, review timesheets, and access the payroll readiness workspace before
+                        cutoff.
                     </p>
                 </div>
                 <div class="flex items-center gap-3">
                     <button
-                        class="px-4 py-2 rounded-lg border border-primary-700 bg-brand-primary text-white font-medium text-sm hover:brightness-110 transition-all cursor-pointer"
+                        v-if="can('settings-hr-manage')"
+                        type="button"
+                        class="cursor-pointer rounded-lg border border-primary-700 bg-brand-primary px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
                         @click="openCreateModal"
                     >
                         <Plus class="w-4 h-4 inline mr-1" />
                         Create Period
                     </button>
                     <button
+                        type="button"
                         class="px-4 py-2 rounded-lg border border-brand-border text-brand-dark font-medium text-sm transition-colors cursor-pointer"
                         @click="fetchData"
                     >
@@ -25,14 +29,16 @@
             </header>
 
             <div class="grid gap-6 lg:grid-cols-3">
-                <div class="lg:col-span-2 space-y-4 rounded-2xl border border-brand-border bg-[var(--color-surface)] p-6 shadow-sm">
+                <div
+                    class="lg:col-span-2 space-y-4 rounded-2xl border border-brand-border bg-[var(--color-surface)] p-6 shadow-sm"
+                >
                     <h2 class="text-lg font-bold text-brand-dark">Period History</h2>
 
                     <!-- Error State -->
                     <div
                         v-if="periodStore.error"
                         class="border border-red-200 rounded-2xl p-6 flex items-center gap-3 text-red-600"
-                        style="background-color: var(--color-surface);"
+                        style="background-color: var(--color-surface)"
                     >
                         <AlertTriangle class="w-5 h-5 shrink-0" />
                         <p>Failed to load attendance periods. Please try again later.</p>
@@ -40,12 +46,21 @@
 
                     <!-- Loading State -->
                     <div v-else-if="periodStore.loading" class="space-y-3">
-                        <div v-for="i in 4" :key="i" class="h-20 rounded-2xl animate-pulse" style="background-color: var(--color-surface-muted);" />
+                        <div
+                            v-for="i in 4"
+                            :key="i"
+                            class="h-20 rounded-2xl motion-safe:animate-pulse"
+                            style="background-color: var(--color-surface-muted)"
+                        />
                     </div>
 
                     <!-- Empty State -->
                     <template v-else-if="!periods.length">
-                        <EmptyState icon="CalendarClock" title="Data periode kosong" subtitle="Buat periode kehadiran baru." />
+                        <EmptyState
+                            icon="CalendarClock"
+                            title="Data periode kosong"
+                            subtitle="Buat periode kehadiran baru."
+                        />
                     </template>
 
                     <!-- Period List -->
@@ -56,7 +71,7 @@
                             type="button"
                             @click="selectPeriod(period)"
                             class="group flex items-center justify-between p-4 border rounded-2xl transition-all duration-200 cursor-pointer text-left w-full"
-                            style="background-color: var(--color-surface);"
+                            style="background-color: var(--color-surface)"
                             :class="
                                 selectedPeriod?.id === period.id
                                     ? 'border-brand-primary shadow-md'
@@ -76,7 +91,9 @@
                                 </div>
                                 <div>
                                     <h3 class="font-semibold text-brand-dark">{{ period.month }}</h3>
-                                    <p class="text-sm text-brand-light">{{ period.start_date }} — {{ period.end_date }}</p>
+                                    <p class="text-sm text-brand-light">
+                                        {{ period.start_date }} — {{ period.end_date }}
+                                    </p>
                                 </div>
                             </div>
 
@@ -86,12 +103,15 @@
                                     :class="{
                                         'bg-success-50 border-success-200 text-success-700': period.status === 'open',
                                         'bg-warning-50 border-warning-200 text-warning-700': period.status === 'review',
-                                        'bg-[var(--color-surface-muted)] border-brand-border text-brand-light': period.status === 'locked',
+                                        'bg-[var(--color-surface-muted)] border-brand-border text-brand-light':
+                                            period.status === 'locked',
                                     }"
                                 >
                                     {{ period.status }}
                                 </span>
-                                <ChevronRight class="w-4 h-4 text-brand-light group-hover:text-brand-dark transition-colors" />
+                                <ChevronRight
+                                    class="w-4 h-4 text-brand-light group-hover:text-brand-dark transition-colors"
+                                />
                             </div>
                         </button>
                     </div>
@@ -99,7 +119,10 @@
 
                 <!-- Readiness Sidebar -->
                 <div class="lg:col-span-1">
-                    <div class="sticky top-8 rounded-2xl border border-brand-border p-6 shadow-sm" style="background-color: var(--color-surface);">
+                    <div
+                        class="sticky top-8 rounded-2xl border border-brand-border p-6 shadow-sm"
+                        style="background-color: var(--color-surface)"
+                    >
                         <h2 class="text-lg font-bold text-brand-dark mb-4 flex items-center gap-2">
                             <CheckCircle class="w-5 h-5 text-green-500" />
                             Readiness Workspace
@@ -107,7 +130,9 @@
 
                         <div v-if="!selectedPeriod" class="text-center py-12 px-4">
                             <Calendar class="w-12 h-12 mx-auto mb-3 text-brand-light opacity-60" />
-                            <p class="text-brand-light text-sm">Select an attendance period to view payroll readiness.</p>
+                            <p class="text-brand-light text-sm">
+                                Select an attendance period to view payroll readiness.
+                            </p>
                         </div>
 
                         <div v-else class="space-y-4">
@@ -125,20 +150,16 @@
                                     <p class="text-2xl font-bold text-warning-700">{{ readinessCounts.warnings }}</p>
                                     <p class="text-xs text-warning-700 font-semibold">Warnings</p>
                                 </div>
-                                <div class="p-3 rounded-xl bg-danger-50 border border-danger-200 col-span-2 flex justify-between items-center">
-                                    <div>
-                                        <p class="text-2xl font-bold text-danger-700">{{ readinessCounts.blocked }}</p>
-                                        <p class="text-xs text-danger-700 font-semibold">Blocked</p>
-                                    </div>
-                                    <button class="px-3 py-1.5 rounded-lg bg-danger-100 text-danger-700 text-sm font-medium hover:bg-danger-200 transition-colors cursor-pointer">
-                                        Review
-                                    </button>
+                                <div class="p-3 rounded-xl bg-danger-50 border border-danger-200 col-span-2">
+                                    <p class="text-2xl font-bold text-danger-700">{{ readinessCounts.blocked }}</p>
+                                    <p class="text-xs text-danger-700 font-semibold">Blocked</p>
                                 </div>
                             </div>
 
                             <div class="pt-4 border-t border-brand-border space-y-3">
                                 <button
-                                    v-if="selectedPeriod.status === 'review'"
+                                    v-if="can('settings-hr-manage') && selectedPeriod.status === 'review'"
+                                    type="button"
                                     @click="handleLockPeriod"
                                     :disabled="periodStore.loading"
                                     class="w-full py-3 rounded-lg font-semibold transition-all cursor-pointer bg-amber-500 text-white hover:bg-amber-600 disabled:opacity-50 disabled:cursor-not-allowed"
@@ -146,6 +167,8 @@
                                     Lock Period
                                 </button>
                                 <button
+                                    v-if="can('payroll-create')"
+                                    type="button"
                                     class="w-full py-3 rounded-lg font-semibold transition-all cursor-pointer"
                                     :class="
                                         selectedPeriod.status === 'review'
@@ -249,6 +272,7 @@ import { useToast } from "@/composables/useToast";
 import ModalWrapper from "@/components/common/ModalWrapper.vue";
 import ConfirmationModal from "@/components/common/ConfirmationModal.vue";
 import EmptyState from "@/components/common/EmptyState.vue";
+import { can } from "@/helpers/permissionHelper";
 
 const router = useRouter();
 const periodStore = useAttendancePeriodStore();
@@ -334,7 +358,7 @@ const confirmLockPeriod = async () => {
     try {
         await periodStore.lockPeriod(selectedPeriod.value.id);
         toast.success("Locked", "Attendance period has been locked.");
-        selectedPeriod.value.status = 'locked';
+        selectedPeriod.value.status = "locked";
         showLockConfirm.value = false;
         await fetchData();
     } catch (error) {
@@ -343,14 +367,12 @@ const confirmLockPeriod = async () => {
 };
 
 const handleGeneratePayroll = () => {
-    if (!selectedPeriod.value || selectedPeriod.value.status !== 'review') return;
+    if (!selectedPeriod.value || selectedPeriod.value.status !== "review") return;
     router.push({
-        name: 'admin.payroll.create',
+        name: "admin.payroll.create",
         query: { salary_month: selectedPeriod.value.month },
     });
 };
-
-
 
 onMounted(async () => {
     try {

@@ -4,6 +4,9 @@ namespace App\Repositories;
 
 use App\Interfaces\PerformanceFeedbackRepositoryInterface;
 use App\Models\PerformanceFeedback;
+use App\Models\StaffMemberProfile;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
 
 class PerformanceFeedbackRepository implements PerformanceFeedbackRepositoryInterface
@@ -55,5 +58,49 @@ class PerformanceFeedbackRepository implements PerformanceFeedbackRepositoryInte
         $feedback->update(['acknowledged_at' => now()]);
 
         return $feedback;
+    }
+
+    public function getRecipientsForUser(User $user): Collection
+    {
+        $query = StaffMemberProfile::with(['user', 'jobInformation']);
+
+        if ($user->staffMemberProfile?->id) {
+            $query->where('id', '!=', $user->staffMemberProfile->id);
+        }
+
+        if (! $user->can('staff-member-list') && ! $user->hasAnyRole(['hr', 'superadmin'])) {
+            $teamIds = $user->leadTeams()->select('teams.id');
+
+            $query->where(function ($subQuery) use ($teamIds) {
+                $subQuery->whereHas('teamMembers', fn ($members) => $members
+                    ->whereNull('left_at')
+                    ->whereIn('team_id', $teamIds))
+                    ->orWhereHas('jobInformation', fn ($job) => $job->whereIn('team_id', $teamIds));
+            });
+        }
+
+        return $query->orderBy('id')->get();
+    }
+
+    public function isInManagedTeams(User $user, int $staffMemberId): bool
+    {
+        if ($staffMemberId <= 0) {
+            return false;
+        }
+
+        if ($user->staffMemberProfile?->id === $staffMemberId) {
+            return false;
+        }
+
+        $teamIds = $user->leadTeams()->select('teams.id');
+
+        return StaffMemberProfile::whereKey($staffMemberId)
+            ->where(function ($query) use ($teamIds) {
+                $query->whereHas('teamMembers', fn ($members) => $members
+                    ->whereNull('left_at')
+                    ->whereIn('team_id', $teamIds))
+                    ->orWhereHas('jobInformation', fn ($job) => $job->whereIn('team_id', $teamIds));
+            })
+            ->exists();
     }
 }

@@ -58,11 +58,10 @@ const religionEvents = [
 const statusColors = {
     draft: "bg-[var(--color-surface-overlay)] text-brand-dark border border-brand-border",
     processing: "bg-[var(--color-surface-overlay)] text-brand-dark border border-brand-border",
-    pending: "bg-yellow-100 text-yellow-700",
-    approved: "bg-green-100 text-green-700",
-    paid: "bg-emerald-100 text-emerald-800",
+    pending: "bg-warning-50 text-warning-700",
+    approved: "bg-success-50 text-success-700",
+    paid: "bg-success-50 text-success-700",
 };
-
 onMounted(async () => {
     await fetchData();
 });
@@ -190,7 +189,12 @@ function handlePageChange(page) {
                 <p class="text-sm text-brand-light mt-1">Tunjangan Hari Raya — Religious Holiday Bonus</p>
             </div>
             <div class="flex items-center gap-3">
-                <select v-model="selectedYear" @change="handleYearChange" aria-label="Select year" class="rounded-lg border-brand-border bg-[var(--color-surface)] text-brand-dark text-sm">
+                <select
+                    v-model="selectedYear"
+                    @change="handleYearChange"
+                    aria-label="Select year"
+                    class="rounded-lg border-brand-border bg-[var(--color-surface)] text-brand-dark text-sm"
+                >
                     <option v-for="y in [2024, 2025, 2026, 2027]" :key="y" :value="y">{{ y }}</option>
                 </select>
                 <button
@@ -235,7 +239,9 @@ function handlePageChange(page) {
                     </div>
                     <div>
                         <p class="text-xs text-brand-light">Total THR (Gross)</p>
-                        <p class="text-lg font-bold text-brand-dark tabular-nums">{{ formatCurrency(yearSummary.total_thr_amount) }}</p>
+                        <p class="text-lg font-bold text-brand-dark tabular-nums">
+                            {{ formatCurrency(yearSummary.total_thr_amount) }}
+                        </p>
                     </div>
                 </div>
             </div>
@@ -246,7 +252,9 @@ function handlePageChange(page) {
                     </div>
                     <div>
                         <p class="text-xs text-brand-light">Total Net</p>
-                        <p class="text-lg font-bold text-brand-dark tabular-nums">{{ formatCurrency(yearSummary.total_net_amount) }}</p>
+                        <p class="text-lg font-bold text-brand-dark tabular-nums">
+                            {{ formatCurrency(yearSummary.total_net_amount) }}
+                        </p>
                     </div>
                 </div>
             </div>
@@ -269,13 +277,19 @@ function handlePageChange(page) {
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-brand-border">
-                        <tr v-for="thr in thrPayrolls" :key="thr.id" class="hover:bg-[var(--color-surface-overlay)] transition-colors">
+                        <tr
+                            v-for="thr in thrPayrolls"
+                            :key="thr.id"
+                            class="hover:bg-[var(--color-surface-overlay)] transition-colors"
+                        >
                             <td class="px-4 py-3 font-medium text-brand-dark">{{ thr.event_label }}</td>
                             <td class="px-4 py-3 text-brand-light">{{ thr.year }}</td>
                             <td class="px-4 py-3 text-brand-light">{{ formatDateShort(thr.religion_holiday_date) }}</td>
                             <td class="px-4 py-3 text-brand-light">{{ formatDateShort(thr.payment_deadline) }}</td>
                             <td class="px-4 py-3 text-brand-light">{{ thr.total_employees }}</td>
-                            <td class="px-4 py-3 font-medium text-brand-dark tabular-nums">{{ formatCurrency(thr.total_net_amount) }}</td>
+                            <td class="px-4 py-3 font-medium text-brand-dark tabular-nums">
+                                {{ formatCurrency(thr.total_net_amount) }}
+                            </td>
                             <td class="px-4 py-3">
                                 <span :class="['px-2 py-1 rounded-full text-xs font-medium', statusColors[thr.status]]">
                                     {{ thr.status }}
@@ -292,22 +306,24 @@ function handlePageChange(page) {
                                     <button
                                         v-if="thr.status === 'pending' && can('thr-approve')"
                                         @click="handleApprove(thr)"
-                                        class="text-green-600 hover:text-green-800"
-                                        title="Approve"
+                                        class="cursor-pointer text-success-700 hover:text-success-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
+                                        aria-label="Approve THR"
                                     >
                                         <Check :size="16" />
                                     </button>
                                     <button
                                         v-if="thr.status === 'approved' && can('thr-process')"
                                         @click="openPaymentModal(thr)"
-                                        class="text-emerald-600 hover:text-emerald-800 text-xs font-medium"
+                                        class="text-success-700 hover:text-success-800 text-xs font-medium cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
                                     >
                                         Mark Paid
                                     </button>
                                     <button
-                                        v-if="(thr.status === 'approved' || thr.status === 'paid') && can('thr-approve')"
+                                        v-if="
+                                            (thr.status === 'approved' || thr.status === 'paid') && can('thr-approve')
+                                        "
                                         @click="handleReopen(thr)"
-                                        class="text-amber-600 hover:text-amber-800 text-xs font-medium"
+                                        class="text-warning-700 hover:text-warning-800 text-xs font-medium cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
                                     >
                                         Reopen
                                     </button>
@@ -332,7 +348,10 @@ function handlePageChange(page) {
             <div class="space-y-4 p-4">
                 <div>
                     <label class="block text-sm font-medium text-brand-dark mb-1">Religion Event</label>
-                    <select v-model="generateForm.religion_event" class="w-full rounded-lg border-brand-border bg-[var(--color-surface)] text-brand-dark">
+                    <select
+                        v-model="generateForm.religion_event"
+                        class="w-full rounded-lg border-brand-border bg-[var(--color-surface)] text-brand-dark"
+                    >
                         <option value="">Select event...</option>
                         <option v-for="event in religionEvents" :key="event.value" :value="event.value">
                             {{ event.label }}
@@ -341,7 +360,11 @@ function handlePageChange(page) {
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-brand-dark mb-1">Year</label>
-                    <input v-model.number="generateForm.year" type="number" class="w-full rounded-lg border-brand-border bg-[var(--color-surface)] text-brand-dark" />
+                    <input
+                        v-model.number="generateForm.year"
+                        type="number"
+                        class="w-full rounded-lg border-brand-border bg-[var(--color-surface)] text-brand-dark"
+                    />
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-brand-dark mb-1">Holiday Date</label>
@@ -381,28 +404,33 @@ function handlePageChange(page) {
         <!-- Simulation Results Modal -->
         <ModalWrapper :show="showSimulationModal" title="THR Simulation Preview" @close="showSimulationModal = false">
             <div v-if="simulation" class="p-4 space-y-4">
-                <p class="text-sm text-gray-700" role="status">{{ simulation.calculation_notice }}</p>
+                <p class="text-sm text-brand-dark" role="status">{{ simulation.calculation_notice }}</p>
                 <div class="grid grid-cols-3 gap-4">
-                    <div class="text-center p-3 bg-green-50 rounded-lg">
-                        <p class="text-xs text-gray-500">Eligible</p>
-                        <p class="text-xl font-bold text-green-700 tabular-nums">{{ simulation.eligible_count }}</p>
+                    <div class="text-center p-3 bg-success-50 rounded-lg">
+                        <p class="text-xs text-brand-light">Eligible</p>
+                        <p class="text-xl font-bold text-success-700 tabular-nums">{{ simulation.eligible_count }}</p>
                     </div>
-                    <div class="text-center p-3 bg-red-50 rounded-lg">
-                        <p class="text-xs text-gray-500">Ineligible</p>
-                        <p class="text-xl font-bold text-red-700 tabular-nums">{{ simulation.ineligible_count }}</p>
+                    <div class="text-center p-3 bg-danger-50 rounded-lg">
+                        <p class="text-xs text-brand-light">Ineligible</p>
+                        <p class="text-xl font-bold text-danger-700 tabular-nums">{{ simulation.ineligible_count }}</p>
                     </div>
-                    <div class="text-center p-3 bg-[var(--color-surface-raised)] rounded-lg">
-                        <p class="text-xs text-gray-500">Total Gross</p>
-                        <p class="text-lg font-bold text-brand-dark tabular-nums">{{ formatCurrency(simulation.total_gross_amount) }}</p>
+                    <div class="text-center p-3 bg-[var(--color-surface-muted)] rounded-lg">
+                        <p class="text-xs text-brand-light">Total Gross</p>
+                        <p class="text-lg font-bold text-brand-dark tabular-nums">
+                            {{ formatCurrency(simulation.total_gross_amount) }}
+                        </p>
                     </div>
                 </div>
 
                 <div class="border-t pt-3">
                     <p class="text-sm font-medium mb-2">Payment Deadline: {{ simulation.payment_deadline }}</p>
-                    <p class="text-sm text-gray-500">
-                        Total Gross: <span class="tabular-nums">{{ formatCurrency(simulation.total_gross_amount) }}</span>
+                    <p class="text-sm text-brand-light">
+                        Total Gross:
+                        <span class="tabular-nums">{{ formatCurrency(simulation.total_gross_amount) }}</span>
                     </p>
-                    <p class="text-sm text-gray-700">Tax and net pay are calculated after generation using the complete tax period.</p>
+                    <p class="text-sm text-brand-dark">
+                        Tax and net pay are calculated after generation using the complete tax period.
+                    </p>
                 </div>
 
                 <div class="flex justify-end gap-3 pt-2">
@@ -421,7 +449,7 @@ function handlePageChange(page) {
         <!-- Payment Modal -->
         <ModalWrapper :show="showPaymentModal" title="Mark THR as Paid" @close="showPaymentModal = false">
             <div class="p-4 space-y-4">
-                <p class="text-sm text-gray-600">
+                <p class="text-sm text-brand-dark">
                     Mark
                     <strong>{{ selectedThr?.event_label }} {{ selectedThr?.year }}</strong>
                     as paid for
@@ -429,12 +457,16 @@ function handlePageChange(page) {
                     employees.
                 </p>
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Payment Date</label>
-                    <input v-model="paymentDate" type="date" class="w-full rounded-lg border-gray-300" />
+                    <label class="block text-sm font-medium text-brand-dark mb-1">Payment Date</label>
+                    <input
+                        v-model="paymentDate"
+                        type="date"
+                        class="w-full rounded-lg border-brand-border bg-[var(--color-surface)] text-brand-dark"
+                    />
                 </div>
-                <div class="flex items-center gap-2 p-3 bg-yellow-50 rounded-lg">
-                    <AlertCircle :size="16" class="text-yellow-600" />
-                    <p class="text-xs text-yellow-700">
+                <div class="flex items-center gap-2 p-3 bg-warning-50 rounded-lg">
+                    <AlertCircle :size="16" class="text-warning-700" />
+                    <p class="text-xs text-warning-700">
                         This will send notifications to all {{ selectedThr?.total_employees }} employees.
                     </p>
                 </div>

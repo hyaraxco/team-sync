@@ -563,7 +563,9 @@ onUnmounted(() => {
 
             <div class="relative z-10 p-4 sm:p-6 h-full flex flex-col justify-center">
                 <div class="flex items-center gap-4">
-                    <div class="w-16 h-16 bg-white/20 backdrop-blur-sm rounded-2xl flex items-center justify-center shrink-0">
+                    <div
+                        class="w-16 h-16 bg-white/20 backdrop-blur-sm rounded-2xl flex items-center justify-center shrink-0"
+                    >
                         <CalendarCheck class="w-8 h-8 text-white" />
                     </div>
                     <div>
@@ -575,13 +577,15 @@ onUnmounted(() => {
                 </div>
             </div>
 
-            <div class="relative sm:absolute sm:bottom-4 sm:right-6 flex flex-wrap items-center gap-2.5 z-10 p-4 sm:p-0">
+            <div
+                class="relative sm:absolute sm:bottom-4 sm:right-6 flex flex-wrap items-center gap-2.5 z-10 p-4 sm:p-0"
+            >
                 <div
                     v-if="isRemote"
                     class="bg-white/90 backdrop-blur-sm text-brand-dark rounded-lg border border-green-300 px-4 py-3 flex items-center gap-2 shadow-md"
                 >
-                    <div class="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
-                    <span class="text-green-700 text-sm font-semibold">Auto-present · Remote</span>
+                    <span class="w-2 h-2 rounded-full bg-green-500" aria-hidden="true"></span>
+                    <span class="sr-only">Auto-present: remote</span>
                 </div>
 
                 <div
@@ -680,7 +684,9 @@ onUnmounted(() => {
             >
                 <div class="flex items-center justify-between mb-6">
                     <div class="flex items-center gap-3">
-                        <div class="w-12 h-12 bg-[var(--color-surface-overlay)] rounded-xl flex items-center justify-center">
+                        <div
+                            class="w-12 h-12 bg-[var(--color-surface-overlay)] rounded-xl flex items-center justify-center"
+                        >
                             <CalendarCheck class="w-6 h-6 text-brand-dark" />
                         </div>
                         <h2 class="text-lg font-semibold text-brand-dark">Recent Attendance</h2>
@@ -727,9 +733,7 @@ onUnmounted(() => {
                     >
                         <div class="flex items-center justify-between mb-3">
                             <div class="flex items-center gap-3">
-                                <div
-                                    class="w-12 h-12 bg-brand-primary rounded-xl flex items-center justify-center"
-                                >
+                                <div class="w-12 h-12 bg-brand-primary rounded-xl flex items-center justify-center">
                                     <User class="w-5 h-5 text-white" />
                                 </div>
                                 <div>
@@ -775,7 +779,7 @@ onUnmounted(() => {
                             <div v-else class="flex items-center justify-between">
                                 <span class="text-brand-dark text-sm font-medium">Status</span>
                                 <span class="text-green-600 text-sm font-semibold flex items-center gap-1">
-                                    <div class="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+                                    <span class="w-2 h-2 bg-green-500 rounded-full" aria-hidden="true"></span>
                                     Currently Working
                                 </span>
                             </div>
@@ -870,7 +874,9 @@ onUnmounted(() => {
             >
                 <div class="flex items-center justify-between mb-6">
                     <div class="flex items-center gap-3">
-                        <div class="w-12 h-12 bg-[var(--color-surface-overlay)] rounded-xl flex items-center justify-center">
+                        <div
+                            class="w-12 h-12 bg-[var(--color-surface-overlay)] rounded-xl flex items-center justify-center"
+                        >
                             <CalendarX class="w-6 h-6 text-brand-dark" />
                         </div>
                         <h2 class="text-lg font-semibold text-brand-dark">My Leave Requests</h2>
@@ -891,9 +897,7 @@ onUnmounted(() => {
                     >
                         <div class="flex items-center justify-between mb-3">
                             <div class="flex items-center gap-3">
-                                <div
-                                    class="w-12 h-12 bg-brand-primary rounded-xl flex items-center justify-center"
-                                >
+                                <div class="w-12 h-12 bg-brand-primary rounded-xl flex items-center justify-center">
                                     <CalendarPlus class="w-5 h-5 text-white" />
                                 </div>
                                 <div>
@@ -971,7 +975,9 @@ onUnmounted(() => {
                     <div class="p-6 border-b border-brand-border">
                         <div class="flex items-center justify-between">
                             <div class="flex items-center gap-3">
-                                <div class="w-12 h-12 bg-[var(--color-surface-overlay)] rounded-xl flex items-center justify-center">
+                                <div
+                                    class="w-12 h-12 bg-[var(--color-surface-overlay)] rounded-xl flex items-center justify-center"
+                                >
                                     <CalendarPlus class="w-6 h-6 text-brand-dark" />
                                 </div>
                                 <div>
@@ -1026,7 +1032,9 @@ onUnmounted(() => {
                                     </div>
 
                                     <div>
-                                        <label class="block text-sm font-medium text-brand-dark mb-1.5">End Date *</label>
+                                        <label class="block text-sm font-medium text-brand-dark mb-1.5">
+                                            End Date *
+                                        </label>
                                         <input
                                             type="date"
                                             v-model="leaveForm.end_date"
@@ -1038,8 +1046,12 @@ onUnmounted(() => {
                                     </div>
 
                                     <div class="md:col-span-2">
-                                        <label class="block text-sm font-medium text-brand-dark mb-1.5">Total Days</label>
-                                        <div class="p-4 bg-[var(--color-surface-overlay)] rounded-xl border border-brand-border">
+                                        <label class="block text-sm font-medium text-brand-dark mb-1.5">
+                                            Total Days
+                                        </label>
+                                        <div
+                                            class="p-4 bg-[var(--color-surface-overlay)] rounded-xl border border-brand-border"
+                                        >
                                             <div class="flex items-center gap-3">
                                                 <div
                                                     class="w-10 h-10 bg-[var(--color-surface-overlay)] rounded-xl flex items-center justify-center"
@@ -1141,7 +1153,9 @@ onUnmounted(() => {
                     <div class="p-6 border-b border-brand-border">
                         <div class="flex items-center justify-between">
                             <div class="flex items-center gap-3">
-                                <div class="w-12 h-12 bg-[var(--color-surface-overlay)] rounded-xl flex items-center justify-center">
+                                <div
+                                    class="w-12 h-12 bg-[var(--color-surface-overlay)] rounded-xl flex items-center justify-center"
+                                >
                                     <CalendarCheck class="w-6 h-6 text-brand-dark" />
                                 </div>
                                 <div>
@@ -1214,7 +1228,9 @@ onUnmounted(() => {
                                         <label class="block text-brand-dark text-base font-semibold mb-2">
                                             Total Duration
                                         </label>
-                                        <div class="p-4 bg-[var(--color-surface-overlay)] rounded-xl border border-brand-border">
+                                        <div
+                                            class="p-4 bg-[var(--color-surface-overlay)] rounded-xl border border-brand-border"
+                                        >
                                             <div class="flex items-center gap-3">
                                                 <div
                                                     class="w-10 h-10 bg-[var(--color-surface-overlay)] rounded-xl flex items-center justify-center"
@@ -1242,9 +1258,7 @@ onUnmounted(() => {
                                         <label class="block text-brand-dark text-base font-semibold mb-2">
                                             Reason for Leave
                                         </label>
-                                        <div
-                                            class="p-4 bg-gray-50 rounded-xl border border-brand-border min-h-[100px]"
-                                        >
+                                        <div class="p-4 bg-gray-50 rounded-xl border border-brand-border min-h-[100px]">
                                             <p class="text-brand-dark text-base leading-relaxed">
                                                 {{ selectedLeaveRequest.reason }}
                                             </p>
@@ -1266,7 +1280,10 @@ onUnmounted(() => {
 
                             <!-- Proof Document Section -->
                             <div
-                                v-if="selectedLeaveRequest.leave_type === 'sick_leave' && selectedLeaveRequest.proof_file_path"
+                                v-if="
+                                    selectedLeaveRequest.leave_type === 'sick_leave' &&
+                                    selectedLeaveRequest.proof_file_path
+                                "
                                 class="bg-[var(--color-surface)] border border-brand-border rounded-2xl p-6"
                             >
                                 <div class="space-y-4">
@@ -1284,11 +1301,21 @@ onUnmounted(() => {
                                                     </div>
                                                     <div>
                                                         <p class="text-brand-dark text-base font-medium">
-                                                            {{ selectedLeaveRequest.proof_file_name || 'Proof Document' }}
+                                                            {{
+                                                                selectedLeaveRequest.proof_file_name || "Proof Document"
+                                                            }}
                                                         </p>
                                                         <p class="text-brand-light text-sm">
-                                                            {{ selectedLeaveRequest.proof_size_kb ? `${selectedLeaveRequest.proof_size_kb} KB` : '' }}
-                                                            {{ selectedLeaveRequest.proof_uploaded_at ? `• Uploaded ${formatRequestDateLong(selectedLeaveRequest.proof_uploaded_at)}` : '' }}
+                                                            {{
+                                                                selectedLeaveRequest.proof_size_kb
+                                                                    ? `${selectedLeaveRequest.proof_size_kb} KB`
+                                                                    : ""
+                                                            }}
+                                                            {{
+                                                                selectedLeaveRequest.proof_uploaded_at
+                                                                    ? `• Uploaded ${formatRequestDateLong(selectedLeaveRequest.proof_uploaded_at)}`
+                                                                    : ""
+                                                            }}
                                                         </p>
                                                     </div>
                                                 </div>
@@ -1300,7 +1327,9 @@ onUnmounted(() => {
                                                         Approved
                                                     </span>
                                                     <span
-                                                        v-else-if="selectedLeaveRequest.proof_review_status === 'rejected'"
+                                                        v-else-if="
+                                                            selectedLeaveRequest.proof_review_status === 'rejected'
+                                                        "
                                                         class="px-2 py-1 text-xs font-semibold rounded-full bg-red-50 border border-red-200 text-red-700"
                                                     >
                                                         Rejected
@@ -1315,7 +1344,10 @@ onUnmounted(() => {
                                             </div>
                                             <!-- Rejection notes -->
                                             <div
-                                                v-if="selectedLeaveRequest.proof_review_status === 'rejected' && selectedLeaveRequest.proof_review_notes"
+                                                v-if="
+                                                    selectedLeaveRequest.proof_review_status === 'rejected' &&
+                                                    selectedLeaveRequest.proof_review_notes
+                                                "
                                                 class="mt-3 p-3 bg-red-50 rounded-lg border border-red-200"
                                             >
                                                 <p class="text-sm text-red-700">
@@ -1330,7 +1362,10 @@ onUnmounted(() => {
 
                             <!-- Re-upload section for rejected proofs -->
                             <div
-                                v-if="selectedLeaveRequest.leave_type === 'sick_leave' && selectedLeaveRequest.proof_review_status === 'rejected'"
+                                v-if="
+                                    selectedLeaveRequest.leave_type === 'sick_leave' &&
+                                    selectedLeaveRequest.proof_review_status === 'rejected'
+                                "
                                 class="bg-[var(--color-surface)] border border-brand-border rounded-2xl p-6"
                             >
                                 <div class="flex items-center justify-between">

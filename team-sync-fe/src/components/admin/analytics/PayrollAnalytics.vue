@@ -147,7 +147,11 @@ const deductionDonutSeries = computed(() => (payroll.value?.deduction_breakdown 
     <!-- Loading State -->
     <div v-if="payrollLoading" class="space-y-6">
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div v-for="i in 6" :key="i" class="h-80 bg-gray-100 rounded-2xl animate-pulse" />
+            <div
+                v-for="i in 6"
+                :key="i"
+                class="h-80 bg-[var(--color-surface-overlay)] rounded-2xl motion-safe:animate-pulse"
+            />
         </div>
     </div>
 

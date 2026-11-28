@@ -182,10 +182,7 @@ const navSections = [
                 route: "admin.performance.feedback.received",
                 label: "Feedback",
                 icon: MessageSquareIcon,
-                activeRoutes: [
-                    "admin.performance.feedback.received",
-                    "admin.performance.feedback.given",
-                ],
+                activeRoutes: ["admin.performance.feedback.received", "admin.performance.feedback.given"],
             },
         ],
     },
@@ -205,15 +202,8 @@ const navSections = [
                 route: "staffMember.attendance.my-attendances",
                 label: "My Attendance",
                 icon: CalendarIcon,
-                anyPermissions: [
-                    "attendance-my-attendances",
-                    "attendance-check-in",
-                    "attendance-check-out",
-                ],
-                activeRoutes: [
-                    "staffMember.attendance.my-attendances",
-                    "staffMember.attendance.clock",
-                ],
+                anyPermissions: ["attendance-my-attendances", "attendance-check-in", "attendance-check-out"],
+                activeRoutes: ["staffMember.attendance.my-attendances", "staffMember.attendance.clock"],
             },
             {
                 route: "staffMember.team",
@@ -245,11 +235,7 @@ const navSections = [
                 route: "admin.settings",
                 label: "Settings",
                 icon: SettingsIcon,
-                anyPermissions: [
-                    "settings-hr-manage",
-                    "settings-finance-manage",
-                    "settings-system-manage",
-                ],
+                anyPermissions: ["settings-hr-manage", "settings-finance-manage", "settings-system-manage"],
             },
         ],
     },
@@ -298,8 +284,10 @@ const visibleSections = computed(() =>
     >
         <!-- Logo Section -->
         <div
-            class="border-b border-brand-border flex transition-all duration-300 shrink-0"
-            :class="isCollapsed ? 'px-3 py-3 flex-col items-center gap-2' : 'px-6 py-3 items-center justify-between'"
+            class="relative border-b border-brand-border flex transition-all duration-300 shrink-0"
+            :class="
+                isCollapsed ? 'px-3 py-3 flex-col items-center gap-2' : 'px-6 py-3 pr-12 items-center justify-between'
+            "
         >
             <div class="flex items-center" :class="isCollapsed ? '' : 'gap-4'">
                 <div
@@ -331,7 +319,7 @@ const visibleSections = computed(() =>
             <button
                 type="button"
                 aria-label="Close sidebar"
-                class="lg:hidden w-10 h-10 rounded-full border border-brand-border flex items-center justify-center hover:ring-2 hover:ring-brand-primary/20 transition-all duration-200"
+                class="absolute right-3 top-3 lg:hidden w-10 h-10 rounded-lg border border-brand-border flex items-center justify-center cursor-pointer hover:ring-2 hover:ring-brand-primary/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary transition-all duration-200"
                 @click="onNavigate"
             >
                 <XIcon class="w-5 h-5 text-brand-light" />
@@ -356,11 +344,7 @@ const visibleSections = computed(() =>
             class="py-4 flex-1 transition-all duration-300"
             :class="isCollapsed ? 'px-2 space-y-2 overflow-visible' : 'px-6 space-y-6 overflow-y-auto scrollbar-hide'"
         >
-            <div
-                v-for="section in visibleSections"
-                :key="section.key"
-                :data-testid="`sidebar-section-${section.key}`"
-            >
+            <div v-for="section in visibleSections" :key="section.key" :data-testid="`sidebar-section-${section.key}`">
                 <h3 v-show="!isCollapsed" class="section-title">{{ section.label }}</h3>
                 <div class="space-y-3">
                     <RouterLink
@@ -402,9 +386,7 @@ const visibleSections = computed(() =>
 
                 <div class="relative z-10">
                     <!-- Icon -->
-                    <div
-                        class="w-10 h-10 bg-brand-primary rounded-xl flex items-center justify-center mb-3"
-                    >
+                    <div class="w-10 h-10 bg-brand-primary rounded-xl flex items-center justify-center mb-3">
                         <CrownIcon class="w-5 h-5 text-white" />
                     </div>
 

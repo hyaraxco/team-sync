@@ -8,6 +8,9 @@ export const usePerformanceFeedbackStore = defineStore("performanceFeedback", {
         receivedFeedback: [],
         givenFeedback: [],
         currentFeedback: null,
+        recipients: [],
+        recipientsLoading: false,
+        recipientsError: null,
         feedbackLoading: false,
 
         // Pagination
@@ -62,6 +65,21 @@ export const usePerformanceFeedbackStore = defineStore("performanceFeedback", {
                 throw error;
             } finally {
                 this.feedbackLoading = false;
+            }
+        },
+
+        async fetchFeedbackRecipients() {
+            this.recipientsLoading = true;
+            this.recipientsError = null;
+            try {
+                const response = await axiosInstance.get("/performance/feedback/recipients");
+                this.recipients = response.data.data || [];
+                return this.recipients;
+            } catch (error) {
+                this.recipientsError = handleError(error);
+                throw error;
+            } finally {
+                this.recipientsLoading = false;
             }
         },
 

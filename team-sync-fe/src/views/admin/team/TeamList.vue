@@ -8,9 +8,10 @@ import { useTeamStore } from "@/stores/team";
 import { useOptionStore } from "@/stores/option";
 import { storeToRefs } from "pinia";
 import { onMounted } from "vue";
-import { Upload, Users } from "lucide-vue-next";
+import { Users } from "lucide-vue-next";
 import Alert from "@/components/common/Alert.vue";
 import { useSearchFilter } from "@/composables/useSearchFilter";
+import { can } from "@/helpers/permissionHelper";
 
 const teamStore = useTeamStore();
 const { teams, meta, loading, success } = storeToRefs(teamStore);
@@ -75,13 +76,8 @@ onMounted(async () => {
                 </p>
             </div>
             <div class="flex flex-col sm:flex-row sm:items-center gap-2 w-full sm:w-auto">
-                <button
-                    class="border border-brand-border rounded-lg hover:ring-2 hover:ring-brand-primary/20 hover:bg-gray-50 transition-all duration-300 px-4 py-3 flex items-center gap-2 w-full sm:w-auto"
-                >
-                    <Upload class="w-4 h-4 text-gray-600" />
-                    <span class="text-brand-dark text-sm font-semibold">Import CSV</span>
-                </button>
                 <RouterLink
+                    v-if="can('team-create')"
                     :to="{ name: 'admin.team.create' }"
                     class="btn-primary rounded-lg hover:brightness-110 focus:ring-2 focus:ring-brand-primary transition-all duration-300 bg-brand-primary px-4 py-3 flex items-center gap-2 w-full sm:w-auto"
                 >

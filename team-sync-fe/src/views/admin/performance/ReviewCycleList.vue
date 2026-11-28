@@ -201,8 +201,7 @@ onMounted(async () => {
             <MainCard
                 v-for="cycle in filteredCycles"
                 :key="cycle.id"
-                class="hover:ring-2 hover:ring-brand-primary/20 transition-shadow duration-200 cursor-pointer"
-                @click="viewCycle(cycle.id)"
+                class="hover:ring-2 hover:ring-brand-primary/20 transition-shadow duration-200"
             >
                 <div class="flex items-start justify-between">
                     <div class="flex-1">
@@ -294,23 +293,26 @@ onMounted(async () => {
                     <div class="ml-4">
                         <div class="flex flex-col gap-2">
                             <button
-                                class="px-4 py-2 bg-brand-primary text-white rounded-lg hover:bg-brand-primary-dark transition-colors"
-                                @click.stop="viewCycle(cycle.id)"
+                                type="button"
+                                class="px-4 py-2 bg-brand-primary text-white rounded-lg hover:bg-brand-primary-dark transition-colors cursor-pointer"
+                                @click="viewCycle(cycle.id)"
                             >
                                 Manage
                             </button>
                             <button
                                 v-if="canGenerateReviews(cycle)"
-                                class="px-4 py-2 bg-[var(--color-surface-overlay)] border border-brand-border text-brand-dark rounded-lg hover:bg-[var(--color-surface)] transition-colors flex items-center justify-center gap-2 text-xs font-semibold"
-                                @click.stop="handleGenerateReviews(cycle)"
+                                type="button"
+                                class="px-4 py-2 bg-[var(--color-surface-overlay)] border border-brand-border text-brand-dark rounded-lg hover:bg-[var(--color-surface)] transition-colors flex items-center justify-center gap-2 text-xs font-semibold cursor-pointer"
+                                @click="handleGenerateReviews(cycle)"
                             >
                                 <Play class="w-4 h-4" />
                                 Generate Reviews
                             </button>
                             <button
                                 v-if="canDeleteCycle(cycle)"
-                                class="px-4 py-2 bg-red-50 text-red-600 rounded-lg hover:bg-red-100 transition-colors flex items-center justify-center gap-2"
-                                @click.stop="handleDeleteCycle(cycle)"
+                                type="button"
+                                class="px-4 py-2 bg-red-50 text-red-600 rounded-lg hover:bg-red-100 transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                                @click="handleDeleteCycle(cycle)"
                             >
                                 <Trash2 class="w-4 h-4" />
                                 Delete

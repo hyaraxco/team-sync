@@ -253,7 +253,9 @@ onUnmounted(() => {
 
             <!-- Global Filters + Export -->
             <div class="flex items-center gap-3 flex-wrap">
-                <div class="flex items-center gap-2 px-3 py-2 bg-[var(--color-surface)] border border-brand-border rounded-xl">
+                <div
+                    class="flex items-center gap-2 px-3 py-2 bg-[var(--color-surface)] border border-brand-border rounded-xl"
+                >
                     <FilterIcon class="w-4 h-4 text-brand-light" />
                     <select
                         v-model="period"
@@ -358,11 +360,15 @@ onUnmounted(() => {
             <!-- Loading State -->
             <div v-if="executiveSummaryLoading" class="space-y-6">
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    <div v-for="i in 6" :key="i" class="h-28 bg-[var(--color-surface-overlay)] rounded-2xl animate-pulse" />
+                    <div
+                        v-for="i in 6"
+                        :key="i"
+                        class="h-28 bg-[var(--color-surface-overlay)] rounded-2xl motion-safe:animate-pulse"
+                    />
                 </div>
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                    <div class="h-96 bg-[var(--color-surface-overlay)] rounded-2xl animate-pulse" />
-                    <div class="h-96 bg-[var(--color-surface-overlay)] rounded-2xl animate-pulse" />
+                    <div class="h-96 bg-[var(--color-surface-overlay)] rounded-2xl motion-safe:animate-pulse" />
+                    <div class="h-96 bg-[var(--color-surface-overlay)] rounded-2xl motion-safe:animate-pulse" />
                 </div>
             </div>
 

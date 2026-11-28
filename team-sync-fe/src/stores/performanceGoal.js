@@ -9,6 +9,9 @@ export const usePerformanceGoalStore = defineStore("performanceGoal", {
         teamGoals: [],
         currentGoal: null,
         goalsLoading: false,
+        assignees: [],
+        assigneesLoading: false,
+        assigneesError: null,
 
         // Goal Updates
         goalUpdates: [],
@@ -87,6 +90,29 @@ export const usePerformanceGoalStore = defineStore("performanceGoal", {
                 throw error;
             } finally {
                 this.goalsLoading = false;
+            }
+        },
+
+        async fetchLinkableGoals(staffMemberId, signal) {
+            const response = await axiosInstance.get("/performance/goals/linkable", {
+                params: { staff_member_id: staffMemberId },
+                signal,
+            });
+            return response.data.data || [];
+        },
+
+        async fetchTeamGoalAssignees() {
+            this.assigneesLoading = true;
+            this.assigneesError = null;
+            try {
+                const response = await axiosInstance.get("/performance/goals/assignees");
+                this.assignees = response.data.data || [];
+                return this.assignees;
+            } catch (error) {
+                this.assigneesError = handleError(error);
+                throw error;
+            } finally {
+                this.assigneesLoading = false;
             }
         },
 

@@ -198,8 +198,9 @@ onMounted(async () => {
             </div>
 
         <!-- Loading State -->
-            <div v-if="reviewsLoading" class="flex justify-center items-center py-12">
+            <div v-if="reviewsLoading" role="status" class="flex justify-center items-center py-12">
                 <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-brand-primary"></div>
+                <span class="sr-only">Loading team reviews...</span>
             </div>
 
             <div v-else-if="filteredReviews.length > 0" class="overflow-x-auto">
@@ -218,8 +219,7 @@ onMounted(async () => {
                         <tr
                             v-for="review in filteredReviews"
                             :key="review.id"
-                            class="border-b border-gray-100 hover:bg-[var(--color-surface-raised)] transition-colors cursor-pointer"
-                            @click="viewReview(review.id)"
+                            class="border-b border-brand-border hover:bg-[var(--color-surface-raised)] transition-colors"
                         >
                             <td class="py-4 px-4">
                                 <div class="flex items-center gap-3">
@@ -258,7 +258,7 @@ onMounted(async () => {
                                     <CheckCircle2 class="w-4 h-4" />
                                     {{ new Date(review.self_assessment_submitted_at).toLocaleDateString() }}
                                 </span>
-                                <span v-else class="text-sm text-gray-400">Not submitted</span>
+                                <span v-else class="text-sm text-brand-light">Not submitted</span>
                             </td>
                             <td class="py-4 px-4">
                                 <div v-if="review.final_rating" class="flex items-center gap-2">
@@ -269,13 +269,14 @@ onMounted(async () => {
                             </td>
                             <td class="py-4 px-4 text-right">
                                 <button
-                                    class="px-4 py-2 text-sm font-medium rounded-lg transition-colors"
+                                    type="button"
+                                    class="px-4 py-2 text-sm font-medium rounded-lg transition-colors cursor-pointer"
                                     :class="
                                         review.status === 'pending_manager'
                                             ? 'bg-primary-700 text-white hover:bg-primary-800'
                                             : 'border border-brand-border text-brand-dark hover:bg-[var(--color-surface-overlay)]'
                                     "
-                                    @click.stop="viewReview(review.id)"
+                                    @click="viewReview(review.id)"
                                 >
                                     {{ review.status === "pending_manager" ? "Review Now" : "View Details" }}
                                 </button>

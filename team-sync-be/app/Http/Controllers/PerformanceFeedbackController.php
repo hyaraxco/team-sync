@@ -5,9 +5,10 @@ namespace App\Http\Controllers;
 use App\DTOs\Performance\FeedbackDto;
 use App\Helpers\ResponseHelper;
 use App\Http\Requests\Performance\CreateFeedbackRequest;
-use App\Interfaces\PerformanceFeedbackRepositoryInterface;
+use App\Http\Resources\Performance\FeedbackRecipientResource;
 use App\Models\StaffMemberProfile;
 use App\Notifications\Performance\FeedbackReceived;
+use App\Services\Performance\PerformanceFeedbackService;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
@@ -28,34 +29,45 @@ class PerformanceFeedbackController extends Controller implements HasMiddleware
             // Giving feedback
             new Middleware(
                 PermissionMiddleware::using('feedback-give'),
-                only: ['getGivenFeedback', 'store']
+                only: ['getGivenFeedback', 'getRecipients', 'store']
             ),
         ];
     }
 
     public function __construct(
-        private PerformanceFeedbackRepositoryInterface $repository
+        private PerformanceFeedbackService $feedbackService
     ) {}
 
     public function getReceivedFeedback(Request $request)
     {
         $filters = $request->only(['type', 'cycle_id']);
-        $feedback = $this->repository->getFeedbackForEmployee(Auth::user()->staffMemberProfile?->id, $filters);
+        $feedback = $this->feedbackService->getReceivedFeedback((string) Auth::user()->staffMemberProfile?->id, $filters);
 
         return ResponseHelper::jsonResponse(true, 'Received feedback retrieved successfully', $feedback);
     }
 
     public function getGivenFeedback(Request $request)
     {
-        $feedback = $this->repository->getFeedbackGivenByUser(Auth::user()->staffMemberProfile?->id, $request->only(['type', 'cycle_id']));
+        $feedback = $this->feedbackService->getGivenFeedback((string) Auth::user()->staffMemberProfile?->id, $request->only(['type', 'cycle_id']));
 
         return ResponseHelper::jsonResponse(true, 'Given feedback retrieved successfully', $feedback);
+    }
+
+    public function getRecipients()
+    {
+        $recipients = $this->feedbackService->getAllowedRecipients(Auth::user());
+
+        return ResponseHelper::jsonResponse(
+            true,
+            'Feedback recipients retrieved successfully',
+            FeedbackRecipientResource::collection($recipients)
+        );
     }
 
     public function store(CreateFeedbackRequest $request)
     {
         $dto = FeedbackDto::fromRequest($request->validated());
-        $feedback = $this->repository->createFeedback($dto->toArray());
+        $feedback = $this->feedbackService->createFeedback($dto->toArray());
 
         // Dispatch notification to the feedback recipient
         $recipientProfile = StaffMemberProfile::with('user')->find($feedback->staff_member_id);
@@ -74,7 +86,7 @@ class PerformanceFeedbackController extends Controller implements HasMiddleware
 
     public function show(int $id)
     {
-        $feedback = $this->repository->getFeedbackById($id);
+        $feedback = $this->feedbackService->getFeedbackById($id);
 
         // Ownership check: only the recipient or the giver can view a specific feedback
         $user = Auth::user();
@@ -91,7 +103,7 @@ class PerformanceFeedbackController extends Controller implements HasMiddleware
 
     public function acknowledge(int $id)
     {
-        $feedback = $this->repository->getFeedbackById($id);
+        $feedback = $this->feedbackService->getFeedbackById($id);
 
         // Ownership check: only the feedback recipient can acknowledge it
         $user = Auth::user();
@@ -99,7 +111,7 @@ class PerformanceFeedbackController extends Controller implements HasMiddleware
             return ResponseHelper::jsonResponse(false, 'You can only acknowledge feedback addressed to you.', null, 403);
         }
 
-        $feedback = $this->repository->acknowledgeFeedback($id);
+        $feedback = $this->feedbackService->acknowledgeFeedback($id);
 
         return ResponseHelper::jsonResponse(true, 'Feedback acknowledged successfully', $feedback);
     }

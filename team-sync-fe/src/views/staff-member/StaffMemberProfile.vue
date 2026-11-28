@@ -77,9 +77,10 @@ onMounted(() => {
         </div>
 
         <div class="bg-[var(--color-surface)] border border-brand-border rounded-2xl mb-6 p-6">
-            <div class="flex items-center gap-6">
+            <div class="flex flex-col sm:flex-row items-center sm:items-start gap-6">
                 <div class="relative">
-                    <img loading="lazy"
+                    <img
+                        loading="lazy"
                         :src="resolvedProfile?.user?.profile_photo || DEFAULT_AVATAR"
                         :alt="resolvedProfile?.user?.name"
                         class="w-32 h-32 rounded-full object-cover"
@@ -91,8 +92,8 @@ onMounted(() => {
                         class="absolute bottom-0 left-1/2 transform -translate-x-1/2 translate-y-1/2 rounded-full !px-3 shadow-sm"
                     />
                 </div>
-                <div class="flex-1">
-                    <div class="flex items-center gap-4 mb-2">
+                <div class="flex-1 text-center sm:text-left">
+                    <div class="flex flex-wrap items-center justify-center sm:justify-start gap-4 mb-2">
                         <h1 class="text-brand-dark text-3xl font-extrabold">
                             {{ resolvedProfile?.user?.name }}
                         </h1>
@@ -106,7 +107,9 @@ onMounted(() => {
                     <p class="text-brand-light text-lg mb-3">
                         {{ capitalize(resolvedProfile?.job_information?.job_title) }}
                     </p>
-                    <div class="flex items-center gap-6 text-base text-gray-600">
+                    <div
+                        class="flex flex-wrap items-center justify-center sm:justify-start gap-4 sm:gap-6 text-base text-brand-light"
+                    >
                         <div class="flex items-center gap-2">
                             <Building class="w-4 h-4" />
                             <span>{{ capitalize(resolvedProfile?.job_information?.work_location) }}</span>
@@ -121,7 +124,7 @@ onMounted(() => {
                         </div>
                     </div>
                 </div>
-                <div class="flex items-center">
+                <div class="flex items-center w-full sm:w-auto justify-center sm:justify-end">
                     <RouterLink
                         v-if="can('staff-member-edit') && resolvedProfile?.id"
                         :to="{
@@ -149,7 +152,9 @@ onMounted(() => {
             <div class="space-y-6">
                 <div class="bg-[var(--color-surface)] border border-brand-border rounded-2xl p-4">
                     <div class="flex items-center gap-3 mb-4">
-                        <div class="w-12 h-12 bg-[var(--color-surface-overlay)] rounded-xl flex items-center justify-center">
+                        <div
+                            class="w-12 h-12 bg-[var(--color-surface-overlay)] rounded-xl flex items-center justify-center"
+                        >
                             <Contact class="w-6 h-6 text-brand-dark" />
                         </div>
                         <div>
@@ -199,7 +204,9 @@ onMounted(() => {
 
                 <div class="bg-[var(--color-surface)] border border-brand-border rounded-2xl p-4">
                     <div class="flex items-center gap-3 mb-4">
-                        <div class="w-12 h-12 bg-[var(--color-surface-overlay)] rounded-xl flex items-center justify-center">
+                        <div
+                            class="w-12 h-12 bg-[var(--color-surface-overlay)] rounded-xl flex items-center justify-center"
+                        >
                             <MapPin class="w-6 h-6 text-brand-dark" />
                         </div>
                         <div>
@@ -247,7 +254,9 @@ onMounted(() => {
 
                 <div class="bg-[var(--color-surface)] border border-brand-border rounded-2xl p-4">
                     <div class="flex items-center gap-3 mb-4">
-                        <div class="w-12 h-12 bg-[var(--color-surface-overlay)] rounded-xl flex items-center justify-center">
+                        <div
+                            class="w-12 h-12 bg-[var(--color-surface-overlay)] rounded-xl flex items-center justify-center"
+                        >
                             <Phone class="w-6 h-6 text-brand-dark" />
                         </div>
                         <div>
@@ -291,7 +300,9 @@ onMounted(() => {
             <div class="space-y-6">
                 <div class="bg-[var(--color-surface)] border border-brand-border rounded-2xl p-4">
                     <div class="flex items-center gap-3 mb-4">
-                        <div class="w-12 h-12 bg-[var(--color-surface-overlay)] rounded-xl flex items-center justify-center">
+                        <div
+                            class="w-12 h-12 bg-[var(--color-surface-overlay)] rounded-xl flex items-center justify-center"
+                        >
                             <Briefcase class="w-6 h-6 text-brand-dark" />
                         </div>
                         <div>
@@ -341,10 +352,15 @@ onMounted(() => {
                     </div>
                 </div>
 
-                <div class="bg-[var(--color-surface)] border border-brand-border rounded-2xl p-4 h-fit" v-if="resolvedProfile?.team">
+                <div
+                    class="bg-[var(--color-surface)] border border-brand-border rounded-2xl p-4 h-fit"
+                    v-if="resolvedProfile?.team"
+                >
                     <div class="flex items-center justify-between mb-4">
                         <div class="flex items-center gap-3">
-                            <div class="w-12 h-12 bg-[var(--color-surface-overlay)] rounded-xl flex items-center justify-center">
+                            <div
+                                class="w-12 h-12 bg-[var(--color-surface-overlay)] rounded-xl flex items-center justify-center"
+                            >
                                 <Users class="w-6 h-6 text-brand-dark" />
                             </div>
                             <div>
@@ -360,9 +376,7 @@ onMounted(() => {
                         </button>
                     </div>
 
-                    <div
-                        class="flex items-center gap-4 mb-4 p-4 bg-[var(--color-surface-overlay)] rounded-2xl"
-                    >
+                    <div class="flex items-center gap-4 mb-4 p-4 bg-[var(--color-surface-overlay)] rounded-2xl">
                         <div class="w-16 h-16 relative flex items-center justify-center rounded-xl overflow-hidden">
                             <div class="w-full h-full absolute bg-white/20 rounded-xl"></div>
                             <Code class="w-8 h-8 text-brand-dark relative z-10" />

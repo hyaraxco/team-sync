@@ -5,17 +5,7 @@ import { useRouter } from "vue-router";
 import { storeToRefs } from "pinia";
 import { can } from "@/helpers/permissionHelper";
 import { DateTime } from "luxon";
-import {
-    UserCheck,
-    Banknote,
-    Plus,
-    FileText,
-    Download,
-    FileWarning,
-    Settings,
-    Calendar,
-    Users,
-} from "lucide-vue-next";
+import { UserCheck, Banknote, Plus, FileText, Download, FileWarning, Settings, Calendar, Users } from "lucide-vue-next";
 import Alert from "@/components/common/Alert.vue";
 import StatusBadge from "@/components/common/StatusBadge.vue";
 import StatsCard from "@/components/common/StatsCard.vue";
@@ -85,15 +75,20 @@ const averageSalaryChartSeries = computed(() => [
 const averageSalaryChartOptions = computed(() => ({
     chart: { type: "area", toolbar: { show: false }, sparkline: { enabled: false } },
     stroke: { width: 2, curve: "smooth" },
-    colors: ["#0C51D9"],
+    colors: ["var(--color-brand-primary)"],
     fill: { type: "gradient", gradient: { shadeIntensity: 1, opacityFrom: 0.3, opacityTo: 0.05 } },
     xaxis: {
         categories: averageSalaryTrend.value.map((p) => p.label),
-        labels: { style: { fontSize: "11px", colors: "#6B7280" } },
+        labels: { style: { fontSize: "11px", colors: "var(--color-text-secondary)" } },
     },
-    yaxis: { labels: { formatter: (v) => formatRupiahCompact(v), style: { fontSize: "11px", colors: "#6B7280" } } },
+    yaxis: {
+        labels: {
+            formatter: (v) => formatRupiahCompact(v),
+            style: { fontSize: "11px", colors: "var(--color-text-secondary)" },
+        },
+    },
     dataLabels: { enabled: false },
-    grid: { borderColor: "#E5E7EB", strokeDashArray: 4 },
+    grid: { borderColor: "var(--color-brand-border)", strokeDashArray: 4 },
     tooltip: { y: { formatter: (v) => formatRupiah(v) } },
 }));
 
@@ -104,15 +99,20 @@ const bpjsChartSeries = computed(() => [
 
 const bpjsChartOptions = computed(() => ({
     chart: { type: "bar", toolbar: { show: false }, stacked: true },
-    colors: ["#14B8A6", "#0EA5E9"],
+    colors: ["var(--color-brand-primary)", "var(--color-text-muted)"],
     plotOptions: { bar: { borderRadius: 4, columnWidth: "50%" } },
     xaxis: {
         categories: bpjsContributionTrend.value.map((p) => p.label),
-        labels: { style: { fontSize: "11px", colors: "#6B7280" } },
+        labels: { style: { fontSize: "11px", colors: "var(--color-text-secondary)" } },
     },
-    yaxis: { labels: { formatter: (v) => formatRupiahCompact(v), style: { fontSize: "11px", colors: "#6B7280" } } },
+    yaxis: {
+        labels: {
+            formatter: (v) => formatRupiahCompact(v),
+            style: { fontSize: "11px", colors: "var(--color-text-secondary)" },
+        },
+    },
     dataLabels: { enabled: false },
-    grid: { borderColor: "#E5E7EB", strokeDashArray: 4 },
+    grid: { borderColor: "var(--color-brand-border)", strokeDashArray: 4 },
     legend: { position: "top", horizontalAlign: "right" },
     tooltip: { y: { formatter: (v) => formatRupiah(v) } },
 }));
@@ -135,22 +135,18 @@ const analyticsTrendOptions = computed(() => ({
     chart: {
         type: "line",
         toolbar: { show: false },
-        animations: {
-            enabled: true,
-            easing: "easeinout",
-            speed: 700,
-        },
+        animations: { enabled: false },
     },
     stroke: {
         width: [3, 2],
         curve: "smooth",
     },
-    colors: ["#0C51D9", "#14B8A6"],
+    colors: ["var(--color-brand-primary)", "var(--color-text-muted)"],
     xaxis: {
         categories: analyticsTrendPoints.value.map((point) => point.label),
         labels: {
             style: {
-                colors: "#6B7280",
+                colors: "var(--color-text-secondary)",
                 fontSize: "12px",
             },
         },
@@ -164,14 +160,13 @@ const analyticsTrendOptions = computed(() => ({
     yaxis: {
         labels: {
             style: {
-                colors: "#6B7280",
+                colors: "var(--color-text-secondary)",
                 fontSize: "12px",
             },
-            formatter: (value) => formatRupiahCompact(value),
         },
     },
     grid: {
-        borderColor: "#E5E7EB",
+        borderColor: "var(--color-brand-border)",
         strokeDashArray: 4,
     },
     dataLabels: {
@@ -199,10 +194,10 @@ const analyticsTrendOptions = computed(() => ({
 const getStatusColor = (status) => {
     const colors = {
         draft: "bg-[var(--color-surface-overlay)] text-brand-dark border border-brand-border",
-        pending: "bg-yellow-100 text-yellow-800",
-        approved: "bg-green-100 text-green-800",
-        finalized: "bg-green-100 text-green-800",
-        rejected: "bg-red-100 text-red-800",
+        pending: "bg-warning-50 text-warning-700",
+        approved: "bg-success-50 text-success-700",
+        finalized: "bg-success-50 text-success-700",
+        rejected: "bg-danger-50 text-danger-700",
     };
     return colors[status] || colors.draft;
 };
@@ -432,7 +427,14 @@ const handleExportReport = async () => {
                     />
                 </template>
 
-                <EmptyState v-else data-testid="payroll-analytics-empty" icon="FileText" title="Data analitik belum tersedia" subtitle="Generate payroll pertama untuk melihat analitik." size="lg" />
+                <EmptyState
+                    v-else
+                    data-testid="payroll-analytics-empty"
+                    icon="FileText"
+                    title="Data analitik belum tersedia"
+                    subtitle="Generate payroll pertama untuk melihat analitik."
+                    size="lg"
+                />
             </div>
 
             <!-- Finance Insights Section -->
@@ -442,7 +444,6 @@ const handleExportReport = async () => {
                 </div>
 
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                    <!-- Average Salary Trend -->
                     <div
                         data-testid="payroll-insights-avg-salary"
                         class="bg-[var(--color-surface)] border border-brand-border rounded-2xl p-6"
@@ -481,9 +482,9 @@ const handleExportReport = async () => {
                                     {{ formatDeductionReason(reason.reason) }}
                                 </span>
                                 <div class="flex items-center gap-2">
-                                    <div class="w-32 h-2 bg-gray-100 rounded-full overflow-hidden">
+                                    <div class="w-32 h-2 bg-[var(--color-surface-muted)] rounded-full overflow-hidden">
                                         <div
-                                            class="h-full bg-blue-500 rounded-full"
+                                            class="h-full bg-brand-primary rounded-full"
                                             :style="{
                                                 width: `${Math.min(100, (reason.days / Math.max(1, topDeductionReasons[0]?.days || 1)) * 100)}%`,
                                             }"
@@ -507,7 +508,7 @@ const handleExportReport = async () => {
                             <div
                                 v-for="point in headcountVsPayrollGrowth"
                                 :key="point.salary_month"
-                                class="flex items-center justify-between border-b border-gray-100 pb-2 last:border-0"
+                                class="flex items-center justify-between border-b border-brand-border pb-2 last:border-0"
                             >
                                 <span class="text-brand-dark text-sm">{{ point.label }}</span>
                                 <div class="flex items-center gap-4">
@@ -525,11 +526,11 @@ const handleExportReport = async () => {
 
         <template v-else>
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-                <div
-                    class="lg:col-span-2 bg-[var(--color-surface)] border border-brand-border rounded-2xl p-6"
-                >
+                <div class="lg:col-span-2 bg-[var(--color-surface)] border border-brand-border rounded-2xl p-6">
                     <div class="flex items-center gap-3 mb-4">
-                        <div class="w-12 h-12 bg-[var(--color-surface-overlay)] rounded-xl flex items-center justify-center">
+                        <div
+                            class="w-12 h-12 bg-[var(--color-surface-overlay)] rounded-xl flex items-center justify-center"
+                        >
                             <FileText class="w-6 h-6 text-brand-dark" />
                         </div>
                         <div>
@@ -556,7 +557,7 @@ const handleExportReport = async () => {
                     </div>
                 </div>
 
-        <div class="bg-[var(--color-surface)] border border-brand-border rounded-2xl p-6">
+                <div class="bg-[var(--color-surface)] border border-brand-border rounded-2xl p-6">
                     <h2 class="text-lg font-semibold text-brand-dark mb-4">Payroll Actions</h2>
                     <div class="space-y-3">
                         <RouterLink
@@ -590,189 +591,194 @@ const handleExportReport = async () => {
         <Alert type="success" :title="success || ''" :message="success || ''" :show="Boolean(success)" />
 
         <!-- Monthly Payroll Periods -->
-                <div class="bg-[var(--color-surface)] border border-brand-border rounded-2xl p-6">
-                    <h2 class="text-lg font-semibold text-brand-dark mb-4">Payroll Actions</h2>
-                    <div class="space-y-3">
-                        <RouterLink
-                            v-if="hasPayrollCreate"
-                            :to="{ name: 'admin.payroll.create' }"
-                            class="btn-secondary w-full text-left rounded-xl hover:brightness-110 focus:ring-2 focus:ring-brand-primary transition-all duration-300 bg-brand-primary px-4 py-3 flex items-center gap-2"
-                        >
-                            <Plus class="w-4 h-4 text-white" />
-                            <span class="text-brand-white text-sm font-semibold">Create New Payroll</span>
-                        </RouterLink>
-                        <RouterLink
-                            v-if="hasPayrollCreate"
-                            :to="{ name: 'admin.payroll.readiness' }"
-                            data-testid="payroll-readiness-link-alt"
-                            class="w-full text-left border border-brand-border rounded-2xl hover:ring-2 hover:ring-brand-primary/20 focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/20 focus:bg-[var(--color-surface)] transition-all duration-300 px-4 py-3 flex items-center gap-2"
-                        >
-                            <UserCheck class="w-4 h-4 text-gray-600" />
-                            <span class="text-brand-dark text-sm font-medium">Readiness Dashboard</span>
-                        </RouterLink>
-                    </div>
-                </div>
-            <div class="space-y-4">
-                <div
-                    v-for="payroll in payrolls"
-                    :key="payroll.id"
-                    :data-testid="`payroll-row-${payroll.id}`"
-                    :data-payroll-period="payroll.period"
-                    class="flex items-center gap-4 p-4 border border-brand-border rounded-2xl hover:ring-2 hover:ring-brand-primary/20 transition-all duration-300"
+        <div class="bg-[var(--color-surface)] border border-brand-border rounded-2xl p-6">
+            <h2 class="text-lg font-semibold text-brand-dark mb-4">Payroll Actions</h2>
+            <div class="space-y-3">
+                <RouterLink
+                    v-if="hasPayrollCreate"
+                    :to="{ name: 'admin.payroll.create' }"
+                    class="btn-secondary w-full text-left rounded-xl hover:brightness-110 focus:ring-2 focus:ring-brand-primary transition-all duration-300 bg-brand-primary px-4 py-3 flex items-center gap-2"
                 >
-                    <div class="w-16 h-16 flex items-center justify-center bg-brand-primary rounded-xl">
-                        <Calendar class="w-8 h-8 text-white" />
-                    </div>
-                    <div class="flex-1">
-                        <div class="flex items-center gap-2 mb-1">
-                            <p class="text-brand-dark text-lg font-bold">
-                                {{ formatDate(payroll.period) }}
-                            </p>
-                        </div>
-                        <div class="flex items-center gap-2">
-                            <Users class="w-4 h-4 text-gray-600" />
-                            <p class="text-brand-dark text-sm font-normal">
-                                {{ payroll.employee_count || 0 }} employees • All departments
-                            </p>
-                        </div>
-                        <p class="text-brand-light text-xs font-normal mt-1">
-                            Processed on {{ formatProcessedDate(payroll.created_at) }}
+                    <Plus class="w-4 h-4 text-white" />
+                    <span class="text-brand-white text-sm font-semibold">Create New Payroll</span>
+                </RouterLink>
+                <RouterLink
+                    v-if="hasPayrollCreate"
+                    :to="{ name: 'admin.payroll.readiness' }"
+                    data-testid="payroll-readiness-link-alt"
+                    class="w-full text-left border border-brand-border rounded-2xl hover:ring-2 hover:ring-brand-primary/20 focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/20 focus:bg-[var(--color-surface)] transition-all duration-300 px-4 py-3 flex items-center gap-2"
+                >
+                    <UserCheck class="w-4 h-4 text-brand-light" />
+                    <span class="text-brand-dark text-sm font-medium">Readiness Dashboard</span>
+                </RouterLink>
+            </div>
+        </div>
+        <div class="space-y-4">
+            <div
+                v-for="payroll in payrolls"
+                :key="payroll.id"
+                :data-testid="`payroll-row-${payroll.id}`"
+                :data-payroll-period="payroll.period"
+                class="flex items-center gap-4 p-4 border border-brand-border rounded-2xl hover:ring-2 hover:ring-brand-primary/20 transition-all duration-300"
+            >
+                <div class="w-16 h-16 flex items-center justify-center bg-brand-primary rounded-xl">
+                    <Calendar class="w-8 h-8 text-white" />
+                </div>
+                <div class="flex-1">
+                    <div class="flex items-center gap-2 mb-1">
+                        <p class="text-brand-dark text-lg font-bold">
+                            {{ formatDate(payroll.period) }}
                         </p>
                     </div>
-                    <div class="flex flex-col justify-center items-center gap-1.5">
-                        <StatusBadge type="payroll" :value="payroll.status" />
-                        <div
-                            v-if="
-                                payroll.reconciliation_summary &&
-                                (payroll.reconciliation_summary.unresolved_critical_count > 0 ||
-                                    payroll.reconciliation_summary.warning_count > 0)
-                            "
-                            class="flex items-center gap-1.5"
-                            data-testid="payroll-reconciliation-badge"
-                        >
-                            <span
-                                v-if="payroll.reconciliation_summary.unresolved_critical_count > 0"
-                                class="inline-flex rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-semibold text-red-700"
-                            >
-                                {{ payroll.reconciliation_summary.unresolved_critical_count }} critical
-                            </span>
-                            <span
-                                v-if="payroll.reconciliation_summary.warning_count > 0"
-                                class="inline-flex rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-700"
-                            >
-                                {{ payroll.reconciliation_summary.warning_count }} warnings
-                            </span>
-                        </div>
+                    <div class="flex items-center gap-2">
+                        <Users class="w-4 h-4 text-brand-light" />
+                        <p class="text-brand-dark text-sm font-normal">
+                            {{ payroll.employee_count || 0 }} employees • All departments
+                        </p>
                     </div>
-                    <div v-if="hasPayrollStatistics" class="flex-1 flex flex-col justify-center items-center">
-                        <div class="text-left">
-                            <p class="text-brand-dark text-lg font-bold tabular-nums">
-                                {{ formatRupiahCompact(payroll.total_amount) }}
-                            </p>
-                            <p class="text-brand-light text-sm font-normal">Total payroll</p>
-                        </div>
-                    </div>
-                    <button
-                        @click="viewDetails(payroll.id)"
-                        :data-testid="`payroll-detail-btn-${payroll.id}`"
-                        class="btn-details border border-brand-border rounded-xl hover:ring-2 hover:ring-brand-primary hover:text-brand-primary transition-all duration-300 py-[14px] px-5 flex items-center justify-center"
-                    >
-                        <span class="text-brand-dark text-base font-medium">Details</span>
-                    </button>
+                    <p class="text-brand-light text-xs font-normal mt-1">
+                        Processed on {{ formatProcessedDate(payroll.created_at) }}
+                    </p>
                 </div>
+                <div class="flex flex-col justify-center items-center gap-1.5">
+                    <StatusBadge type="payroll" :value="payroll.status" />
+                    <div
+                        v-if="
+                            payroll.reconciliation_summary &&
+                            (payroll.reconciliation_summary.unresolved_critical_count > 0 ||
+                                payroll.reconciliation_summary.warning_count > 0)
+                        "
+                        class="flex items-center gap-1.5"
+                        data-testid="payroll-reconciliation-badge"
+                    >
+                        <span
+                            v-if="payroll.reconciliation_summary.unresolved_critical_count > 0"
+                            class="inline-flex rounded-full bg-danger-50 px-2 py-0.5 text-[10px] font-semibold text-danger-700"
+                        >
+                            {{ payroll.reconciliation_summary.unresolved_critical_count }} critical
+                        </span>
+                        <span
+                            v-if="payroll.reconciliation_summary.warning_count > 0"
+                            class="inline-flex rounded-full bg-warning-50 px-2 py-0.5 text-[10px] font-semibold text-warning-700"
+                        >
+                            {{ payroll.reconciliation_summary.warning_count }} warnings
+                        </span>
+                    </div>
+                </div>
+                <div v-if="hasPayrollStatistics" class="flex-1 flex flex-col justify-center items-center">
+                    <div class="text-left">
+                        <p class="text-brand-dark text-lg font-bold tabular-nums">
+                            {{ formatRupiahCompact(payroll.total_amount) }}
+                        </p>
+                        <p class="text-brand-light text-sm font-normal">Total payroll</p>
+                    </div>
+                </div>
+                <button
+                    @click="viewDetails(payroll.id)"
+                    :data-testid="`payroll-detail-btn-${payroll.id}`"
+                    class="btn-details border border-brand-border rounded-xl hover:ring-2 hover:ring-brand-primary hover:text-brand-primary transition-all duration-300 py-[14px] px-5 flex items-center justify-center"
+                >
+                    <span class="text-brand-dark text-base font-medium">Details</span>
+                </button>
+            </div>
 
-                <EmptyState v-if="!loading && payrolls.length === 0" icon="Inbox" title="Data penggajian kosong" subtitle="Generate penggajian baru untuk bulan ini" />
+            <EmptyState
+                v-if="!loading && payrolls.length === 0"
+                icon="Inbox"
+                title="Data penggajian kosong"
+                subtitle="Generate penggajian baru untuk bulan ini"
+            />
+        </div>
+    </div>
+
+    <ModalWrapper
+        :show="showExportReportModal"
+        title="Export Payroll Report"
+        maxWidth="md"
+        @close="closeExportReportModal"
+    >
+        <div class="space-y-4">
+            <div>
+                <label class="block text-brand-dark text-sm font-semibold mb-2">Report Type</label>
+                <select
+                    v-model="exportFilters.report_type"
+                    data-testid="payroll-report-type"
+                    class="w-full px-4 py-3 border border-brand-border rounded-xl hover:border-brand-primary focus:border-brand-primary focus:ring-2 focus:ring-blue-100 transition-all duration-300"
+                >
+                    <option value="summary">Summary</option>
+                    <option value="detail">Detail per Employee</option>
+                </select>
+            </div>
+
+            <div>
+                <label class="block text-brand-dark text-sm font-semibold mb-2">Status</label>
+                <select
+                    v-model="exportFilters.status"
+                    data-testid="payroll-report-status"
+                    class="w-full px-4 py-3 border border-brand-border rounded-xl hover:border-brand-primary focus:border-brand-primary focus:ring-2 focus:ring-blue-100 transition-all duration-300"
+                >
+                    <option value="all">All</option>
+                    <option value="pending">Pending</option>
+                    <option value="paid">Paid</option>
+                </select>
+            </div>
+
+            <div>
+                <label class="block text-brand-dark text-sm font-semibold mb-2">Period Type</label>
+                <select
+                    v-model="exportFilters.period_type"
+                    data-testid="payroll-report-period-type"
+                    class="w-full px-4 py-3 border border-brand-border rounded-xl hover:border-brand-primary focus:border-brand-primary focus:ring-2 focus:ring-blue-100 transition-all duration-300"
+                >
+                    <option value="monthly">Monthly</option>
+                    <option value="yearly">Yearly</option>
+                </select>
+            </div>
+
+            <div v-if="exportFilters.period_type === 'monthly'">
+                <label class="block text-brand-dark text-sm font-semibold mb-2">Month</label>
+                <input
+                    v-model="exportFilters.month"
+                    type="month"
+                    data-testid="payroll-report-month"
+                    class="w-full px-4 py-3 border border-brand-border rounded-xl hover:border-brand-primary focus:border-brand-primary focus:ring-2 focus:ring-blue-100 transition-all duration-300"
+                />
+            </div>
+
+            <div v-else>
+                <label class="block text-brand-dark text-sm font-semibold mb-2">Year</label>
+                <input
+                    v-model="exportFilters.year"
+                    type="number"
+                    min="2000"
+                    max="2100"
+                    data-testid="payroll-report-year"
+                    class="w-full px-4 py-3 border border-brand-border rounded-xl hover:border-brand-primary focus:border-brand-primary focus:ring-2 focus:ring-blue-100 transition-all duration-300"
+                />
             </div>
         </div>
 
-        <ModalWrapper
-            :show="showExportReportModal"
-            title="Export Payroll Report"
-            maxWidth="md"
-            @close="closeExportReportModal"
-        >
-            <div class="space-y-4">
-                <div>
-                    <label class="block text-brand-dark text-sm font-semibold mb-2">Report Type</label>
-                    <select
-                        v-model="exportFilters.report_type"
-                        data-testid="payroll-report-type"
-                        class="w-full px-4 py-3 border border-brand-border rounded-xl hover:border-brand-primary focus:border-brand-primary focus:ring-2 focus:ring-blue-100 transition-all duration-300"
-                    >
-                        <option value="summary">Summary</option>
-                        <option value="detail">Detail per Employee</option>
-                    </select>
-                </div>
-
-                <div>
-                    <label class="block text-brand-dark text-sm font-semibold mb-2">Status</label>
-                    <select
-                        v-model="exportFilters.status"
-                        data-testid="payroll-report-status"
-                        class="w-full px-4 py-3 border border-brand-border rounded-xl hover:border-brand-primary focus:border-brand-primary focus:ring-2 focus:ring-blue-100 transition-all duration-300"
-                    >
-                        <option value="all">All</option>
-                        <option value="pending">Pending</option>
-                        <option value="paid">Paid</option>
-                    </select>
-                </div>
-
-                <div>
-                    <label class="block text-brand-dark text-sm font-semibold mb-2">Period Type</label>
-                    <select
-                        v-model="exportFilters.period_type"
-                        data-testid="payroll-report-period-type"
-                        class="w-full px-4 py-3 border border-brand-border rounded-xl hover:border-brand-primary focus:border-brand-primary focus:ring-2 focus:ring-blue-100 transition-all duration-300"
-                    >
-                        <option value="monthly">Monthly</option>
-                        <option value="yearly">Yearly</option>
-                    </select>
-                </div>
-
-                <div v-if="exportFilters.period_type === 'monthly'">
-                    <label class="block text-brand-dark text-sm font-semibold mb-2">Month</label>
-                    <input
-                        v-model="exportFilters.month"
-                        type="month"
-                        data-testid="payroll-report-month"
-                        class="w-full px-4 py-3 border border-brand-border rounded-xl hover:border-brand-primary focus:border-brand-primary focus:ring-2 focus:ring-blue-100 transition-all duration-300"
-                    />
-                </div>
-
-                <div v-else>
-                    <label class="block text-brand-dark text-sm font-semibold mb-2">Year</label>
-                    <input
-                        v-model="exportFilters.year"
-                        type="number"
-                        min="2000"
-                        max="2100"
-                        data-testid="payroll-report-year"
-                        class="w-full px-4 py-3 border border-brand-border rounded-xl hover:border-brand-primary focus:border-brand-primary focus:ring-2 focus:ring-blue-100 transition-all duration-300"
-                    />
-                </div>
+        <template #footer>
+            <div class="flex items-center gap-3">
+                <button
+                    type="button"
+                    @click="handleExportReport"
+                    data-testid="payroll-report-submit"
+                    class="flex-1 btn-primary rounded-xl hover:brightness-110 focus:ring-2 focus:ring-brand-primary transition-all duration-300 bg-brand-primary px-4 py-3 flex items-center justify-center gap-2"
+                >
+                    <Download class="w-4 h-4 text-white" />
+                    <span class="text-brand-white text-sm font-semibold">
+                        Export {{ exportFilters.report_type === "detail" ? "Detail" : "Report" }}
+                    </span>
+                </button>
+                <button
+                    type="button"
+                    @click="closeExportReportModal"
+                    class="flex-1 border border-brand-border rounded-xl hover:border-brand-primary hover:bg-[var(--color-surface-muted)] transition-all duration-300 px-4 py-3 flex items-center justify-center gap-2"
+                >
+                    <span class="text-brand-dark text-sm font-semibold">Cancel</span>
+                </button>
             </div>
-
-            <template #footer>
-                <div class="flex items-center gap-3">
-                    <button
-                        type="button"
-                        @click="handleExportReport"
-                        data-testid="payroll-report-submit"
-                        class="flex-1 btn-primary rounded-xl hover:brightness-110 focus:ring-2 focus:ring-brand-primary transition-all duration-300 bg-brand-primary px-4 py-3 flex items-center justify-center gap-2"
-                    >
-                        <Download class="w-4 h-4 text-white" />
-                        <span class="text-brand-white text-sm font-semibold">
-                            Export {{ exportFilters.report_type === "detail" ? "Detail" : "Report" }}
-                        </span>
-                    </button>
-                    <button
-                        type="button"
-                        @click="closeExportReportModal"
-                        class="flex-1 border border-brand-border rounded-xl hover:border-brand-primary hover:bg-gray-50 transition-all duration-300 px-4 py-3 flex items-center justify-center gap-2"
-                    >
-                        <span class="text-brand-dark text-sm font-semibold">Cancel</span>
-                    </button>
-                </div>
-            </template>
-        </ModalWrapper>
+        </template>
+    </ModalWrapper>
 </template>

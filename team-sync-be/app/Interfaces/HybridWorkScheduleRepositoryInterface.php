@@ -2,6 +2,10 @@
 
 namespace App\Interfaces;
 
+use App\DTOs\HybridScheduleOverrideDecisionDto;
+use App\DTOs\HybridScheduleOverrideDto;
+use App\Models\HybridScheduleOverride;
+
 interface HybridWorkScheduleRepositoryInterface
 {
     public function getSchedulesPaginated(
@@ -20,4 +24,10 @@ interface HybridWorkScheduleRepositoryInterface
         ?string $dateFrom = null,
         ?string $dateTo = null
     );
+
+    public function canManageOverride(HybridScheduleOverride $override): bool;
+
+    public function createOverride(HybridScheduleOverrideDto $data, int $staffMemberId): HybridScheduleOverride;
+
+    public function updateOverride(HybridScheduleOverride $override, HybridScheduleOverrideDecisionDto $data): HybridScheduleOverride;
 }

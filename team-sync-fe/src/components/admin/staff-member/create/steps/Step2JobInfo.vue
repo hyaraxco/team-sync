@@ -42,7 +42,9 @@ const props = defineProps({
 const emit = defineEmits(["update:modelValue"]);
 
 // Role changes are server-side superadmin-only; keep the current role visible for everyone else.
-const canAssignRoles = computed(() => useAuthStore().user?.roles?.includes("superadmin") ?? false);
+const canAssignRoles = computed(() =>
+    (useAuthStore().user?.roles || []).some((role) => (typeof role === "string" ? role : role?.name) === "superadmin"),
+);
 const roleOptions = computed(() =>
     [
         { value: "superadmin", label: "Superadmin" },
@@ -224,7 +226,9 @@ watch(
             <!-- Job Information Section -->
             <div class="bg-[var(--color-surface)] border border-brand-border rounded-2xl p-4 sm:p-5">
                 <div class="flex items-center gap-3 mb-6">
-                    <div class="w-12 h-12 bg-[var(--color-surface-overlay)] rounded-xl flex items-center justify-center">
+                    <div
+                        class="w-12 h-12 bg-[var(--color-surface-overlay)] rounded-xl flex items-center justify-center"
+                    >
                         <Briefcase class="w-6 h-6 text-brand-dark" />
                     </div>
                     <div>
@@ -295,9 +299,7 @@ watch(
                                 <div
                                     class="w-10 h-10 relative flex items-center justify-center rounded-lg overflow-hidden"
                                 >
-                                    <div
-                                        class="w-full h-full absolute bg-brand-primary rounded-lg"
-                                    ></div>
+                                    <div class="w-full h-full absolute bg-brand-primary rounded-lg"></div>
                                     <Building2 class="w-5 h-5 text-white relative z-10" />
                                 </div>
                                 <div class="flex-1">
@@ -426,7 +428,9 @@ watch(
             <!-- Tax & BPJS Identity Section -->
             <div class="bg-[var(--color-surface)] border border-brand-border rounded-2xl p-4 sm:p-5">
                 <div class="flex items-center gap-3 mb-6">
-                    <div class="w-12 h-12 bg-[var(--color-surface-overlay)] rounded-xl flex items-center justify-center">
+                    <div
+                        class="w-12 h-12 bg-[var(--color-surface-overlay)] rounded-xl flex items-center justify-center"
+                    >
                         <ShieldCheck class="w-6 h-6 text-brand-dark" />
                     </div>
                     <div>
@@ -523,7 +527,9 @@ watch(
             <!-- Bank Information Section -->
             <div class="bg-[var(--color-surface)] border border-brand-border rounded-2xl p-4 sm:p-5">
                 <div class="flex items-center gap-3 mb-6">
-                    <div class="w-12 h-12 bg-[var(--color-surface-overlay)] rounded-xl flex items-center justify-center">
+                    <div
+                        class="w-12 h-12 bg-[var(--color-surface-overlay)] rounded-xl flex items-center justify-center"
+                    >
                         <CreditCard class="w-6 h-6 text-brand-dark" />
                     </div>
                     <div>
@@ -660,7 +666,9 @@ watch(
             <div class="p-6 border-b border-brand-border">
                 <div class="flex items-center justify-between">
                     <div class="flex items-center gap-3">
-                        <div class="w-12 h-12 bg-[var(--color-surface-overlay)] rounded-xl flex items-center justify-center">
+                        <div
+                            class="w-12 h-12 bg-[var(--color-surface-overlay)] rounded-xl flex items-center justify-center"
+                        >
                             <Users class="w-6 h-6 text-brand-dark" />
                         </div>
                         <div>
@@ -697,18 +705,14 @@ watch(
             <div class="p-6 overflow-y-auto max-h-96">
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div
-                        class="border border-brand-border rounded-2xl hover:ring-2 hover:ring-brand-primary/20 hover:shadow-lg transition-all duration-300 p-4 cursor-pointer"
+                        class="border border-brand-border rounded-2xl hover:ring-2 hover:ring-brand-primary/20 transition-all duration-300 p-4 cursor-pointer"
                         v-for="team in filteredTeams"
                         :key="team.id"
                         @click="handleSelectTeam(team)"
                     >
                         <div class="flex items-center gap-4">
-                            <div
-                                class="w-14 h-14 relative flex items-center justify-center rounded-xl overflow-hidden"
-                            >
-                                <div
-                                    class="w-full h-full absolute bg-brand-primary rounded-xl"
-                                ></div>
+                            <div class="w-14 h-14 relative flex items-center justify-center rounded-xl overflow-hidden">
+                                <div class="w-full h-full absolute bg-brand-primary rounded-xl"></div>
                                 <Building2 class="w-6 h-6 text-white relative z-10" />
                             </div>
                             <div class="flex-1">

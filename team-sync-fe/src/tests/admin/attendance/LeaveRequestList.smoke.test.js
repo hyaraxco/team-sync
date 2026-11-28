@@ -137,10 +137,7 @@ describe("LeaveRequestList smoke", () => {
     });
 
     it("uses tokenized surface shells instead of bg-white", () => {
-        const source = readFileSync(
-            resolve(process.cwd(), "src/views/admin/attendance/LeaveRequestList.vue"),
-            "utf8",
-        );
+        const source = readFileSync(resolve(process.cwd(), "src/views/admin/attendance/LeaveRequestList.vue"), "utf8");
 
         expect(source).toContain("var(--color-surface)");
         expect(source).not.toMatch(/\bbg-white\b(?!\/)/);

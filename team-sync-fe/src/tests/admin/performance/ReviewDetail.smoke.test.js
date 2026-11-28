@@ -262,4 +262,32 @@ describe("ReviewDetail smoke", () => {
             expect(wrapper.text()).toContain("Action Required: Calibration");
         });
     });
+
+    it("gates Calibration tab by review-calibrate or completed status and uses valid rating classes", async () => {
+        authStoreMock.user = {
+            roles: [{ name: "staff" }],
+            employee_profile: { id: 10 },
+            permissions: ["performance-menu"],
+        };
+        reviewStoreRefs.currentReview.value = {
+            ...reviewStoreRefs.currentReview.value,
+            status: "pending_self",
+            responses: [{ section_id: 1, manager_rating: 4, final_rating: 4 }],
+        };
+
+        const staffWrapper = factory();
+        await flushAsync();
+        const tabLabels = (w) => w.findAll("button").map((b) => b.text().trim());
+        expect(tabLabels(staffWrapper)).not.toContain("Calibration");
+
+        reviewStoreRefs.currentReview.value = {
+            ...reviewStoreRefs.currentReview.value,
+            status: "completed",
+            responses: [{ section_id: 1, manager_rating: 4, final_rating: 4 }],
+        };
+        const completedWrapper = factory();
+        await flushAsync();
+        expect(tabLabels(completedWrapper)).toContain("Calibration");
+        expect(completedWrapper.html()).not.toContain("bg-[var(--color-surface-raised)]0");
+    });
 });

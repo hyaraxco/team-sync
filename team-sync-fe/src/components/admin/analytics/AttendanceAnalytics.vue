@@ -187,7 +187,11 @@ const correctionSeries = computed(() => {
     <!-- Loading State -->
     <div v-if="attendanceLoading" class="space-y-6">
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div v-for="i in 8" :key="i" class="h-80 bg-gray-100 rounded-2xl animate-pulse" />
+            <div
+                v-for="i in 8"
+                :key="i"
+                class="h-80 bg-[var(--color-surface-overlay)] rounded-2xl motion-safe:animate-pulse"
+            />
         </div>
     </div>
 
@@ -298,7 +302,9 @@ const correctionSeries = computed(() => {
                         <span class="text-sm font-semibold text-amber-600">{{ emp.late_count }}x</span>
                     </div>
                 </div>
-                <div v-else class="flex items-center justify-center h-48 text-gray-400 text-sm">No late arrival records</div>
+                <div v-else class="flex items-center justify-center h-48 text-gray-400 text-sm">
+                    No late arrival records
+                </div>
             </div>
         </div>
 

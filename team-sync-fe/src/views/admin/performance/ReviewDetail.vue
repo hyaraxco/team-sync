@@ -53,16 +53,29 @@ const managerAssessmentForm = ref({});
 const calibrationForm = ref({});
 
 // Tabs config
-const tabs = [
-    { id: "overview", label: "Overview", icon: FileTextIcon },
-    { id: "self-assessment", label: "Self Assessment", icon: UserIcon },
-    {
-        id: "manager-assessment",
-        label: "Manager Assessment",
-        icon: UserCheckIcon,
-    },
-    { id: "calibration", label: "Calibration", icon: ScaleIcon },
-];
+const tabs = computed(() => {
+    const list = [
+        { id: "overview", label: "Overview", icon: FileTextIcon },
+        { id: "self-assessment", label: "Self Assessment", icon: UserIcon },
+    ];
+    const hasManagerData =
+        canSubmitManagerAssessment.value ||
+        can("review-manager-submit") ||
+        can("review-calibrate") ||
+        ["pending_calibration", "completed"].includes(reviewStatus.value) ||
+        Boolean(review.value?.responses?.some((r) => r.manager_rating));
+    if (hasManagerData) {
+        list.push({
+            id: "manager-assessment",
+            label: "Manager Assessment",
+            icon: UserCheckIcon,
+        });
+    }
+    if (can("review-calibrate") || reviewStatus.value === "completed") {
+        list.push({ id: "calibration", label: "Calibration", icon: ScaleIcon });
+    }
+    return list;
+});
 
 const currentEmployeeId = computed(() => authStore.user?.employee_profile?.id || authStore.user?.employeeProfile?.id);
 
@@ -81,7 +94,7 @@ const statusConfig = {
     },
     pending_calibration: {
         label: "Pending Calibration",
-        color: "bg-purple-100 text-purple-700 border-purple-200",
+        color: "bg-blue-100 text-blue-800 border-blue-200",
     },
     completed: {
         label: "Completed",
@@ -438,7 +451,7 @@ watch(
     <div class="space-y-6">
         <!-- Header -->
         <div class="flex items-center gap-4">
-            <button @click="router.back()" class="p-2 hover:bg-gray-100 rounded-lg transition-colors">
+            <button type="button" aria-label="Go back" @click="router.back()" class="p-2 hover:bg-[var(--color-surface-overlay)] rounded-lg transition-colors cursor-pointer">
                 <ArrowLeftIcon class="w-5 h-5 text-brand-dark" />
             </button>
             <div>
@@ -456,8 +469,9 @@ watch(
         <Alert v-if="success" type="success" title="Success" :message="success" :show="!!success" />
 
         <!-- Loading -->
-        <div v-if="reviewsLoading" class="flex justify-center items-center py-12">
+        <div v-if="reviewsLoading" role="status" class="flex justify-center items-center py-12">
             <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-brand-primary"></div>
+            <span class="sr-only">Loading review...</span>
         </div>
 
         <template v-else-if="review">
@@ -479,7 +493,7 @@ watch(
                         <component
                             :is="tab.icon"
                             class="w-4 h-4"
-                            :class="activeTab === tab.id ? 'text-white' : 'text-gray-600'"
+                            :class="activeTab === tab.id ? 'text-white' : 'text-brand-light'"
                         />
                         <span class="text-sm font-semibold">{{ tab.label }}</span>
                     </button>
@@ -538,12 +552,12 @@ watch(
 
                 <div
                     v-if="canCalibrate"
-                    class="p-4 bg-purple-50 border border-purple-200 rounded-xl flex items-center gap-3"
+                    class="p-4 bg-primary-50 border border-primary-200 rounded-xl flex items-center gap-3"
                 >
-                    <AlertCircleIcon class="w-5 h-5 text-purple-600 flex-shrink-0" />
+                    <AlertCircleIcon class="w-5 h-5 text-primary-700 flex-shrink-0" />
                     <div class="flex-1">
-                        <p class="text-sm font-semibold text-purple-800">Action Required: Calibration</p>
-                        <p class="text-sm text-purple-700">
+                        <p class="text-sm font-semibold text-brand-dark">Action Required: Calibration</p>
+                        <p class="text-sm text-brand-light">
                             Please calibrate and finalize this review
                             <span v-if="review.cycle?.calibration_deadline">
                                 before {{ formatDate(review.cycle.calibration_deadline) }}
@@ -551,8 +565,9 @@ watch(
                         </p>
                     </div>
                     <button
+                        type="button"
                         @click="activeTab = 'calibration'"
-                        class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors text-sm font-semibold"
+                        class="px-4 py-2 bg-primary-700 text-white rounded-lg hover:bg-primary-800 transition-colors text-sm font-semibold cursor-pointer"
                     >
                         Start Calibration
                     </button>
@@ -1003,7 +1018,7 @@ watch(
                                                 :class="
                                                     n <= getResponseForSection(section.id)?.self_rating
                                                         ? 'bg-brand-primary text-white'
-                                                        : 'bg-gray-100 text-gray-400'
+                                                        : 'bg-[var(--color-surface-overlay)] text-brand-light border border-brand-border'
                                                 "
                                             >
                                                 {{ n }}
@@ -1173,8 +1188,8 @@ watch(
                                                 class="w-8 h-8 rounded-lg flex items-center justify-center text-sm font-semibold"
                                                 :class="
                                                     n <= getResponseForSection(section.id)?.manager_rating
-                                                        ? 'bg-[var(--color-surface-raised)]0 text-white'
-                                                        : 'bg-gray-100 text-gray-400'
+                                                        ? 'bg-brand-primary text-white'
+                                                        : 'bg-[var(--color-surface-overlay)] text-brand-light border border-brand-border'
                                                 "
                                             >
                                                 {{ n }}
@@ -1339,7 +1354,7 @@ watch(
                                         class="w-10 h-10 rounded-lg border-2 flex items-center justify-center font-semibold transition-all text-sm"
                                         :class="
                                             calibrationForm[section.id]?.rating === n
-                                                ? 'border-brand-primary bg-[var(--color-surface-raised)]0 text-white'
+                                                ? 'border-brand-primary bg-brand-primary text-white'
                                                 : 'border-gray-200 text-brand-dark hover:border-brand-primary'
                                         "
                                     >
@@ -1378,8 +1393,8 @@ watch(
                                             class="w-8 h-8 rounded-lg flex items-center justify-center text-sm font-semibold"
                                             :class="
                                                 n <= getResponseForSection(section.id)?.final_rating
-                                                    ? 'bg-[var(--color-surface-raised)]0 text-white'
-                                                    : 'bg-gray-100 text-gray-400'
+                                                    ? 'bg-brand-primary text-white'
+                                                    : 'bg-[var(--color-surface-overlay)] text-brand-light border border-brand-border'
                                             "
                                         >
                                             {{ n }}

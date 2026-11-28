@@ -123,8 +123,9 @@ onMounted(async () => {
             </div>
 
         <!-- Loading State -->
-            <div v-if="reviewsLoading" class="flex justify-center items-center py-12">
+            <div v-if="reviewsLoading" role="status" class="flex justify-center items-center py-12">
                 <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-brand-primary"></div>
+                <span class="sr-only">Loading my reviews...</span>
             </div>
 
         <!-- Reviews List -->
@@ -132,8 +133,7 @@ onMounted(async () => {
             <MainCard
                 v-for="review in filteredReviews"
                 :key="review.id"
-                class="hover:ring-2 hover:ring-brand-primary/20 transition-shadow duration-200 cursor-pointer"
-                @click="viewReview(review.id)"
+                class="hover:ring-2 hover:ring-brand-primary/20 transition-shadow duration-200"
             >
                 <div class="flex items-start justify-between">
                     <div class="flex-1">
@@ -216,8 +216,9 @@ onMounted(async () => {
 
                     <div class="ml-4">
                         <button
-                            class="px-4 py-2 bg-primary-700 text-white rounded-lg hover:bg-primary-800 transition-colors font-semibold text-sm"
-                            @click.stop="viewReview(review.id)"
+                            type="button"
+                            class="px-4 py-2 bg-primary-700 text-white rounded-lg hover:bg-primary-800 transition-colors font-semibold text-sm cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
+                            @click="viewReview(review.id)"
                         >
                             View Details
                         </button>

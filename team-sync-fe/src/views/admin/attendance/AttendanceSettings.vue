@@ -4,19 +4,20 @@
             <header class="flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
                 <div>
                     <p class="text-brand-light text-sm">
-                        Configure global attendance rules, grace periods, and manage holiday schedules across the organization.
+                        Configure global attendance rules, grace periods, and manage holiday schedules across the
+                        organization.
                     </p>
                 </div>
             </header>
 
             <!-- Tabs Navigation -->
-            <nav class="flex gap-6 border-b border-brand-border" aria-label="Tabs">
+            <nav v-if="tabs.length" class="flex gap-6 border-b border-brand-border" aria-label="Tabs">
                 <button
-                    v-for="tab in ['Attendance Policies', 'Leave Entitlements', 'Holiday Calendars']"
-                    :key="tab"
+                    v-for="tab in tabs"
+                    type="button"
+                    :aria-current="activeTab === tab ? 'page' : undefined"
                     @click="activeTab = tab"
-                    class="pb-3 text-sm font-semibold transition-all relative cursor-pointer"
-                    :class="activeTab === tab ? 'text-brand-dark' : 'text-brand-light hover:text-brand-dark'"
+                    class="relative cursor-pointer pb-3 text-sm font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
                 >
                     {{ tab }}
                     <span
@@ -55,7 +56,10 @@
                                 <h3 class="text-lg font-semibold text-brand-dark capitalize">
                                     {{ policy.employment_type.replace("_", " ") }}
                                 </h3>
-                                <span class="px-2 py-1 text-xs font-semibold rounded-full text-brand-light" style="background-color: var(--color-surface-muted);">
+                                <span
+                                    class="px-2 py-1 text-xs font-semibold rounded-full text-brand-light"
+                                    style="background-color: var(--color-surface-muted)"
+                                >
                                     Policy
                                 </span>
                             </div>
@@ -70,11 +74,15 @@
                                 </div>
                                 <div class="flex justify-between items-center border-b border-brand-border pb-2">
                                     <span class="text-brand-light">Late Grace Period</span>
-                                    <span class="font-medium text-brand-dark">{{ policy.late_grace_minutes }} mins</span>
+                                    <span class="font-medium text-brand-dark">
+                                        {{ policy.late_grace_minutes }} mins
+                                    </span>
                                 </div>
                                 <div class="flex justify-between items-center border-b border-brand-border pb-2">
                                     <span class="text-brand-light">Half Day Min</span>
-                                    <span class="font-medium text-brand-dark">{{ policy.half_day_min_hours }} hours</span>
+                                    <span class="font-medium text-brand-dark">
+                                        {{ policy.half_day_min_hours }} hours
+                                    </span>
                                 </div>
                                 <div class="flex justify-between items-center border-b border-brand-border pb-2">
                                     <span class="text-brand-light">Required Work Days</span>
@@ -87,7 +95,7 @@
                             <button
                                 v-if="can('settings-hr-manage')"
                                 class="w-full mt-8 py-3 rounded-xl border border-brand-border text-sm tracking-wide font-medium text-brand-dark transition-all focus:outline-none focus:ring-2 focus:ring-brand-primary"
-                                style="background-color: var(--color-surface-muted);"
+                                style="background-color: var(--color-surface-muted)"
                                 type="button"
                                 @click="openPolicyModal(policy)"
                             >
@@ -95,32 +103,12 @@
                             </button>
                         </div>
                     </template>
-
-                    <div
-                        class="policy-card flex flex-col items-center justify-center p-6 rounded-2xl border border-dashed border-[var(--border-color)] bg-[var(--color-surface-muted)] text-brand-light min-h-[300px]"
-                    >
-                        <svg class="w-12 h-12 mb-4 opacity-40" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
-                                stroke-width="1.5"
-                                d="M12 4v16m8-8H4"
-                            ></path>
-                        </svg>
-                        <span class="font-medium tracking-wide text-center text-brand-dark">
-                            Custom policy creation is not available from the current API.
-                        </span>
-                        <span class="text-xs text-brand-light mt-2 text-center">
-                            Edit existing employment-type policies instead.
-                        </span>
-                    </div>
                 </section>
-
                 <section
                     v-else-if="activeTab === 'Leave Entitlements'"
                     key="entitlements"
                     class="relative z-10 space-y-6 rounded-2xl border border-brand-border p-6 shadow-sm"
-                    style="background-color: var(--color-surface);"
+                    style="background-color: var(--color-surface)"
                 >
                     <div class="flex justify-between items-center">
                         <h2 class="text-lg font-bold text-brand-dark">Leave Quotas & Rules</h2>
@@ -142,7 +130,7 @@
                                 v-for="entitlement in group"
                                 :key="entitlement.id"
                                 class="policy-card p-4 border border-brand-border rounded-2xl hover:ring-2 hover:ring-brand-primary/20 transition-all duration-200"
-                                style="background-color: var(--color-surface);"
+                                style="background-color: var(--color-surface)"
                             >
                                 <div class="flex justify-between items-start mb-3">
                                     <h4 class="text-base font-semibold text-brand-dark capitalize">
@@ -209,23 +197,26 @@
                                 <button
                                     v-if="can('settings-hr-manage')"
                                     class="w-full mt-6 py-2 rounded-lg border border-brand-border text-xs tracking-wide font-medium text-brand-dark transition-all"
-                                    style="background-color: var(--color-surface-muted);"
-                                     type="button"
-                                     @click="openEntitlementModal(entitlement)"
-                                 >
-                                     Edit Rules
-                                 </button>
+                                    style="background-color: var(--color-surface-muted)"
+                                    type="button"
+                                    @click="openEntitlementModal(entitlement)"
+                                >
+                                    Edit Rules
+                                </button>
                             </div>
                         </div>
                     </div>
                 </section>
 
-                <section v-else-if="activeTab === 'Holiday Calendars'" key="holidays" class="relative z-10 space-y-6 rounded-2xl border border-brand-border p-6 shadow-sm" style="background-color: var(--color-surface);">
+                <section
+                    v-else-if="activeTab === 'Holiday Calendars' && can('settings-hr-manage')"
+                    key="holidays"
+                    class="relative z-10 space-y-6 rounded-2xl border border-brand-border bg-[var(--color-surface)] p-6 shadow-sm"
+                >
                     <div class="flex justify-between items-center">
                         <h2 class="text-2xl font-light">Upcoming Holidays</h2>
                         <button
-                            class="px-6 py-2.5 rounded-full border border-brand-border text-brand-dark font-medium text-sm hover:scale-105 transition-transform duration-300"
-                            style="background-color: var(--color-surface);"
+                            class="cursor-pointer rounded-lg border border-brand-border bg-[var(--color-surface)] px-4 py-2.5 text-sm font-medium text-brand-dark transition-colors hover:bg-[var(--color-surface-overlay)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
                             type="button"
                             @click="openHolidayModal()"
                         >
@@ -233,93 +224,113 @@
                         </button>
                     </div>
 
-<div class="overflow-x-auto rounded-2xl border border-brand-border">
-                         <table class="w-full text-left border-collapse">
-                             <thead>
-                                 <tr class="border-b border-brand-border">
-                                     <th class="p-4 text-left text-xs font-semibold text-brand-light uppercase tracking-wide">Holiday Name</th>
-                                     <th class="p-4 text-left text-xs font-semibold text-brand-light uppercase tracking-wide">Date</th>
-                                     <th class="p-4 text-left text-xs font-semibold text-brand-light uppercase tracking-wide">Type</th>
-                                     <th class="p-4 text-right text-xs font-semibold text-brand-light uppercase tracking-wide">Actions</th>
-                                 </tr>
-                             </thead>
-                             <tbody class="divide-y divide-[var(--border-color)]">
-                                 <tr v-if="holidayStore.error" class="text-center text-danger-700 bg-[var(--color-surface-muted)]">
-                                     <td colspan="4" class="p-8 font-light flex items-center justify-center gap-2">
-                                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                             <path
-                                                 stroke-linecap="round"
-                                                 stroke-linejoin="round"
-                                                 stroke-width="2"
-                                                 d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                                             ></path>
-                                         </svg>
-                                         Failed to load holidays. The service might be temporarily unavailable.
-                                     </td>
-                                 </tr>
-                                 <tr v-else-if="holidayStore.loading" class="text-center">
-                                     <td
-                                         colspan="4"
-                                         class="p-8 font-light italic flex items-center justify-center gap-2 text-brand-light"
-                                     >
-                                         <svg
-                                             class="animate-spin w-5 h-5 text-brand-dark"
-                                             xmlns="http://www.w3.org/2000/svg"
-                                             fill="none"
-                                             viewBox="0 0 24 24"
-                                         >
-                                             <circle
-                                                 class="opacity-25"
-                                                 cx="12"
-                                                 cy="12"
-                                                 r="10"
-                                                 stroke="currentColor"
-                                                 stroke-width="4"
-                                             ></circle>
-                                             <path
-                                                 class="opacity-75"
-                                                 fill="currentColor"
-                                                 d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                                             ></path>
-                                         </svg>
-                                         Loading holidays...
-                                     </td>
-                                 </tr>
-                                 <tr
-                                     v-else-if="!holidayStore.paginatedHolidays?.length"
-                                     class="text-center"
-                                 >
-                                     <td colspan="4" class="p-8 font-light italic text-brand-light">Belum ada hari libur yang dikonfigurasi.</td>
-                                 </tr>
-                                 <tr
-                                     v-else
-                                     v-for="holiday in holidayStore.paginatedHolidays"
-                                     :key="holiday.id"
-                                     class="hover:bg-[var(--color-surface-muted)] transition-colors"
-                                 >
-                                     <td class="p-4 font-medium text-brand-dark">{{ holiday.name || holiday.description }}</td>
-                                     <td class="p-4 text-sm text-brand-light">{{ holiday.date }}</td>
-                                     <td class="p-4">
-                                         <span
-                                             class="px-2 py-1 text-xs rounded-full font-semibold border"
-                                             :class="getHolidayTypeColor(holiday.type)"
-                                         >
-                                             {{ formatHolidayType(holiday.type) }}
-                                         </span>
-                                     </td>
-                                     <td class="p-4 text-right">
-                                         <button
-                                             class="text-sm text-brand-light hover:text-brand-dark transition-colors"
-                                             type="button"
-                                             @click="openHolidayModal(holiday)"
-                                         >
-                                             Edit
-                                         </button>
-                                     </td>
-                                 </tr>
-                             </tbody>
-                         </table>
-                     </div>
+                    <div class="overflow-x-auto rounded-2xl border border-brand-border">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="border-b border-brand-border">
+                                    <th
+                                        class="p-4 text-left text-xs font-semibold text-brand-light uppercase tracking-wide"
+                                    >
+                                        Holiday Name
+                                    </th>
+                                    <th
+                                        class="p-4 text-left text-xs font-semibold text-brand-light uppercase tracking-wide"
+                                    >
+                                        Date
+                                    </th>
+                                    <th
+                                        class="p-4 text-left text-xs font-semibold text-brand-light uppercase tracking-wide"
+                                    >
+                                        Type
+                                    </th>
+                                    <th
+                                        class="p-4 text-right text-xs font-semibold text-brand-light uppercase tracking-wide"
+                                    >
+                                        Actions
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-[var(--border-color)]">
+                                <tr
+                                    v-if="holidayStore.error"
+                                    class="text-center text-danger-700 bg-[var(--color-surface-muted)]"
+                                >
+                                    <td colspan="4" class="p-8 font-light flex items-center justify-center gap-2">
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path
+                                                stroke-linecap="round"
+                                                stroke-linejoin="round"
+                                                stroke-width="2"
+                                                d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                                            ></path>
+                                        </svg>
+                                        Failed to load holidays. The service might be temporarily unavailable.
+                                    </td>
+                                </tr>
+                                <tr v-else-if="holidayStore.loading" class="text-center">
+                                    <td
+                                        colspan="4"
+                                        class="p-8 font-light italic flex items-center justify-center gap-2 text-brand-light"
+                                    >
+                                        <svg
+                                            class="animate-spin w-5 h-5 text-brand-dark"
+                                            xmlns="http://www.w3.org/2000/svg"
+                                            fill="none"
+                                            viewBox="0 0 24 24"
+                                        >
+                                            <circle
+                                                class="opacity-25"
+                                                cx="12"
+                                                cy="12"
+                                                r="10"
+                                                stroke="currentColor"
+                                                stroke-width="4"
+                                            ></circle>
+                                            <path
+                                                class="opacity-75"
+                                                fill="currentColor"
+                                                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                                            ></path>
+                                        </svg>
+                                        Loading holidays...
+                                    </td>
+                                </tr>
+                                <tr v-else-if="!holidayStore.paginatedHolidays?.length" class="text-center">
+                                    <td colspan="4" class="p-8 font-light italic text-brand-light">
+                                        Belum ada hari libur yang dikonfigurasi.
+                                    </td>
+                                </tr>
+                                <tr
+                                    v-else
+                                    v-for="holiday in holidayStore.paginatedHolidays"
+                                    :key="holiday.id"
+                                    class="hover:bg-[var(--color-surface-muted)] transition-colors"
+                                >
+                                    <td class="p-4 font-medium text-brand-dark">
+                                        {{ holiday.name || holiday.description }}
+                                    </td>
+                                    <td class="p-4 text-sm text-brand-light">{{ holiday.date }}</td>
+                                    <td class="p-4">
+                                        <span
+                                            class="px-2 py-1 text-xs rounded-full font-semibold border"
+                                            :class="getHolidayTypeColor(holiday.type)"
+                                        >
+                                            {{ formatHolidayType(holiday.type) }}
+                                        </span>
+                                    </td>
+                                    <td class="p-4 text-right">
+                                        <button
+                                            class="text-sm text-brand-light hover:text-brand-dark transition-colors"
+                                            type="button"
+                                            @click="openHolidayModal(holiday)"
+                                        >
+                                            Edit
+                                        </button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
                 </section>
             </transition>
         </div>
@@ -342,13 +353,7 @@
                         v-model="policyForm.work_start_time"
                         required
                     />
-                    <Input
-                        label="Work End Time"
-                        type="time"
-                        :step="1"
-                        v-model="policyForm.work_end_time"
-                        required
-                    />
+                    <Input label="Work End Time" type="time" :step="1" v-model="policyForm.work_end_time" required />
                     <Input
                         label="Work Days Per Week"
                         type="number"
@@ -413,7 +418,12 @@
                     >
                         Cancel
                     </button>
-                    <button v-if="can('settings-hr-manage')" type="submit" :disabled="isSubmittingPolicy" class="flex-1 rounded-xl bg-brand-dark px-4 py-3 text-sm font-semibold text-white transition-opacity disabled:cursor-not-allowed disabled:opacity-50">
+                    <button
+                        v-if="can('settings-hr-manage')"
+                        type="submit"
+                        :disabled="isSubmittingPolicy"
+                        class="flex-1 rounded-xl bg-brand-primary px-4 py-3 text-sm font-semibold text-white transition-opacity disabled:cursor-not-allowed disabled:opacity-50"
+                    >
                         {{ isSubmittingPolicy ? "Saving..." : "Save Policy" }}
                     </button>
                 </div>
@@ -477,13 +487,7 @@
                             { value: 'unpaid', label: 'Unpaid' },
                         ]"
                     />
-                    <Input
-                        label="Quota Days"
-                        type="number"
-                        :min="0"
-                        :step="0.5"
-                        v-model="entitlementForm.quota_days"
-                    />
+                    <Input label="Quota Days" type="number" :min="0" :step="0.5" v-model="entitlementForm.quota_days" />
                     <Input
                         label="Carry Over Max Days"
                         type="number"
@@ -519,7 +523,12 @@
                     >
                         Cancel
                     </button>
-                    <button v-if="can('settings-hr-manage')" type="submit" :disabled="isSubmittingEntitlement" class="flex-1 rounded-xl bg-brand-dark px-4 py-3 text-sm font-semibold text-white transition-opacity disabled:cursor-not-allowed disabled:opacity-50">
+                    <button
+                        v-if="can('settings-hr-manage')"
+                        type="submit"
+                        :disabled="isSubmittingEntitlement"
+                        class="flex-1 rounded-xl bg-brand-primary px-4 py-3 text-sm font-semibold text-white transition-opacity disabled:cursor-not-allowed disabled:opacity-50"
+                    >
                         {{ isSubmittingEntitlement ? "Saving..." : "Save Rules" }}
                     </button>
                 </div>
@@ -533,12 +542,7 @@
             @close="closeHolidayModal"
         >
             <form class="space-y-4" @submit.prevent="submitHolidayForm">
-                <Input
-                    label="Date"
-                    type="date"
-                    v-model="holidayForm.date"
-                    required
-                />
+                <Input label="Date" type="date" v-model="holidayForm.date" required />
                 <Input
                     label="Name"
                     type="text"
@@ -574,7 +578,11 @@
                     >
                         Cancel
                     </button>
-                    <button type="submit" :disabled="isSubmittingHoliday" class="flex-1 rounded-xl bg-brand-dark px-4 py-3 text-sm font-semibold text-white transition-opacity disabled:cursor-not-allowed disabled:opacity-50">
+                    <button
+                        type="submit"
+                        :disabled="isSubmittingHoliday"
+                        class="flex-1 rounded-xl bg-brand-dark px-4 py-3 text-sm font-semibold text-white transition-opacity disabled:cursor-not-allowed disabled:opacity-50"
+                    >
                         {{ isSubmittingHoliday ? "Saving..." : selectedHoliday ? "Update Holiday" : "Create Holiday" }}
                     </button>
                 </div>
@@ -584,7 +592,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from "vue";
+import { computed, ref, onMounted, watch } from "vue";
 import ModalWrapper from "@/components/common/ModalWrapper.vue";
 import Input from "@/components/common/form/Input.vue";
 import Select from "@/components/common/form/Select.vue";
@@ -594,7 +602,17 @@ import { useLeaveEntitlementStore } from "@/stores/leaveEntitlement";
 import { useToast } from "@/composables/useToast";
 import { can } from "@/helpers/permissionHelper";
 
-const activeTab = ref("Attendance Policies");
+const tabs = computed(() =>
+    [
+        can("settings-hr-manage") ? "Attendance Policies" : null,
+        "Leave Entitlements",
+        can("settings-hr-manage") ? "Holiday Calendars" : null,
+    ].filter(Boolean),
+);
+const activeTab = ref(tabs.value[0] || "");
+watch(tabs, (availableTabs) => {
+    if (!availableTabs.includes(activeTab.value)) activeTab.value = availableTabs[0] || "";
+});
 const holidayStore = useHolidayCalendarStore();
 const policyStore = useAttendancePolicyStore();
 const entitlementStore = useLeaveEntitlementStore();

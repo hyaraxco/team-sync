@@ -128,4 +128,12 @@ describe("MeetingList smoke", () => {
 
         expect(wrapper.find("button").text()).toContain("Schedule Meeting");
     });
+
+    it("hides Schedule Meeting button when user lacks meeting-create permission", async () => {
+        mocks.can.mockReturnValue(false);
+        const wrapper = factory();
+        await flushAsync();
+
+        expect(wrapper.text()).not.toContain("Schedule Meeting");
+    });
 });

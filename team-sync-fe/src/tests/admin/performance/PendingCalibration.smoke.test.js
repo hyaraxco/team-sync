@@ -113,7 +113,7 @@ describe("PendingCalibration smoke", () => {
         expect(wrapper.text()).toContain("Jane Smith");
     });
 
-    it("navigates to review detail on row click", async () => {
+    it("navigates to review detail when Calibrate button clicked", async () => {
         performanceReviewRefs.pendingCalibrationReviews.value = [
             {
                 id: 42,
@@ -126,13 +126,12 @@ describe("PendingCalibration smoke", () => {
             },
         ];
         const wrapper = factory();
-        const row = wrapper.find("tr.cursor-pointer");
-        if (row.exists()) {
-            await row.trigger("click");
-            expect(routerPushMock).toHaveBeenCalledWith({
-                name: "admin.performance.review.detail",
-                params: { id: 42 },
-            });
-        }
+        const calibrateBtn = wrapper.findAll("button").find((b) => b.text().includes("Calibrate"));
+        expect(calibrateBtn).toBeTruthy();
+        await calibrateBtn.trigger("click");
+        expect(routerPushMock).toHaveBeenCalledWith({
+            name: "admin.performance.review.detail",
+            params: { id: 42 },
+        });
     });
 });

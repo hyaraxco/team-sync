@@ -2,6 +2,8 @@
 
 namespace App\Repositories;
 
+use App\DTOs\HybridScheduleOverrideDecisionDto;
+use App\DTOs\HybridScheduleOverrideDto;
 use App\Interfaces\HybridWorkScheduleRepositoryInterface;
 use App\Models\HybridScheduleOverride;
 use App\Models\HybridWorkSchedule;
@@ -72,5 +74,24 @@ class HybridWorkScheduleRepository implements HybridWorkScheduleRepositoryInterf
         }
 
         return $query->paginate($perPage);
+    }
+
+    public function canManageOverride(HybridScheduleOverride $override): bool
+    {
+        return $this->scopeAttendanceQueryForManager(
+            HybridScheduleOverride::query()->whereKey($override->getKey())
+        )->exists();
+    }
+
+    public function createOverride(HybridScheduleOverrideDto $data, int $staffMemberId): HybridScheduleOverride
+    {
+        return HybridScheduleOverride::create($data->toArray($staffMemberId));
+    }
+
+    public function updateOverride(HybridScheduleOverride $override, HybridScheduleOverrideDecisionDto $data): HybridScheduleOverride
+    {
+        $override->update($data->toArray());
+
+        return $override->refresh();
     }
 }

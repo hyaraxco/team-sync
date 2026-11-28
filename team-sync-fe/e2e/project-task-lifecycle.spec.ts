@@ -111,7 +111,7 @@ test.describe.serial("Project & Task Lifecycle", () => {
     await page.waitForLoadState("networkidle");
     await page.getByRole("button", { name: /Create New Task/i }).click();
 
-    const modal = page.locator(".fixed, [role='dialog']").filter({ hasText: "Create New Task" });
+    const modal = page.locator("[role='dialog']").filter({ hasText: "Create New Task" });
     await expect(modal).toBeVisible({ timeout: 5_000 });
 
     const taskName = `E2E UI Task ${ts}`;

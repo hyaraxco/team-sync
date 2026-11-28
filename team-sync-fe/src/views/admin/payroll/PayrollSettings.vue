@@ -4,16 +4,7 @@ import { useRouter } from "vue-router";
 import { usePayrollStore } from "@/stores/payroll";
 import { useToast } from "@/composables/useToast";
 import { storeToRefs } from "pinia";
-import {
-    Settings,
-    Calendar,
-    Calculator,
-    History,
-    ArrowLeft,
-    Landmark,
-    ChevronDown,
-    ChevronUp,
-} from "lucide-vue-next";
+import { Settings, Calendar, Calculator, History, ArrowLeft, Landmark, ChevronDown, ChevronUp } from "lucide-vue-next";
 
 const router = useRouter();
 const payrollStore = usePayrollStore();
@@ -390,7 +381,10 @@ onMounted(() => {
         </div>
 
         <!-- Tab Navigation -->
-        <div class="bg-[var(--color-surface)] border border-brand-border rounded-2xl p-3" data-testid="payroll-settings-tabs">
+        <div
+            class="bg-[var(--color-surface)] border border-brand-border rounded-2xl p-3"
+            data-testid="payroll-settings-tabs"
+        >
             <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
                 <button
                     @click="activeTab = 'schedule'"
@@ -447,7 +441,7 @@ onMounted(() => {
             </div>
         </div>
 
-        <div class="items-start gap-6 relative">
+        <div class="min-w-0">
             <div class="space-y-6 min-w-0 pb-10">
                 <section
                     v-show="activeTab === 'schedule'"
@@ -563,7 +557,7 @@ onMounted(() => {
                                     min="1"
                                     step="1"
                                     :disabled="form.rounding_mode === 'none'"
-                                    class="w-full px-4 py-3 border border-brand-border rounded-xl hover:border-brand-primary focus:border-brand-primary transition-all duration-300 disabled:bg-gray-100 disabled:cursor-not-allowed"
+                                    class="w-full px-4 py-3 border border-brand-border rounded-xl hover:border-brand-primary focus:border-brand-primary transition-all duration-300 disabled:bg-[var(--color-surface-muted)] disabled:cursor-not-allowed"
                                 />
                             </div>
                         </div>
@@ -601,8 +595,7 @@ onMounted(() => {
                         <div class="mb-6">
                             <h2 class="text-lg font-semibold text-brand-dark">Payroll Bank Partner</h2>
                             <p class="text-brand-light text-sm">
-                                Primary bank for salary disbursement. Employees with a different bank will be
-                                flagged.
+                                Primary bank for salary disbursement. Employees with a different bank will be flagged.
                             </p>
                         </div>
 
@@ -634,7 +627,7 @@ onMounted(() => {
                                     placeholder="e.g. 014 (BCA)"
                                     maxlength="10"
                                     disabled
-                                    class="w-full h-[48px] px-4 py-2 border border-brand-border rounded-xl bg-gray-50 text-gray-500 cursor-not-allowed transition-all duration-300"
+                                    class="w-full h-[48px] px-4 py-2 border border-brand-border rounded-xl bg-[var(--color-surface-muted)] text-brand-light cursor-not-allowed transition-all duration-300"
                                 />
                                 <p class="text-brand-light text-xs mt-2">
                                     Bank code based on BI RTGS / SKNBI (3 digits, optional).
@@ -654,7 +647,9 @@ onMounted(() => {
                             </p>
                         </div>
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div class="border border-brand-border rounded-2xl px-4 py-3 bg-gray-50/50">
+                            <div
+                                class="border border-brand-border rounded-2xl px-4 py-3 bg-[var(--color-surface-muted)]"
+                            >
                                 <p class="text-brand-light text-xs font-semibold uppercase">Future draft note</p>
                                 <p
                                     class="text-brand-dark text-sm mt-2 leading-6"
@@ -663,7 +658,9 @@ onMounted(() => {
                                     {{ notePreview }}
                                 </p>
                             </div>
-                            <div class="border border-brand-border rounded-2xl px-4 py-3 bg-gray-50/50">
+                            <div
+                                class="border border-brand-border rounded-2xl px-4 py-3 bg-[var(--color-surface-muted)]"
+                            >
                                 <p class="text-brand-light text-xs font-semibold uppercase">Summary config</p>
                                 <p class="text-brand-dark text-sm mt-2">
                                     Payday day
@@ -793,14 +790,14 @@ onMounted(() => {
                     </div>
 
                     <section class="mt-6 border-t border-brand-border pt-6">
-                    <div class="flex items-center gap-3 mb-4">
-                        <div>
-                            <h3 class="text-base font-semibold text-brand-dark">BPJS Rate History</h3>
-                            <p class="text-brand-light text-sm">
-                                Latest BPJS Kesehatan and Ketenagakerjaan rates with effective dates.
-                            </p>
+                        <div class="flex items-center gap-3 mb-4">
+                            <div>
+                                <h3 class="text-base font-semibold text-brand-dark">BPJS Rate History</h3>
+                                <p class="text-brand-light text-sm">
+                                    Latest BPJS Kesehatan and Ketenagakerjaan rates with effective dates.
+                                </p>
+                            </div>
                         </div>
-                    </div>
 
                         <div v-if="loadingBpjsRateHistory" class="text-sm text-brand-light">
                             Loading BPJS rate history...
@@ -819,8 +816,8 @@ onMounted(() => {
                             data-testid="payroll-settings-bpjs-history-table"
                             class="overflow-x-auto rounded-xl border border-brand-border"
                         >
-                            <table class="min-w-full divide-y divide-gray-200 text-sm">
-                                <thead class="bg-gray-50">
+                            <table class="min-w-full divide-y divide-brand-border text-sm">
+                                <thead class="bg-[var(--color-surface-muted)]">
                                     <tr>
                                         <th class="px-4 py-3 text-left font-semibold text-brand-dark whitespace-nowrap">
                                             Component
@@ -839,7 +836,7 @@ onMounted(() => {
                                         </th>
                                     </tr>
                                 </thead>
-                                <tbody class="divide-y divide-gray-100 bg-[var(--color-surface)]">
+                                <tbody class="divide-y divide-brand-border bg-[var(--color-surface)]">
                                     <tr
                                         v-for="rate in bpjsRateHistory"
                                         :key="rate.id"
@@ -874,10 +871,8 @@ onMounted(() => {
             </div>
 
             <!-- Save Settings Sticky Footer / Action Bar -->
-            <div v-show="activeTab !== 'history'" class="sticky bottom-6 z-20 mt-4 animate-fade-in">
-                <div
-                    class="bg-[var(--color-surface)]/80 backdrop-blur-md border border-brand-border rounded-2xl p-6 flex flex-col md:flex-row items-center justify-between shadow-lg gap-4"
-                >
+            <div v-show="activeTab !== 'history'" class="mt-4 border-t border-brand-border pt-4">
+                <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                     <div>
                         <h2 class="text-base font-semibold text-brand-dark">Ready to save your changes?</h2>
                         <p class="text-brand-light text-sm mt-0.5">Please make sure to review your settings.</p>
@@ -887,7 +882,7 @@ onMounted(() => {
                         data-testid="payroll-settings-save"
                         :disabled="loading"
                         @click="handleSubmit"
-                        class="w-full md:w-auto min-w-[200px] btn-primary rounded-xl hover:brightness-110 focus:ring-2 focus:ring-brand-primary transition-all duration-300 bg-brand-primary px-6 py-3 flex items-center justify-center gap-2 disabled:opacity-70 shadow-lg"
+                        class="w-full md:w-auto min-w-[200px] btn-primary rounded-xl hover:brightness-110 focus:ring-2 focus:ring-brand-primary transition-all duration-300 bg-brand-primary px-6 py-3 flex items-center justify-center gap-2 disabled:opacity-70"
                     >
                         <Settings class="w-4 h-4 text-white" />
                         <span class="text-brand-white text-sm font-semibold">

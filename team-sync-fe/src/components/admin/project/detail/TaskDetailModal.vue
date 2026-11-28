@@ -16,13 +16,11 @@ import {
     Check,
     Trash2,
 } from "lucide-vue-next";
-import { debounce } from "lodash";
 import StatusBadge from "@/components/common/StatusBadge.vue";
 import { formatDate } from "@/utils/dateUtils";
-import { useStaffMemberStore } from "@/stores/staffMember";
+import { useProjectStore } from "@/stores/project";
 import { useTaskStore } from "@/stores/task";
 import { useAuthStore } from "@/stores/auth";
-import { storeToRefs } from "pinia";
 import ModalWrapper from "@/components/common/ModalWrapper.vue";
 import ConfirmationModal from "@/components/common/ConfirmationModal.vue";
 import { useToast } from "@/composables/useToast";
@@ -60,10 +58,49 @@ const props = defineProps({
 
 const emit = defineEmits(["close", "deleted", "assigneeChanged", "updated"]);
 
-const staffMemberStore = useStaffMemberStore();
-const { staffMembers } = storeToRefs(staffMemberStore);
-const { fetchStaffMembers } = staffMemberStore;
+const projectStore = useProjectStore();
+const projectMembers = ref([]);
+const loadingMembers = ref(false);
+let loadRequestId = 0;
 
+const loadAssigneeCandidates = async () => {
+    const requestId = ++loadRequestId;
+    if (!props.projectId || !canManageAssignee.value) {
+        projectMembers.value = [];
+        return;
+    }
+
+    loadingMembers.value = true;
+    try {
+        const members = await projectStore.fetchProjectMembers(props.projectId);
+        if (requestId !== loadRequestId) return;
+        projectMembers.value = Array.isArray(members) ? members : [];
+    } catch {
+        if (requestId === loadRequestId) {
+            projectMembers.value = [];
+        }
+    } finally {
+        if (requestId === loadRequestId) {
+            loadingMembers.value = false;
+        }
+    }
+};
+
+const availableAssignees = computed(() => {
+    const pool = projectMembers.value;
+
+    if (!searchAssignee.value) {
+        return pool;
+    }
+
+    const query = searchAssignee.value.toLowerCase();
+    return pool.filter((staffMember) => {
+        const name = staffMember.user?.name?.toLowerCase() || "";
+        const title = staffMember.job_information?.job_title?.toLowerCase() || "";
+        const code = staffMember.code?.toLowerCase() || "";
+        return name.includes(query) || title.includes(query) || code.includes(query);
+    });
+});
 const taskStore = useTaskStore();
 const {
     updateTask,
@@ -132,9 +169,7 @@ const canManageAssignee = computed(() => {
     return can("project-edit") || isProjectLeader.value;
 });
 
-const canEditDueDate = computed(
-    () => can("task-edit") && can("project-edit") && !isReviewPhaseLocked.value,
-);
+const canEditDueDate = computed(() => can("task-edit") && can("project-edit") && !isReviewPhaseLocked.value);
 const canDeleteTask = computed(() => can("task-delete"));
 const canReviewTask = computed(() => can("project-edit") || isProjectLeader.value);
 
@@ -523,11 +558,8 @@ const cancelDueDateEdit = () => {
 };
 
 onMounted(async () => {
-    if (canSearchStaffMembers.value) {
-        await fetchStaffMembers({
-            limit: 6,
-            project_id: props.projectId,
-        });
+    if (props.isOpen && canManageAssignee.value) {
+        await loadAssigneeCandidates();
     }
 
     await loadTaskCollaborationData();
@@ -544,19 +576,18 @@ onMounted(async () => {
 });
 
 watch(
-    searchAssignee,
-    debounce(() => {
-        if (!canSearchStaffMembers.value) {
+    () => [props.isOpen, props.projectId],
+    ([isOpen]) => {
+        if (!isOpen) {
+            searchAssignee.value = "";
+            assigneeDropdown.value = false;
             return;
         }
-
-        fetchStaffMembers({
-            limit: 6,
-            search: searchAssignee.value,
-            project_id: props.projectId,
-        });
-    }, 300),
-    { deep: true },
+        if (canManageAssignee.value) {
+            loadAssigneeCandidates().catch(() => {});
+        }
+    },
+    { immediate: true },
 );
 
 // Watch for task changes to update selected assignee
@@ -594,7 +625,7 @@ watch(
 );
 
 watch(
-    () => [props.task?.id, props.isOpen],
+    () => [props.task?.id, props.isOpen, props.projectId],
     async ([taskId, isOpen]) => {
         if (taskId && isOpen) {
             await loadTaskCollaborationData();
@@ -643,7 +674,9 @@ watch(
                             <AlignLeft class="w-4 h-4 text-gray-500" />
                             <h3 class="text-sm font-semibold text-gray-700">Description</h3>
                         </div>
-                        <div class="bg-[var(--color-surface-raised)] rounded-lg p-4 text-sm text-gray-600 leading-relaxed min-h-[100px]">
+                        <div
+                            class="bg-[var(--color-surface-raised)] rounded-lg p-4 text-sm text-gray-600 leading-relaxed min-h-[100px]"
+                        >
                             <p v-if="task.description">{{ task.description }}</p>
                             <p v-else class="text-gray-400 italic">No description added</p>
                         </div>
@@ -656,7 +689,10 @@ watch(
                             <h3 class="text-sm font-semibold text-gray-700">Activity</h3>
                         </div>
                         <div class="space-y-3">
-                            <div v-if="commentsLoading" class="text-sm text-gray-500 bg-[var(--color-surface-raised)] rounded-lg px-3 py-2">
+                            <div
+                                v-if="commentsLoading"
+                                class="text-sm text-gray-500 bg-[var(--color-surface-raised)] rounded-lg px-3 py-2"
+                            >
                                 Loading comments...
                             </div>
 
@@ -840,9 +876,13 @@ watch(
                         <h3 class="text-xs font-semibold text-gray-500 uppercase mb-3">Assignee</h3>
 
                         <!-- Selected Assignee Display -->
-                        <div class="p-3 bg-[var(--color-surface-raised)] rounded-lg border border-gray-200 mb-2" v-if="selectedAssignee">
+                        <div
+                            class="p-3 bg-[var(--color-surface-raised)] rounded-lg border border-gray-200 mb-2"
+                            v-if="selectedAssignee"
+                        >
                             <div class="flex items-center gap-3">
-                                <img loading="lazy"
+                                <img
+                                    loading="lazy"
                                     :src="selectedAssignee?.user?.profile_photo || DEFAULT_AVATAR"
                                     :alt="selectedAssignee?.user?.name"
                                     class="w-10 h-10 rounded-full object-cover"
@@ -906,13 +946,14 @@ watch(
                             <!-- Staff Member List -->
                             <div class="overflow-y-auto max-h-64">
                                 <button
-                                    v-for="staffMember in staffMembers"
+                                    v-for="staffMember in availableAssignees"
                                     :key="staffMember.id"
                                     type="button"
                                     @click="handleSelectAssignee(staffMember)"
                                     class="w-full p-3 hover:bg-[var(--color-surface-raised)] transition-colors flex items-center gap-3 text-left"
                                 >
-                                    <img loading="lazy"
+                                    <img
+                                        loading="lazy"
                                         :src="staffMember.user?.profile_photo || DEFAULT_AVATAR"
                                         :alt="staffMember.user?.name"
                                         class="w-8 h-8 rounded-full object-cover"
@@ -928,7 +969,7 @@ watch(
                                 </button>
 
                                 <!-- No Results -->
-                                <div v-if="staffMembers.length === 0" class="p-4 text-center">
+                                <div v-if="availableAssignees.length === 0" class="p-4 text-center">
                                     <SearchX class="w-8 h-8 text-gray-400 mx-auto mb-2" />
                                     <p class="text-sm text-gray-500">Karyawan tidak ditemukan</p>
                                 </div>

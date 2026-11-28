@@ -8,6 +8,7 @@ import MainCard from "@/components/common/MainCard.vue";
 import ConfirmationModal from "@/components/common/ConfirmationModal.vue";
 import { useToast } from "@/composables/useToast";
 import { DEFAULT_AVATAR } from "@/helpers/format";
+import { can } from "@/helpers/permissionHelper";
 
 const props = defineProps({
     cycle: {
@@ -48,7 +49,8 @@ const runConfirmation = async () => {
     }
 };
 
-const canGenerate = computed(() => ["draft", "active"].includes(props.cycle.status));
+const canGenerate = computed(() => can("review-cycle-manage") && ["draft", "active"].includes(props.cycle.status));
+const canAssignReviewer = computed(() => can("review-assign-reviewer"));
 
 onMounted(async () => {
     if (!staffMembers.value?.length) {
@@ -127,7 +129,7 @@ const getAvatarUrl = (user) => {
                 :disabled="generating"
                 class="flex items-center gap-2 px-4 py-2 bg-brand-primary text-white rounded-lg hover:bg-brand-primary-dark transition-colors disabled:opacity-50"
             >
-                <Play class="w-4 h-4" :class="{ 'animate-pulse': generating }" />
+                <Play class="w-4 h-4" :class="{ 'motion-safe:animate-pulse': generating }" />
                 {{ generating ? "Generating..." : "Generate Reviews" }}
             </button>
         </div>
@@ -214,14 +216,16 @@ const getAvatarUrl = (user) => {
                             </div>
                         </td>
                         <td class="py-3 px-4">
-                            <span class="px-2.5 py-1 text-xs font-medium rounded-full bg-gray-100 text-gray-700">
+                            <span class="px-2.5 py-1 text-xs font-medium rounded-full bg-[var(--color-surface-overlay)] text-brand-dark border border-brand-border">
                                 {{ review.status.replace("_", " ") }}
                             </span>
                         </td>
                         <td class="py-3 px-4 text-right">
                             <button
+                                v-if="canAssignReviewer"
+                                type="button"
                                 @click="openOverrideModal(review)"
-                                class="inline-flex items-center gap-1.5 text-sm text-brand-primary hover:text-brand-primary-dark font-medium"
+                                class="inline-flex items-center gap-1.5 text-sm text-brand-primary hover:text-brand-primary-dark font-medium cursor-pointer"
                                 :disabled="['completed', 'pending_calibration'].includes(review.status)"
                                 :class="{
                                     'opacity-50 cursor-not-allowed': ['completed', 'pending_calibration'].includes(

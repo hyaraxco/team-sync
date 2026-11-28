@@ -149,7 +149,9 @@ watch(
                 <!-- Team Information Section -->
                 <div class="bg-[var(--color-surface)] border border-brand-border rounded-2xl p-4 sm:p-5">
                     <div class="flex items-center gap-3 mb-6">
-                        <div class="w-12 h-12 bg-[var(--color-surface-overlay)] rounded-xl flex items-center justify-center">
+                        <div
+                            class="w-12 h-12 bg-[var(--color-surface-overlay)] rounded-xl flex items-center justify-center"
+                        >
                             <User class="w-6 h-6 text-brand-dark" />
                         </div>
                         <div>
@@ -167,16 +169,15 @@ watch(
                                     <!-- Icon Container with Blue Gradient Background -->
                                     <div class="relative w-32 h-32">
                                         <!-- Blue gradient background -->
-                                        <div
-                                            class="w-32 h-32 absolute bg-brand-primary rounded-full"
-                                        ></div>
+                                        <div class="w-32 h-32 absolute bg-brand-primary rounded-full"></div>
 
                                         <!-- Icon Display (uploaded only) -->
                                         <div
                                             id="teamIconDisplay"
                                             class="w-32 h-32 relative z-10 flex items-center justify-center"
                                         >
-                                            <img loading="lazy"
+                                            <img
+                                                loading="lazy"
                                                 id="uploadedTeamIcon"
                                                 :src="form.icon_url"
                                                 alt="Team Icon"
@@ -303,7 +304,9 @@ watch(
                 <!-- Team Lead Section -->
                 <div class="bg-[var(--color-surface)] border border-brand-border rounded-2xl p-4 sm:p-5">
                     <div class="flex items-center gap-3 mb-6">
-                        <div class="w-12 h-12 bg-[var(--color-surface-overlay)] rounded-xl flex items-center justify-center">
+                        <div
+                            class="w-12 h-12 bg-[var(--color-surface-overlay)] rounded-xl flex items-center justify-center"
+                        >
                             <Crown class="w-6 h-6 text-brand-dark" />
                         </div>
                         <div>
@@ -330,7 +333,8 @@ watch(
 
                             <div class="mt-3 p-4 bg-gray-50 rounded-xl border border-brand-border" v-if="selectedLead">
                                 <div class="flex items-center gap-3">
-                                    <img loading="lazy"
+                                    <img
+                                        loading="lazy"
                                         :src="selectedLead?.user?.profile_photo || DEFAULT_AVATAR"
                                         alt="Lead Photo"
                                         class="w-12 h-12 rounded-full object-cover"
@@ -359,7 +363,9 @@ watch(
                 <!-- Team Responsibilities Section -->
                 <div class="bg-[var(--color-surface)] border border-brand-border rounded-2xl p-4 sm:p-5">
                     <div class="flex items-center gap-3 mb-6">
-                        <div class="w-12 h-12 bg-[var(--color-surface-overlay)] rounded-xl flex items-center justify-center">
+                        <div
+                            class="w-12 h-12 bg-[var(--color-surface-overlay)] rounded-xl flex items-center justify-center"
+                        >
                             <ListCheck class="w-6 h-6 text-brand-dark" />
                         </div>
                         <div>
@@ -447,7 +453,9 @@ watch(
                 <!-- Team Settings Section -->
                 <div class="bg-[var(--color-surface)] border border-brand-border rounded-2xl p-4 sm:p-5">
                     <div class="flex items-center gap-3 mb-6">
-                        <div class="w-12 h-12 bg-[var(--color-surface-overlay)] rounded-xl flex items-center justify-center">
+                        <div
+                            class="w-12 h-12 bg-[var(--color-surface-overlay)] rounded-xl flex items-center justify-center"
+                        >
                             <Settings class="w-6 h-6 text-brand-dark" />
                         </div>
                         <div>
@@ -562,9 +570,7 @@ watch(
                                     class="group card flex items-center justify-between w-full min-h-[60px] rounded-2xl border border-brand-border p-4 has-[:checked]:ring-2 has-[:checked]:ring-brand-primary has-[:checked]:ring-offset-2 transition-all duration-300 cursor-pointer"
                                 >
                                     <div class="flex items-center gap-3">
-                                        <div
-                                            class="w-10 h-10 bg-gray-50 rounded-xl flex items-center justify-center"
-                                        >
+                                        <div class="w-10 h-10 bg-gray-50 rounded-xl flex items-center justify-center">
                                             <PauseCircle class="w-5 h-5 text-gray-600" />
                                         </div>
                                         <div class="flex flex-col">
@@ -624,7 +630,9 @@ watch(
             <div class="p-6 border-b border-brand-border">
                 <div class="flex items-center justify-between">
                     <div class="flex items-center gap-3">
-                        <div class="w-12 h-12 bg-[var(--color-surface-overlay)] rounded-xl flex items-center justify-center">
+                        <div
+                            class="w-12 h-12 bg-[var(--color-surface-overlay)] rounded-xl flex items-center justify-center"
+                        >
                             <Crown class="w-6 h-6 text-brand-dark" />
                         </div>
                         <div>
@@ -663,16 +671,15 @@ watch(
                 <div id="leadList" class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <!-- Employee Option 1 -->
                     <div
-                        class="lead-card border border-brand-border rounded-2xl hover:ring-2 hover:ring-brand-primary/20 hover:shadow-lg transition-all duration-300 p-4 cursor-pointer"
+                        class="lead-card border border-brand-border rounded-2xl hover:ring-2 hover:ring-brand-primary/20 transition-all duration-300 p-4 cursor-pointer"
                         v-for="employee in staffMembers"
                         :key="employee.id"
                         @click="handleSelectLead(employee)"
                     >
                         <div class="flex items-center gap-4">
-                            <div
-                                class="w-14 h-14 relative flex items-center justify-center rounded-xl overflow-hidden"
-                            >
-                                <img loading="lazy"
+                            <div class="w-14 h-14 relative flex items-center justify-center rounded-xl overflow-hidden">
+                                <img
+                                    loading="lazy"
                                     :src="employee.user?.profile_photo || DEFAULT_AVATAR"
                                     alt="Sarah Johnson"
                                     class="w-14 h-14 rounded-xl object-cover"
