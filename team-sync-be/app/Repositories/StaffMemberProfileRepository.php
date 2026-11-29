@@ -121,11 +121,29 @@ class StaffMemberProfileRepository implements StaffMemberProfileRepositoryInterf
         ?string $projectId,
         int $rowPerPage
     ): LengthAwarePaginator {
-        if ($search && ! $status && ! $type && ! $workLocation && ! $projectId) {
+        if ($search) {
+            $scoutQuery = StaffMemberProfile::search($search)
+                ->orderBy('created_at', 'desc');
+
+            if ($status) {
+                $scoutQuery->where('status', $status);
+            }
+
+            if ($type) {
+                $scoutQuery->where('employment_type', $type);
+            }
+
+            if ($workLocation) {
+                $scoutQuery->where('work_location', $workLocation);
+            }
+
+            if ($projectId) {
+                $scoutQuery->where('project_ids', (int) $projectId);
+            }
+
             $orderedHitIds = [];
 
-            $paginated = StaffMemberProfile::search($search)
-                ->orderBy('created_at', 'desc')
+            $paginated = $scoutQuery
                 ->withRawResults(function ($raw) use (&$orderedHitIds) {
                     $hits = $raw['hits'] ?? $raw['results'] ?? [];
                     $orderedHitIds = collect($hits)
@@ -152,7 +170,7 @@ class StaffMemberProfileRepository implements StaffMemberProfileRepositoryInterf
         }
 
         $query = $this->getAll(
-            $search,
+            null,
             $status,
             $type,
             $workLocation,

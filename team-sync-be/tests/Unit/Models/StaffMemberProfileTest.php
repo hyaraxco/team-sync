@@ -91,6 +91,10 @@ it('indexes searchable profile fields without sensitive identity or phone data',
         'name' => 'Budi Santoso',
         'email' => 'budi@example.com',
         'created_at' => $profile->created_at?->timestamp,
+        'status' => null,
+        'employment_type' => null,
+        'work_location' => null,
+        'project_ids' => [],
     ]);
 });
 

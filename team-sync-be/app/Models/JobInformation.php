@@ -10,6 +10,8 @@ class JobInformation extends Model
 {
     use HasFactory, SoftDeletes;
 
+    protected $touches = ['staffMember'];
+
     protected $fillable = [
         'staff_member_id',
         'job_title',

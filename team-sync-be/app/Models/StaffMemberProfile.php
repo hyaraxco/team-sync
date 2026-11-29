@@ -111,7 +111,29 @@ class StaffMemberProfile extends Model
             'name' => $this->user?->name,
             'email' => $this->user?->email,
             'created_at' => $this->created_at?->timestamp,
+            'status' => $this->jobInformation?->status,
+            'employment_type' => $this->jobInformation?->employment_type,
+            'work_location' => $this->jobInformation?->work_location,
+            'project_ids' => $this->getProjectIdsForSearch(),
         ];
+    }
+
+    public function getProjectIdsForSearch(): array
+    {
+        if (! $this->exists || ! $this->id) {
+            return [];
+        }
+
+        $led = $this->ledProjects()->pluck('projects.id')->all();
+        $team = $this->teamMembers()
+            ->whereNull('left_at')
+            ->whereHas('team.projects')
+            ->with('team.projects')
+            ->get()
+            ->flatMap(fn ($tm) => $tm->team?->projects?->pluck('id') ?? [])
+            ->all();
+
+        return array_values(array_unique(array_map('intval', array_merge($led, $team))));
     }
 
     public function user()
