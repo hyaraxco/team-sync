@@ -34,18 +34,16 @@ use App\Services\Payroll\PayrollAnalyticsService;
 use App\Services\Payroll\PayrollGenerationService;
 use App\Services\Payroll\PayrollLifecycleService;
 use App\Services\Payroll\PayrollQueryService;
+use App\Services\Payroll\PayslipZipExportService;
 use App\Services\PayrollActivityLogger;
-use App\Services\PayslipPdfService;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Str;
 use Maatwebsite\Excel\Facades\Excel;
 use Spatie\Permission\Middleware\PermissionMiddleware;
-use ZipArchive;
 
 /**
  * PayrollController — Handles payroll CRUD, generation, approval, and export operations.
@@ -79,10 +77,10 @@ class PayrollController extends Controller implements HasMiddleware
     public function __construct(
         private readonly PayrollQueryService $queryService,
         PayrollActivityLogger $activityLogger,
-        private readonly PayslipPdfService $payslipPdfService,
         private readonly PayrollAnalyticsService $analyticsService,
         private readonly PayrollGenerationService $generationService,
         private readonly PayrollLifecycleService $lifecycleService,
+        private readonly PayslipZipExportService $payslipZipExportService,
     ) {
         $this->activityLogger = $activityLogger;
     }
@@ -578,7 +576,6 @@ class PayrollController extends Controller implements HasMiddleware
     public function exportPdf(string $id)
     {
         $zipPath = null;
-
         try {
             $payroll = $this->queryService->findByIdWithDetails($id);
 
@@ -586,25 +583,17 @@ class PayrollController extends Controller implements HasMiddleware
                 return ResponseHelper::jsonResponse(false, 'Payroll Details Not Found', null, 404);
             }
 
-            $month = Carbon::parse($payroll->salary_month)->format('F_Y');
-            $filename = "Payroll_Payslips_{$month}.zip";
-            $zipPath = storage_path('app/payroll-exports/'.Str::uuid().'.zip');
+            $archive = $this->payslipZipExportService->buildPayslipZip(
+                $payroll,
+                storage_path('app/payroll-exports')
+            );
 
-            if (! is_dir(dirname($zipPath))) {
-                mkdir(dirname($zipPath), 0755, true);
-            }
-
-            $zip = new ZipArchive;
-            if ($zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
+            if ($archive === false) {
                 return ResponseHelper::jsonResponse(false, 'Unable to create payroll PDF archive', null, 500);
             }
 
-            foreach ($payroll->payrollDetails as $detail) {
-                $pdf = $this->payslipPdfService->render($detail);
-                $zip->addFromString($this->payslipFilename($detail, $month), $pdf);
-            }
-
-            $zip->close();
+            $zipPath = $archive->path;
+            $filename = $archive->filename;
 
             $this->activityLogger->log(
                 $payroll->id,
@@ -620,30 +609,14 @@ class PayrollController extends Controller implements HasMiddleware
         } catch (ModelNotFoundException $e) {
             return ResponseHelper::jsonResponse(false, 'Payroll Not Found', null, 404);
         } catch (\Throwable $e) {
-            if ($zipPath && file_exists($zipPath)) {
-                @unlink($zipPath);
+            if ($zipPath) {
+                $this->payslipZipExportService->discardArchive($zipPath);
             }
 
             Log::error('PayrollController Error: '.$e->getMessage(), ['trace' => $e->getTraceAsString()]);
 
             return ResponseHelper::jsonResponse(false, 'Internal Server Error', null, 500);
         }
-    }
-
-    private function payslipFilename($detail, string $month): string
-    {
-        $staffMember = $detail->staffMember;
-        $employeeCode = $staffMember?->code ?: 'staff-'.$detail->staff_member_id;
-        $employeeName = $staffMember?->user?->name ?: $staffMember?->full_name ?: 'employee';
-        $safeName = Str::of($employeeName)->ascii()->slug('_')->limit(60, '');
-
-        return sprintf(
-            '%s_%s_%s_payslip_%s.pdf',
-            $month,
-            Str::slug((string) $employeeCode, '_'),
-            $safeName !== '' ? $safeName : 'employee',
-            $detail->id
-        );
     }
 
     /**
