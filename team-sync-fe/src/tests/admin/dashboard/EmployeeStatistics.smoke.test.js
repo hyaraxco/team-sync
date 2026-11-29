@@ -45,7 +45,8 @@ const {
     routerLinkStub: {
         name: "RouterLink",
         props: ["to"],
-        template: "<a :data-route-name=\"typeof to === 'object' ? to.name : ''\"><slot /></a>",
+        template:
+            "<a :data-route-name=\"typeof to === 'object' ? to.name : ''\" :data-action=\"typeof to === 'object' ? to.query?.action : ''\"><slot /></a>",
     },
 }));
 
@@ -95,15 +96,11 @@ const factory = () =>
     mount(EmployeeStatistics, {
         global: {
             stubs: {
+                EmployeeAttendanceActions: { template: '<div class="employee-actions-stub"></div>' },
                 RouterLink: routerLinkStub,
                 StatsCard: {
-                    template: '<div class="stats-card-stub"><slot /></div>',
-                },
-                MainCard: {
-                    template: '<div class="main-card-stub"><slot /><slot name="footer" /></div>',
-                },
-                QuickActions: {
-                    template: '<div class="quick-actions-stub"></div>',
+                    props: ["title", "value"],
+                    template: '<div class="stats-card-stub" :data-title="title" :data-value="String(value)"></div>',
                 },
             },
         },
@@ -116,6 +113,7 @@ describe("EmployeeStatistics smoke", () => {
             employee_profile: {
                 id: 101,
             },
+            permissions: [],
         };
         taskStoreMock.tasks = [];
         taskStoreMock.fetchProjectTasks.mockReset().mockResolvedValue(undefined);
@@ -166,6 +164,20 @@ describe("EmployeeStatistics smoke", () => {
         const viewAll = wrapper.get('[data-testid="recent-activities-view-all"]');
         expect(viewAll.attributes("data-route-name")).toBe("admin.notifications");
     });
+    it("prioritizes attendance, retains self-service metrics, and renders employee actions", async () => {
+        const wrapper = factory();
+        await flushUi();
+
+        expect(wrapper.find(".employee-actions-stub").exists()).toBe(true);
+        expect(wrapper.findAll(".stats-card-stub").map((card) => card.attributes("data-title"))).toEqual([
+            "Attendance Rate",
+            "Tasks Done",
+            "Hours Worked",
+            "Leave Balance",
+            "Active Projects",
+        ]);
+        expect(wrapper.find(".grid.grid-cols-1.sm\\:grid-cols-2").exists()).toBe(true);
+    });
 
     it("shows an honest Upcoming Tasks empty state and no praise for zero attendance", async () => {
         dashboardStoreMock.fetchMyStatistics.mockResolvedValueOnce({ attendance: { rate: 0, present_days: 0 } });
@@ -176,6 +188,7 @@ describe("EmployeeStatistics smoke", () => {
         expect(wrapper.text()).toContain("No upcoming tasks assigned to you.");
         expect(wrapper.text()).not.toContain("Great Performance");
         expect(wrapper.text()).not.toContain("On Time");
+        expect(wrapper.text()).not.toContain("0% on time");
         expect(wrapper.find("a[href='#']").exists()).toBe(false);
     });
 
