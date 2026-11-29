@@ -7,6 +7,7 @@ import { useSearchFilter } from "@/composables/useSearchFilter";
 import { useToast } from "@/composables/useToast";
 import { formatDateShort } from "@/utils/dateUtils";
 import { can } from "@/helpers/permissionHelper";
+import { resolveApiBaseUrl } from "@/plugins/axios";
 import { Check, X, CalendarDays, List, FileSearch, ExternalLink } from "lucide-vue-next";
 import SearchFilter from "@/components/common/SearchFilter.vue";
 import DataTableCard from "@/components/common/DataTableCard.vue";
@@ -294,8 +295,9 @@ const openReviewProof = (request) => {
 };
 
 const getProofUrl = (path) => {
-    if (!path) return "#";
-    const baseUrl = import.meta.env.VITE_API_BASE_URL.replace("/api/v1", "");
+    const apiBaseUrl = resolveApiBaseUrl();
+    if (!path || !apiBaseUrl) return "#";
+    const baseUrl = apiBaseUrl.replace("/api/v1", "");
     return `${baseUrl}/storage/${path}`;
 };
 
