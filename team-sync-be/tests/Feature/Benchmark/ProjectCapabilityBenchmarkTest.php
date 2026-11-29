@@ -741,29 +741,21 @@ class ProjectCapabilityBenchmarkTest extends TestCase
     {
         $this->actAs('hr');
 
-        // Analytics endpoints should not return 401 (unauthorized) or 404 (not found)
-        // They may return 500 in test env due to missing seeded data, but the routes exist
-        $analyticsEndpoints = [
+        foreach ([
             '/api/v1/analytics/workforce',
             '/api/v1/analytics/attendance',
             '/api/v1/analytics/leave',
-            '/api/v1/analytics/payroll',
             '/api/v1/analytics/projects',
-        ];
-
-        foreach ($analyticsEndpoints as $endpoint) {
-            $response = $this->getJson($endpoint);
-            $this->assertNotEquals(
-                404,
-                $response->status(),
-                "Analytics route {$endpoint} should be registered (got 404)"
-            );
-            $this->assertNotEquals(
-                401,
-                $response->status(),
-                "Analytics route {$endpoint} should be accessible with auth (got 401)"
-            );
+        ] as $endpoint) {
+            $this->getJson($endpoint)
+                ->assertOk()
+                ->assertJsonPath('success', true);
         }
+
+        $this->actAs('finance');
+        $this->getJson('/api/v1/analytics/payroll')
+            ->assertOk()
+            ->assertJsonPath('success', true);
     }
 
     // ═══════════════════════════════════════════════════════════════

@@ -11,6 +11,7 @@ use App\Models\Team;
 use App\Models\TeamMember;
 use App\Models\User;
 use App\Services\EmailService;
+use App\Support\SqlCompat;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -257,16 +258,19 @@ class TeamRepository implements TeamRepositoryInterface
 
         // Cache for 1 hour
         return cache()->remember($cacheKey, CacheConstants::ONE_HOUR, function () {
+            $monthStart = now()->startOfMonth()->toDateTimeString();
+            $monthEnd = now()->endOfMonth()->toDateTimeString();
+
             // Get all team statistics in a single optimized query
             $teamStats = Team::selectRaw('
                 COUNT(*) as total,
                 COUNT(CASE WHEN status = ? THEN 1 END) as active,
-                COUNT(CASE WHEN YEAR(created_at) = ? AND MONTH(created_at) = ? THEN 1 END) as added_this_month,
+                COUNT(CASE WHEN created_at BETWEEN ? AND ? THEN 1 END) as added_this_month,
                 COUNT(CASE WHEN status = ? AND created_at <= ? THEN 1 END) as active_last_week
             ', [
                 'active',
-                now()->year,
-                now()->month,
+                $monthStart,
+                $monthEnd,
                 'active',
                 now()->subWeek()->endOfWeek(),
             ])->first();
@@ -274,11 +278,11 @@ class TeamRepository implements TeamRepositoryInterface
             // Get all member statistics in a single optimized query
             $memberStats = TeamMember::selectRaw('
                 COUNT(CASE WHEN left_at IS NULL THEN 1 END) as total,
-                COUNT(CASE WHEN left_at IS NULL AND YEAR(joined_at) = ? AND MONTH(joined_at) = ? THEN 1 END) as added_this_month,
+                COUNT(CASE WHEN left_at IS NULL AND joined_at BETWEEN ? AND ? THEN 1 END) as added_this_month,
                 COUNT(CASE WHEN left_at IS NULL AND joined_at < ? THEN 1 END) as last_month_total
             ', [
-                now()->year,
-                now()->month,
+                $monthStart,
+                $monthEnd,
                 now()->startOfMonth(),
             ])->first();
 
@@ -325,6 +329,9 @@ class TeamRepository implements TeamRepositoryInterface
                 COUNT(CASE WHEN status = ? THEN 1 END) as in_progress
             ', ['in_progress'])->first();
 
+            $monthStart = now()->startOfMonth()->toDateTimeString();
+            $monthEnd = now()->endOfMonth()->toDateTimeString();
+
             // Get task statistics in a single optimized query
             $taskStats = DB::table('project_tasks')
                 ->join('projects', 'project_tasks.project_id', '=', 'projects.id')
@@ -333,15 +340,15 @@ class TeamRepository implements TeamRepositoryInterface
                 ->selectRaw('
                     COUNT(*) as total_tasks,
                     COUNT(CASE WHEN project_tasks.status = ? THEN 1 END) as completed_tasks,
-                    COUNT(CASE WHEN YEAR(project_tasks.created_at) = ? AND MONTH(project_tasks.created_at) = ? THEN 1 END) as tasks_this_month,
-                    COUNT(CASE WHEN project_tasks.status = ? AND YEAR(project_tasks.updated_at) = ? AND MONTH(project_tasks.updated_at) = ? THEN 1 END) as completed_this_month
+                    COUNT(CASE WHEN project_tasks.created_at BETWEEN ? AND ? THEN 1 END) as tasks_this_month,
+                    COUNT(CASE WHEN project_tasks.status = ? AND project_tasks.updated_at BETWEEN ? AND ? THEN 1 END) as completed_this_month
                 ', [
                     'done',
-                    now()->year,
-                    now()->month,
+                    $monthStart,
+                    $monthEnd,
                     'done',
-                    now()->year,
-                    now()->month,
+                    $monthStart,
+                    $monthEnd,
                 ])->first();
 
             // Calculate performance metrics
@@ -379,11 +386,14 @@ class TeamRepository implements TeamRepositoryInterface
                 $months[$key] = $date->format('M');
             }
 
+            $joinedMonth = SqlCompat::monthExpression('joined_at');
+            $taskCreatedMonth = SqlCompat::monthExpression('project_tasks.created_at');
+
             // Get all member data in a single query
             $memberStats = TeamMember::where('team_id', $teamId)
                 ->whereNull('left_at')
-                ->whereIn(DB::raw('DATE_FORMAT(joined_at, "%Y-%m")'), array_keys($months))
-                ->selectRaw('DATE_FORMAT(joined_at, "%Y-%m") as month, COUNT(*) as count')
+                ->whereIn(DB::raw($joinedMonth), array_keys($months))
+                ->selectRaw("{$joinedMonth} as month, COUNT(*) as count")
                 ->groupBy('month')
                 ->pluck('count', 'month')
                 ->toArray();
@@ -393,8 +403,8 @@ class TeamRepository implements TeamRepositoryInterface
                 ->join('projects', 'project_tasks.project_id', '=', 'projects.id')
                 ->join('project_teams', 'projects.id', '=', 'project_teams.project_id')
                 ->where('project_teams.team_id', $teamId)
-                ->whereIn(DB::raw('DATE_FORMAT(project_tasks.created_at, "%Y-%m")'), array_keys($months))
-                ->selectRaw('DATE_FORMAT(project_tasks.created_at, "%Y-%m") as month, COUNT(*) as count')
+                ->whereIn(DB::raw($taskCreatedMonth), array_keys($months))
+                ->selectRaw("{$taskCreatedMonth} as month, COUNT(*) as count")
                 ->groupBy('month')
                 ->pluck('count', 'month')
                 ->toArray();

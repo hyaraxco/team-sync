@@ -6,10 +6,18 @@ use App\Enums\AttendanceStatus;
 use App\Enums\ProjectStatus;
 use App\Enums\TaskStatus;
 use App\Models\Attendance;
+use App\Models\AttendancePolicyMismatch;
+use App\Models\JobInformation;
+use App\Models\LeaveRequest;
 use App\Models\Payroll;
 use App\Models\PayrollDetail;
+use App\Models\PerformanceFeedback;
+use App\Models\PerformanceGoal;
+use App\Models\PerformanceReview;
+use App\Models\PerformanceReviewCycle;
 use App\Models\Project;
 use App\Models\ProjectTask;
+use App\Models\ProjectTaskStatusLog;
 use App\Models\StaffMemberProfile;
 use App\Models\Team;
 use App\Models\TeamMember;
@@ -20,7 +28,6 @@ use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RolePermissionSeeder;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
 use ReflectionMethod;
 use Spatie\Permission\Models\Role;
@@ -254,9 +261,9 @@ class AnalyticsRepositoryAggregationTest extends TestCase
         TeamMember::factory()->forTeam($team)->forEmployee($manager)->create();
         TeamMember::factory()->forTeam($team)->forEmployee($staff)->create();
 
-        $cycle = \App\Models\PerformanceReviewCycle::factory()->create();
+        $cycle = PerformanceReviewCycle::factory()->create();
         foreach ([[$staff, 4.5], [$outside, 2.0]] as [$profile, $rating]) {
-            \App\Models\PerformanceReview::create([
+            PerformanceReview::create([
                 'cycle_id' => $cycle->id,
                 'staff_member_id' => $profile->id,
                 'reviewer_id' => $manager->id,
@@ -264,23 +271,23 @@ class AnalyticsRepositoryAggregationTest extends TestCase
                 'final_rating' => $rating,
             ]);
         }
-        \App\Models\PerformanceGoal::create([
+        PerformanceGoal::create([
             'staff_member_id' => $staff->id, 'title' => 'Scoped goal', 'goal_type' => 'okr',
             'category' => 'delivery', 'start_date' => Carbon::today()->subMonth(),
             'due_date' => Carbon::today()->subDay(), 'status' => 'in_progress',
             'completion_percentage' => 40, 'created_by' => $manager->user_id,
         ]);
-        \App\Models\PerformanceGoal::create([
+        PerformanceGoal::create([
             'staff_member_id' => $outside->id, 'title' => 'Outside goal', 'goal_type' => 'okr',
             'category' => 'quality', 'start_date' => Carbon::today()->subMonth(),
             'due_date' => Carbon::today()->addDay(), 'status' => 'in_progress',
             'completion_percentage' => 10, 'created_by' => $manager->user_id,
         ]);
-        \App\Models\PerformanceFeedback::create([
+        PerformanceFeedback::create([
             'staff_member_id' => $staff->id, 'given_by' => $manager->id,
             'feedback_type' => 'positive', 'content' => 'Useful feedback',
         ]);
-        \App\Models\PerformanceFeedback::create([
+        PerformanceFeedback::create([
             'staff_member_id' => $outside->id, 'given_by' => $manager->id,
             'feedback_type' => 'constructive', 'content' => 'Outside feedback',
         ]);
@@ -309,13 +316,8 @@ class AnalyticsRepositoryAggregationTest extends TestCase
         $this->assertSame(['positive' => 1], $feedback['by_type']);
     }
 
-    public function test_payroll_analytics_endpoint_returns_200_with_deterministic_totals_on_mysql(): void
+    public function test_payroll_analytics_endpoint_returns_200_with_deterministic_totals(): void
     {
-        // The endpoint uses DATE_FORMAT, which SQLite does not provide.
-        if (DB::connection()->getDriverName() !== 'mysql') {
-            $this->markTestSkipped('Payroll analytics requires MySQL; SQLite lacks DATE_FORMAT.');
-        }
-
         $this->seed([RoleSeeder::class, PermissionSeeder::class, RolePermissionSeeder::class]);
         $this->activateTestLicense();
         app(PermissionRegistrar::class)->forgetCachedPermissions();
@@ -357,6 +359,161 @@ class AnalyticsRepositoryAggregationTest extends TestCase
         $this->assertSame(2, $trend[Carbon::now()->format('M Y')]['employee_count']);
         $this->assertSame(4_000_000, $trend[Carbon::now()->format('M Y')]['avg_salary']);
         $this->assertSame(2_000_000, $trend[Carbon::now()->subMonth()->format('M Y')]['total_salary']);
+    }
+
+    public function test_workforce_analytics_orders_age_and_tenure_distributions_deterministically(): void
+    {
+        $this->travelTo(Carbon::create(2026, 11, 23, 10, 0, 0));
+        $this->seed([RoleSeeder::class, PermissionSeeder::class, RolePermissionSeeder::class]);
+        $this->activateTestLicense();
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+        cache()->flush();
+
+        $profiles = [
+            ['dob' => '2004-05-01', 'start' => '2026-09-01'], // <25, <6 months
+            ['dob' => '1998-06-01', 'start' => '2026-03-01'], // 25-30, 6-12 months
+            ['dob' => '1993-01-01', 'start' => '2024-06-01'], // 31-35, 1-2 years
+            ['dob' => '1970-01-01', 'start' => '2018-01-01'], // 50+, 5+ years
+        ];
+
+        foreach ($profiles as $row) {
+            $profile = StaffMemberProfile::factory()->create(['date_of_birth' => $row['dob']]);
+            JobInformation::factory()->forEmployee($profile)->active()->create([
+                'start_date' => $row['start'],
+            ]);
+        }
+
+        $user = User::factory()->create();
+        $user->assignRole(Role::findByName('hr', 'sanctum'));
+        Sanctum::actingAs($user);
+
+        $response = $this->getJson('/api/v1/analytics/workforce?period=6m');
+        $response->assertOk()->assertJsonPath('success', true);
+
+        $this->assertSame(
+            ['<25', '25-30', '31-35', '50+'],
+            array_column($response->json('data.age_distribution'), 'range')
+        );
+        $this->assertSame(
+            ['<6 months', '6-12 months', '1-2 years', '5+ years'],
+            array_column($response->json('data.tenure_distribution'), 'range')
+        );
+    }
+
+    public function test_payroll_analytics_orders_salary_distribution_buckets_deterministically(): void
+    {
+        $this->seed([RoleSeeder::class, PermissionSeeder::class, RolePermissionSeeder::class]);
+        $this->activateTestLicense();
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+        cache()->flush();
+
+        $payroll = Payroll::factory()->create([
+            'salary_month' => Carbon::now()->startOfMonth()->format('Y-m-01'),
+            'status' => 'approved',
+        ]);
+
+        foreach ([2_500_000.0, 4_000_000.0, 6_000_000.0, 10_000_000.0, 15_000_000.0, 25_000_000.0] as $salary) {
+            $employee = StaffMemberProfile::factory()->create();
+            $this->createPayrollDetail($payroll, $employee, $salary, 0.0);
+        }
+
+        $user = User::factory()->create();
+        $user->assignRole(Role::findByName('finance', 'sanctum'));
+        Sanctum::actingAs($user);
+
+        $response = $this->getJson('/api/v1/analytics/payroll?period=3m');
+        $response->assertOk()->assertJsonPath('success', true);
+
+        $this->assertSame(
+            ['<3M', '3-5M', '5-8M', '8-12M', '12-20M', '20M+'],
+            array_column($response->json('data.salary_distribution'), 'range')
+        );
+    }
+
+    public function test_attendance_leave_project_and_executive_analytics_return_real_aggregates(): void
+    {
+        $this->travelTo(Carbon::create(2026, 11, 23, 10, 0, 0));
+        $this->seed([RoleSeeder::class, PermissionSeeder::class, RolePermissionSeeder::class]);
+        $this->activateTestLicense();
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+        cache()->flush();
+
+        $employee = StaffMemberProfile::factory()->create();
+        JobInformation::factory()->forEmployee($employee)->active()->create([
+            'start_date' => '2025-01-10',
+        ]);
+
+        $lateAttendance = Attendance::factory()->create([
+            'staff_member_id' => $employee->id,
+            'date' => '2026-11-16',
+            'status' => AttendanceStatus::LATE->value,
+            'actual_work_mode' => 'office',
+            'worked_minutes' => 480,
+        ]);
+        Attendance::factory()->create([
+            'staff_member_id' => $employee->id,
+            'date' => '2026-11-17',
+            'status' => AttendanceStatus::PRESENT->value,
+            'actual_work_mode' => 'remote',
+            'worked_minutes' => 480,
+        ]);
+        AttendancePolicyMismatch::factory()->create([
+            'attendance_id' => $lateAttendance->id,
+            'staff_member_id' => $employee->id,
+            'mismatch_date' => '2026-11-16',
+            'status' => 'resolved',
+        ]);
+
+        LeaveRequest::factory()->create([
+            'staff_member_id' => $employee->id,
+            'status' => 'approved',
+            'start_date' => '2026-11-10',
+            'end_date' => '2026-11-12',
+            'total_days' => 3,
+        ]);
+
+        $payroll = Payroll::factory()->create([
+            'salary_month' => '2026-11-01',
+            'status' => 'approved',
+        ]);
+        $this->createPayrollDetail($payroll, $employee, 6_000_000.0, 200_000.0);
+
+        $project = Project::factory()->create(['status' => ProjectStatus::ACTIVE->value]);
+        $task = ProjectTask::factory()->create([
+            'project_id' => $project->id,
+            'assignee_id' => $employee->id,
+            'status' => TaskStatus::DONE->value,
+        ]);
+        ProjectTaskStatusLog::create([
+            'project_task_id' => $task->id,
+            'from_status' => TaskStatus::IN_PROGRESS->value,
+            'to_status' => TaskStatus::DONE->value,
+            'changed_by' => $employee->id,
+            'changed_at' => '2026-11-18 15:00:00',
+        ]);
+
+        $user = User::factory()->create();
+        $user->assignRole(Role::findByName('superadmin', 'sanctum'));
+        Sanctum::actingAs($user);
+
+        $attendanceResponse = $this->getJson('/api/v1/analytics/attendance?period=3m')->assertOk();
+        $this->assertSame(1, $attendanceResponse->json('data.lateness_trend.0.late_count'));
+        $this->assertSame(1, $attendanceResponse->json('data.policy_mismatch_trend.0.resolved'));
+
+        $leaveResponse = $this->getJson('/api/v1/analytics/leave?period=3m')->assertOk();
+        $this->assertSame(1, $leaveResponse->json('data.approval_rate.approved'));
+
+        $projectResponse = $this->getJson('/api/v1/analytics/projects?period=3m')->assertOk();
+        $this->assertSame(1, $projectResponse->json('data.task_velocity.0.completed'));
+
+        $execResponse = $this->getJson('/api/v1/analytics/executive-summary?period=3m')->assertOk();
+        $this->assertSame(6_000_000, $execResponse->json('data.kpis.average_salary'));
+
+        $patterns = $this->repository->getAttendancePatterns('3m', null);
+        $this->assertSame(['Monday', 'Tuesday'], array_column($patterns['patterns'], 'day'));
+
+        $peaks = $this->repository->getPeakLeavePeriods('3m');
+        $this->assertSame([['month' => '2026-11', 'requests' => 1, 'total_days' => 3]], $peaks['peak_periods']);
     }
 
     public function test_payroll_analytics_does_not_reference_missing_model_status_constants(): void

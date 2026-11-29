@@ -14,6 +14,7 @@ use App\Models\Team;
 use App\Models\User;
 use App\Notifications\TeamPulseNudge;
 use App\Support\AttendanceHelper;
+use App\Support\SqlCompat;
 use Carbon\Carbon;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -93,14 +94,14 @@ class DashboardRepository implements DashboardRepositoryInterface
 
             // Single query for task stats
             $taskStats = DB::table('project_tasks')
-                ->selectRaw("
+                ->selectRaw('
                     COUNT(CASE WHEN status = ? THEN 1 END) as total_completed,
                     COUNT(CASE
                         WHEN status = ?
                         AND DATE(updated_at) = ?
                         THEN 1
                     END) as completed_yesterday
-                ", [TaskStatus::DONE->value, TaskStatus::DONE->value, $yesterday])
+                ', [TaskStatus::DONE->value, TaskStatus::DONE->value, $yesterday])
                 ->first();
 
             $tasksCompleted = (int) $taskStats->total_completed;
@@ -174,9 +175,7 @@ class DashboardRepository implements DashboardRepositoryInterface
             $startOfMonth = $monthStart->toDateString();
             $endOfMonth = $nowInTz->copy()->endOfMonth()->toDateTimeString();
             $yesterday = Carbon::yesterday()->toDateString();
-            $minutes = DB::connection()->getDriverName() === 'sqlite'
-                ? "(strftime('%s', check_out) - strftime('%s', check_in)) / 60"
-                : 'TIMESTAMPDIFF(MINUTE, check_in, check_out)';
+            $minutes = SqlCompat::minuteDiffExpression('check_in', 'check_out');
 
             $attendanceStats = DB::table('attendances')
                 ->where('staff_member_id', $employeeId)
@@ -213,7 +212,7 @@ class DashboardRepository implements DashboardRepositoryInterface
 
             $taskStats = DB::table('project_tasks')
                 ->where('assignee_id', $employeeId)
-                ->selectRaw("
+                ->selectRaw('
                     COUNT(CASE WHEN status = ? THEN 1 END) as total_done,
                     COUNT(CASE WHEN status = ? THEN 1 END) as in_progress,
                     COUNT(CASE WHEN status = ? THEN 1 END) as todo,
@@ -223,7 +222,7 @@ class DashboardRepository implements DashboardRepositoryInterface
                         AND DATE(updated_at) = ?
                         THEN 1
                     END) as done_yesterday
-                ", [
+                ', [
                     TaskStatus::DONE->value,
                     TaskStatus::IN_PROGRESS->value,
                     TaskStatus::TODO->value,
