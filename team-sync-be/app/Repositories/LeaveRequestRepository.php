@@ -161,9 +161,9 @@ class LeaveRequestRepository implements LeaveRequestRepositoryInterface
             $data['status'] = 'pending';
 
             $leaveRequestDto = LeaveRequestDto::fromArray($data);
-            $leaveRequest = LeaveRequest::create($leaveRequestDto->toArray());
-
+            $leaveRequest = new LeaveRequest($leaveRequestDto->toArray());
             $this->ensureEntitlementIsValidForSubmission($leaveRequest);
+            $leaveRequest = LeaveRequest::create($leaveRequestDto->toArray());
 
             DB::afterCommit(function () use ($leaveRequest) {
                 $this->emailService->sendLeaveRequestCreatedNotification($leaveRequest);
