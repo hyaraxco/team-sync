@@ -133,6 +133,7 @@ team-sync/
 - FormRequest classes for ALL validation — never validate in controllers
 - JsonResource for ALL API responses — never return raw model instances
 - Enums in `app/Enums/` (20 enums) for all fixed option sets
+- **Repository Interfaces Policy (`team-sync-3s0`)**: KEEP all repository interfaces bound via `RepositoryServiceProvider`. Rationale: ensures strict contract boundary between Service and Repository, isolates unit tests (mocking without DB/Eloquent boot), prevents container dependency cycles, preserves consistency across all 25+ domains, and supports future tenant-scoped repository decoration.
 
 ### Frontend Patterns
 - **API calls live in Pinia stores only** — components dispatch store actions, never call Axios directly
