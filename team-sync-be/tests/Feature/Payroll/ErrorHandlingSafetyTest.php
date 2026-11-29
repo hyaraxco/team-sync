@@ -3,6 +3,8 @@
 namespace Tests\Feature\Payroll;
 
 use App\Interfaces\PayrollRepositoryInterface;
+use App\Services\Payroll\PayrollAnalyticsService;
+use App\Services\Payroll\PayrollGenerationService;
 use App\Models\User;
 use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RolePermissionSeeder;
@@ -53,7 +55,7 @@ class ErrorHandlingSafetyTest extends TestCase
     {
         $this->actingAsFinance();
 
-        $mock = $this->mock(PayrollRepositoryInterface::class);
+        $mock = $this->mock(PayrollAnalyticsService::class);
         $mock->shouldReceive('getAnalytics')
             ->once()
             ->andThrow(new \RuntimeException(self::INTERNAL_SECRET));
@@ -78,7 +80,7 @@ class ErrorHandlingSafetyTest extends TestCase
         $user->assignRole($role);
         Sanctum::actingAs($user);
 
-        $mock = $this->mock(PayrollRepositoryInterface::class);
+        $mock = $this->mock(PayrollGenerationService::class);
         $mock->shouldReceive('getGenerateReadiness')
             ->once()
             ->andThrow(new \Exception('Payroll for this month already exists'));

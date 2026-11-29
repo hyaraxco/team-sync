@@ -8,6 +8,9 @@ class PayrollQueryService
 {
     public function __construct(
         private readonly PayrollRepositoryInterface $payrollRepository,
+        private readonly PayrollReconciliationService $reconciliationService,
+        private readonly PayrollAnalyticsService $analyticsService,
+        private readonly PayrollReportService $reportService,
     ) {}
 
     public function getAll(?string $search, ?int $limit, bool $execute)
@@ -42,27 +45,27 @@ class PayrollQueryService
 
     public function getReconciliation(string $payrollId, array $filters = []): array
     {
-        return $this->payrollRepository->getReconciliation($payrollId, $filters);
+        return $this->reconciliationService->getReconciliation($payrollId, $filters);
     }
 
     public function getReconciliationResolutions(string $payrollId): array
     {
-        return $this->payrollRepository->getReconciliationResolutions($payrollId);
+        return $this->reconciliationService->getReconciliationResolutions($payrollId);
     }
 
     public function getStatistics()
     {
-        return $this->payrollRepository->getStatistics();
+        return $this->analyticsService->getStatistics();
     }
 
     public function getPayrollStatistics(string $payrollId)
     {
-        return $this->payrollRepository->getPayrollStatistics($payrollId);
+        return $this->analyticsService->getPayrollStatistics($payrollId);
     }
 
     public function getPayrollReportRows(array $filters)
     {
-        return $this->payrollRepository->getPayrollReportRows($filters);
+        return $this->reportService->getPayrollReportRows($filters);
     }
 
     public function getActivityLogs(string $payrollId)

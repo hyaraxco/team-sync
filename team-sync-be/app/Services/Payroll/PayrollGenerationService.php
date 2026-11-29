@@ -9,6 +9,7 @@ class PayrollGenerationService
 {
     public function __construct(
         private readonly PayrollRepositoryInterface $payrollRepository,
+        private readonly PayrollReadinessService $readinessService,
     ) {}
 
     public function generatePayroll(string $salaryMonth, ?int $actorId = null, ?int $companyId = null): Payroll
@@ -18,16 +19,16 @@ class PayrollGenerationService
 
     public function getGenerateReadiness(string $salaryMonth): array
     {
-        return $this->payrollRepository->getGenerateReadiness($salaryMonth);
+        return $this->readinessService->getGenerateReadiness($salaryMonth);
     }
 
     public function getReadinessDashboard(string $salaryMonth): array
     {
-        return $this->payrollRepository->getReadinessDashboard($salaryMonth);
+        return $this->readinessService->getReadinessDashboard($salaryMonth);
     }
 
     public function getReadinessTeamSummary(string $salaryMonth): array
     {
-        return $this->payrollRepository->getReadinessTeamSummary($salaryMonth);
+        return $this->readinessService->getReadinessTeamSummary($salaryMonth);
     }
 }
