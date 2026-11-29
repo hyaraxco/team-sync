@@ -4,8 +4,7 @@ import {
     HomeIcon,
     FileTextIcon,
     UsersIcon,
-    CrownIcon,
-    ArrowRightIcon,
+    KeyRoundIcon,
     CalendarIcon,
     WalletIcon,
     FileWarningIcon,
@@ -372,41 +371,29 @@ const visibleSections = computed(() =>
             </div>
         </nav>
 
-        <!-- Upgrade to Pro Box -->
+        <!-- License Management Navigation (hidden when collapsed) -->
         <div v-show="!isCollapsed" class="px-6 pb-6 mt-auto">
-            <div
-                class="upgrade-card bg-gradient-to-br from-blue-50 to-blue-100 border border-blue-200 rounded-2xl relative overflow-hidden p-5"
+            <RouterLink
+                :to="{ name: 'admin.upgrade-plan' }"
+                @click="onNavigate"
+                :aria-current="route.name === 'admin.upgrade-plan' ? 'page' : undefined"
+                class="flex items-center gap-3 rounded-xl border p-3.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
+                :class="
+                    route.name === 'admin.upgrade-plan'
+                        ? 'border-brand-primary bg-[var(--color-surface-overlay)]'
+                        : 'border-brand-border bg-[var(--color-surface-raised)] hover:bg-[var(--color-surface-overlay)]'
+                "
             >
-                <!-- Background Pattern -->
-                <div class="absolute inset-0 opacity-5">
-                    <div class="absolute top-2 right-4 w-8 h-8 bg-blue-500 rounded-full"></div>
-                    <div class="absolute bottom-4 left-2 w-6 h-6 bg-blue-400 rounded-full"></div>
-                    <div class="absolute top-1/2 left-1/2 w-4 h-4 bg-blue-600 rounded-full"></div>
+                <div
+                    class="w-9 h-9 rounded-lg bg-[var(--color-surface-overlay)] flex items-center justify-center shrink-0"
+                >
+                    <KeyRoundIcon class="w-4 h-4 text-brand-dark" aria-hidden="true" />
                 </div>
-
-                <div class="relative z-10">
-                    <!-- Icon -->
-                    <div class="w-10 h-10 bg-brand-primary rounded-xl flex items-center justify-center mb-3">
-                        <CrownIcon class="w-5 h-5 text-white" />
-                    </div>
-
-                    <!-- Content -->
-                    <h4 class="text-brand-dark text-base font-bold mb-1">Team Sync Pro</h4>
-                    <p class="text-brand-dark text-sm font-normal leading-5 mb-4">
-                        Multi-tenancy, SSO, dan laporan lanjutan.
-                    </p>
-
-                    <!-- CTA Button -->
-                    <RouterLink
-                        :to="{ name: 'admin.upgrade-plan' }"
-                        @click="onNavigate"
-                        class="flex items-center justify-center w-full rounded-lg hover:brightness-110 focus:ring-2 focus:ring-brand-primary transition-all duration-300 blue-gradient blue-btn-shadow px-4 py-3"
-                    >
-                        <span class="text-brand-white text-sm font-semibold mr-2">Upgrade Now</span>
-                        <ArrowRightIcon class="w-4 h-4 text-white" aria-hidden="true" />
-                    </RouterLink>
+                <div class="min-w-0 flex-1">
+                    <p class="text-sm font-semibold text-brand-dark truncate">License &amp; Terms</p>
+                    <p class="text-xs text-brand-light truncate">View license status</p>
                 </div>
-            </div>
+            </RouterLink>
         </div>
     </aside>
 </template>

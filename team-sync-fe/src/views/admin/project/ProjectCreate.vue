@@ -30,7 +30,7 @@ import {
     Phone,
 } from "lucide-vue-next";
 import { onMounted, ref, watch } from "vue";
-import { debounce } from "lodash";
+import { debounce } from "@/utils/debounce";
 import { DEFAULT_AVATAR } from "@/helpers/format";
 import { useProjectStore } from "@/stores/project";
 import { useTeamStore } from "@/stores/team";

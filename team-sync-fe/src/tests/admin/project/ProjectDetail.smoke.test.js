@@ -49,9 +49,13 @@ vi.mock("@/utils/dateUtils", () => ({
     calculateDuration: calculateDurationMock,
 }));
 
-vi.mock("@/utils/formatUtils", () => ({
-    formatRupiah: formatRupiahMock,
-}));
+vi.mock("@/utils/formatUtils", async (importOriginal) => {
+    const actual = await importOriginal();
+    return {
+        ...actual,
+        formatRupiah: formatRupiahMock,
+    };
+});
 
 vi.mock("@/helpers/permissionHelper", () => ({
     can: (permission) => canMock(permission),

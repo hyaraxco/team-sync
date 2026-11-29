@@ -1,7 +1,7 @@
 <script setup>
 import { Building, Calendar, Edit, Share, Users } from "lucide-vue-next";
 import { RouterLink } from "vue-router";
-import _ from "lodash";
+import { capitalize } from "@/utils/formatUtils";
 import { formatToClientTimezone } from "@/helpers/format";
 
 defineProps({
@@ -38,7 +38,7 @@ defineProps({
                     </div>
                     <div class="flex items-center gap-2">
                         <Building class="w-4 h-4"></Building>
-                        <span>{{ _.capitalize(team.department) }}</span>
+                        <span>{{ capitalize(team.department) }}</span>
                     </div>
                     <div class="flex items-center gap-2">
                         <Calendar class="w-4 h-4"></Calendar>

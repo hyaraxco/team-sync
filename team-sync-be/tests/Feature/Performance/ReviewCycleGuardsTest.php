@@ -2,11 +2,13 @@
 
 namespace Tests\Feature\Performance;
 
+use App\Interfaces\PerformanceReviewRepositoryInterface;
 use App\Models\PerformanceReview;
 use App\Models\PerformanceReviewCycle;
 use App\Models\StaffMemberProfile;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
@@ -302,5 +304,34 @@ class ReviewCycleGuardsTest extends TestCase
 
         $response->assertStatus(422);
         $response->assertJsonPath('message', fn ($msg) => str_contains($msg, '3 associated review(s)'));
+    }
+
+    public function test_update_and_delete_cycle_do_not_eager_load_review_relations(): void
+    {
+        $hr = $this->actingAsHr();
+
+        $cycle = PerformanceReviewCycle::factory()->draft()->create([
+            'created_by' => $hr->id,
+        ]);
+
+        $repo = app(PerformanceReviewRepositoryInterface::class);
+
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        try {
+            $repo->updateCycle($cycle->id, ['name' => 'Updated Without Eager Load']);
+            $repo->deleteCycle($cycle->id);
+            $queries = DB::getQueryLog();
+        } finally {
+            DB::disableQueryLog();
+        }
+
+        $sqlList = array_map(fn ($q) => strtolower($q['query']), $queries);
+        foreach ($sqlList as $sql) {
+            $this->assertStringNotContainsString('staff_member_profiles', $sql);
+            $this->assertStringNotContainsString('job_information', $sql);
+            $this->assertStringNotContainsString('from "users"', $sql);
+        }
+        $this->assertLessThanOrEqual(6, count($queries));
     }
 }

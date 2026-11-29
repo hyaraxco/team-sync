@@ -1,4 +1,12 @@
-import { startCase } from "lodash";
+const toStartCase = (value) =>
+    String(value)
+        .replace(/([a-z\d])([A-Z])/g, "$1 $2")
+        .replace(/[_-]+/g, " ")
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean)
+        .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+        .join(" ");
 
 /**
  * Get attendance/leave request status badge configuration
@@ -38,7 +46,7 @@ export const getAttendanceStatusText = (status) => {
  */
 export const formatLeaveType = (leaveType) => {
     if (!leaveType) return "";
-    return startCase(leaveType.replace(/_/g, " "));
+    return toStartCase(leaveType);
 };
 
 /**
@@ -47,5 +55,5 @@ export const formatLeaveType = (leaveType) => {
  */
 export const formatStatus = (status) => {
     if (!status) return "";
-    return startCase(status.replace(/_/g, " "));
+    return toStartCase(status);
 };

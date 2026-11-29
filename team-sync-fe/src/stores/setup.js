@@ -123,6 +123,11 @@ export const useSetupStore = defineStore("setup", {
                 this.currentLicense = response.data.data;
                 return response.data.data;
             } catch (error) {
+                if (error?.response?.status === 404) {
+                    this.currentLicense = null;
+                    this.error = null;
+                    return null;
+                }
                 this.error = handleError(error);
                 throw error;
             } finally {

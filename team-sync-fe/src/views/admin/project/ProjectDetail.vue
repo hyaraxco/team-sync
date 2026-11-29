@@ -23,7 +23,7 @@ import router from "@/router";
 import { onMounted, ref, computed } from "vue";
 import { formatDate, calculateDuration } from "@/utils/dateUtils";
 import { DEFAULT_AVATAR } from "@/helpers/format";
-import { formatRupiah } from "@/utils/formatUtils";
+import { formatRupiah, capitalize } from "@/utils/formatUtils";
 import {
     getPriorityColor,
     getProjectStatusColor,
@@ -31,7 +31,6 @@ import {
     TASK_STATUS_ORDER,
     TASK_STATUS_LABELS,
 } from "@/utils/badgeUtils";
-import _ from "lodash";
 import TaskBoard from "@/components/admin/project/detail/TaskBoard.vue";
 import EmptyState from "@/components/common/EmptyState.vue";
 import AnimatedValue from "@/components/common/AnimatedValue.vue";
@@ -245,13 +244,13 @@ onMounted(async () => {
                         class="px-3 py-1 rounded-full text-base font-semibold"
                         :class="getProjectStatusColor(project.status)"
                     >
-                        {{ _.capitalize(project.status) }}
+                        {{ capitalize(project.status) }}
                     </div>
                     <div
                         class="px-3 py-1 rounded-full text-base font-semibold"
                         :class="getPriorityColor(project.priority)"
                     >
-                        {{ _.capitalize(project.priority) }}
+                        {{ capitalize(project.priority) }}
                     </div>
                 </div>
             </div>
