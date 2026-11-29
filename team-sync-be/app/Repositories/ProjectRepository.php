@@ -156,6 +156,11 @@ class ProjectRepository implements ProjectRepositoryInterface
             $this->assignTeams($project->id, $data['teams'] ?? []);
             $this->createTasksFromTemplate($project->id, $data['task_template'] ?? null);
 
+            $leaderId = $project->project_leader_id ? (int) $project->project_leader_id : null;
+            if ($leaderId) {
+                $this->reindexProfileIdsAfterCommit([$leaderId]);
+            }
+
             $this->clearStatisticsCache();
 
             DB::afterCommit(function () use ($project, $actorUserId, $actorName) {
@@ -181,6 +186,8 @@ class ProjectRepository implements ProjectRepositoryInterface
             $project = $this->getById($id);
             $previousStatus = (string) $project->status;
 
+            $previousLeaderId = $project->project_leader_id ? (int) $project->project_leader_id : null;
+
             $projectDto = ProjectDto::fromArrayForUpdate($data, $project);
             $project->update($projectDto->toArray());
 
@@ -193,7 +200,14 @@ class ProjectRepository implements ProjectRepositoryInterface
                 $project->update(['photo' => $photoPath]);
             }
 
-            $this->assignTeams($project->id, $data['teams'] ?? []);
+            if (array_key_exists('teams', $data)) {
+                $this->assignTeams($project->id, $data['teams'] ?? []);
+            }
+
+            $newLeaderId = $project->project_leader_id ? (int) $project->project_leader_id : null;
+            if ($previousLeaderId !== $newLeaderId) {
+                $this->reindexProfileIdsAfterCommit(array_filter([$previousLeaderId, $newLeaderId]));
+            }
 
             $this->clearStatisticsCache();
 
@@ -218,11 +232,21 @@ class ProjectRepository implements ProjectRepositoryInterface
         return DB::transaction(function () use ($id) {
             $project = $this->getById($id);
 
+            $leaderId = $project->project_leader_id ? (int) $project->project_leader_id : null;
+            $teamIds = $project->teams()->pluck('teams.id')->all();
+            $teamProfileIds = $this->resolveTeamMemberProfileIds($teamIds);
+            $affectedProfileIds = array_values(array_unique(array_filter(array_merge(
+                $leaderId ? [$leaderId] : [],
+                $teamProfileIds
+            ))));
+
             if ($project->photo && Storage::disk('public')->exists($project->photo)) {
                 Storage::disk('public')->delete($project->photo);
             }
 
             $project->delete();
+
+            $this->reindexProfileIdsAfterCommit($affectedProfileIds);
 
             $this->clearStatisticsCache();
 
@@ -377,8 +401,12 @@ class ProjectRepository implements ProjectRepositoryInterface
     {
         $project = Project::findOrFail($projectId);
 
+        $oldTeamIds = $project->teams()->pluck('teams.id')->all();
+
         if (empty($teamIds)) {
             $project->teams()->sync([]);
+            $affectedProfileIds = $this->resolveTeamMemberProfileIds($oldTeamIds);
+            $this->reindexProfileIdsAfterCommit($affectedProfileIds);
 
             return;
         }
@@ -389,6 +417,40 @@ class ProjectRepository implements ProjectRepositoryInterface
         }
 
         $project->teams()->sync($syncPayload);
+
+        $affectedTeamIds = array_unique(array_merge($oldTeamIds, $teamIds));
+        $affectedProfileIds = $this->resolveTeamMemberProfileIds($affectedTeamIds);
+        $this->reindexProfileIdsAfterCommit($affectedProfileIds);
+    }
+
+    private function resolveTeamMemberProfileIds(array $teamIds): array
+    {
+        if (empty($teamIds)) {
+            return [];
+        }
+
+        return StaffMemberProfile::query()
+            ->where(function ($q) use ($teamIds) {
+                $q->whereHas('teamMembers', function ($tmQ) use ($teamIds) {
+                    $tmQ->whereIn('team_id', $teamIds)->whereNull('left_at');
+                })->orWhereHas('jobInformation', function ($jiQ) use ($teamIds) {
+                    $jiQ->whereIn('team_id', $teamIds);
+                });
+            })
+            ->pluck('id')
+            ->all();
+    }
+
+    private function reindexProfileIdsAfterCommit(array $profileIds): void
+    {
+        $uniqueIds = array_values(array_unique(array_filter(array_map('intval', $profileIds))));
+        if (empty($uniqueIds)) {
+            return;
+        }
+
+        DB::afterCommit(function () use ($uniqueIds) {
+            StaffMemberProfile::whereIn('id', $uniqueIds)->get()->searchable();
+        });
     }
 
     private function createTasksFromTemplate(int $projectId, ?string $taskTemplate): void

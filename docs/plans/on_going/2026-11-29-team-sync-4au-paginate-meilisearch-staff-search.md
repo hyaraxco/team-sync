@@ -2,8 +2,8 @@
 
 Status: TESTING
 Ticket: team-sync-4au
-Branch: fix/team-sync-4au-filtered-staff-search
-Base: origin/main at bd38440431c11f652fa6d8fc41aa182182ab8006
+Branch: fix/team-sync-4au-project-index-sync
+Base: origin/main at 7a7c500521e9b22ffc70139d8445a93ea0c2d8b2
 
 ## Scope
 
@@ -11,9 +11,12 @@ Base: origin/main at bd38440431c11f652fa6d8fc41aa182182ab8006
 - `team-sync-be/app/Models/StaffMemberProfile.php`: include numeric `created_at` timestamp, `status`, `employment_type`, `work_location`, and `project_ids` (from led projects and active team memberships) in `toSearchableArray()`.
 - `team-sync-be/app/Models/JobInformation.php`: add `$touches = ['staffMember']` to auto-sync Scout on job info mutations.
 - `team-sync-be/app/Models/TeamMember.php`: add `$touches = ['staffMember']` to auto-sync Scout on team membership mutations.
-- `team-sync-be/config/scout.php`: configure Meilisearch `sortableAttributes` (`created_at`) and `filterableAttributes` (`status`, `employment_type`, `work_location`, `project_ids`).
+- `team-sync-be/app/Repositories/ProjectRepository.php`: invalidate and reindex affected StaffMemberProfiles after commit for project creation, update, deletion, and team assignment (attach/detach).
+- `team-sync-be/app/Services/ProjectMembershipService.php`: invalidate and reindex old and new project leaders after commit upon leader reassignment.
+- `team-sync-be/config/scout.php`: configure Scout `'after_commit' => true`, Meilisearch `sortableAttributes` (`created_at`) and `filterableAttributes` (`status`, `employment_type`, `work_location`, `project_ids`).
 - `team-sync-be/tests/Unit/Models/StaffMemberProfileTest.php`: update searchable array test.
 - `team-sync-be/tests/Feature/StaffMember/StaffMemberProfileSearchPaginationTest.php`: regression tests for broad and all filtered searches (`status`, `employment_type`, `work_location`, `project_id`), asserting `keysCalls === 0` and `created_at DESC` ordered models across page boundaries.
+- `team-sync-be/tests/Feature/StaffMember/StaffMemberProjectIndexInvalidationTest.php`: regression tests for project create/update/delete, team attach/detach, leader reassignment, and transaction rollback index safety.
 - This plan document.
 
 ## Acceptance Criteria
