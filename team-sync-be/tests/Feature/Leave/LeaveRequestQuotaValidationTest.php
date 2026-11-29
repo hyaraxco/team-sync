@@ -115,6 +115,32 @@ class LeaveRequestQuotaValidationTest extends TestCase
             ->assertJsonPath('success', false);
     }
 
+    public function test_store_allows_request_that_reaches_annual_leave_quota_exactly(): void
+    {
+        $employee = $this->createEmployee('full_time');
+
+        LeaveRequest::create([
+            'staff_member_id' => $employee->id,
+            'leave_type' => 'annual_leave',
+            'start_date' => '2026-04-13',
+            'end_date' => '2026-04-27',
+            'total_days' => 11,
+            'reason' => 'Prior leave',
+            'status' => 'approved',
+        ]);
+
+        $response = $this->postJson('/api/v1/leave-requests', [
+            'leave_type' => 'annual_leave',
+            'start_date' => '2026-04-28',
+            'end_date' => '2026-04-28',
+            'reason' => 'Final quota day',
+            'emergency_contact' => '08123456789',
+        ]);
+
+        $response->assertCreated()
+            ->assertJsonPath('success', true);
+    }
+
     public function test_store_allows_valid_leave_within_quota(): void
     {
         $employee = $this->createEmployee('full_time');
