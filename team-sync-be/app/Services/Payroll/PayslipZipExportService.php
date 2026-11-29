@@ -36,13 +36,8 @@ class PayslipZipExportService
         try {
             $zip = $this->createZip();
 
-            if (! is_dir(dirname($zipPath))) {
-                mkdir(dirname($zipPath), 0755, true);
-            }
-
-            if (! is_dir($tempDir)) {
-                mkdir($tempDir, 0755, true);
-            }
+            $this->ensureDirectory(dirname($zipPath));
+            $this->ensureDirectory($tempDir);
 
             if ($zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
                 return false;
@@ -106,9 +101,30 @@ class PayslipZipExportService
         return new ZipArchive;
     }
 
+    protected function ensureDirectory(string $directory): void
+    {
+        if (! is_dir($directory) && ! $this->createDirectory($directory) && ! is_dir($directory)) {
+            throw new RuntimeException('Unable to create payroll PDF export directory.');
+        }
+    }
+
+    protected function createDirectory(string $directory): bool
+    {
+        try {
+            return @mkdir($directory, 0755, true);
+        } catch (\ErrorException) {
+            return false;
+        }
+    }
+
+    protected function writeFile(string $path, string $pdf): int|false
+    {
+        return file_put_contents($path, $pdf);
+    }
+
     protected function writeTempFile(string $path, string $pdf): void
     {
-        if (file_put_contents($path, $pdf) === false) {
+        if ($this->writeFile($path, $pdf) !== strlen($pdf)) {
             throw new RuntimeException('Unable to write temporary payslip PDF.');
         }
     }
