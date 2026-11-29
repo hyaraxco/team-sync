@@ -537,8 +537,8 @@ class StaffMemberProfileRepository implements StaffMemberProfileRepositoryInterf
 
         return cache()->remember($cacheKey, CacheConstants::ONE_HOUR, function () {
             $lastWeekEnd = now()->subWeek()->endOfWeek();
-            $currentMonth = now()->month;
-            $currentYear = now()->year;
+            $monthStart = now()->startOfMonth()->toDateTimeString();
+            $monthEnd = now()->endOfMonth()->toDateTimeString();
 
             // Single optimized query for employee counts
             $employeeStats = DB::table('staff_member_profiles')
@@ -546,8 +546,7 @@ class StaffMemberProfileRepository implements StaffMemberProfileRepositoryInterf
                 ->selectRaw("
                     COUNT(DISTINCT staff_member_profiles.id) as total,
                     COUNT(DISTINCT CASE
-                        WHEN MONTH(staff_member_profiles.created_at) = ?
-                        AND YEAR(staff_member_profiles.created_at) = ?
+                        WHEN staff_member_profiles.created_at BETWEEN ? AND ?
                         THEN staff_member_profiles.id
                     END) as added_this_month,
                     COUNT(DISTINCT CASE
@@ -570,8 +569,8 @@ class StaffMemberProfileRepository implements StaffMemberProfileRepositoryInterf
                     END) as on_leave_last_week,
                     AVG(job_information.monthly_salary) as average_salary
                 ", [
-                    $currentMonth,
-                    $currentYear,
+                    $monthStart,
+                    $monthEnd,
                     $lastWeekEnd,
                     $lastWeekEnd,
                 ])

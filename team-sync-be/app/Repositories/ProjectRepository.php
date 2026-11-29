@@ -261,20 +261,23 @@ class ProjectRepository implements ProjectRepositoryInterface
 
         // Cache for 1 hour
         return cache()->remember($cacheKey, CacheConstants::ONE_HOUR, function () {
+            $monthStart = now()->startOfMonth()->toDateTimeString();
+            $monthEnd = now()->endOfMonth()->toDateTimeString();
+
             // Get all project statistics in a single optimized query
             $projectStats = Project::selectRaw('
                 COUNT(*) as total,
                 COUNT(CASE WHEN status = ? THEN 1 END) as active,
                 COUNT(CASE WHEN status = ? THEN 1 END) as completed,
                 COUNT(CASE WHEN status = ? THEN 1 END) as on_hold,
-                COUNT(CASE WHEN YEAR(created_at) = ? AND MONTH(created_at) = ? THEN 1 END) as added_this_month,
+                COUNT(CASE WHEN created_at BETWEEN ? AND ? THEN 1 END) as added_this_month,
                 COUNT(CASE WHEN status = ? AND created_at <= ? THEN 1 END) as active_last_week
             ', [
                 'active',
                 'completed',
                 'on_hold',
-                now()->year,
-                now()->month,
+                $monthStart,
+                $monthEnd,
                 'active',
                 now()->subWeek()->endOfWeek(),
             ])->first();
@@ -285,14 +288,13 @@ class ProjectRepository implements ProjectRepositoryInterface
                     COUNT(*) as total_tasks,
                     COUNT(CASE WHEN status = ? THEN 1 END) as completed_tasks,
                     COUNT(CASE WHEN status = ? THEN 1 END) as in_progress_tasks,
-                    COUNT(CASE WHEN YEAR(created_at) = ? AND MONTH(created_at) = ? THEN 1 END) as tasks_this_month
+                    COUNT(CASE WHEN created_at BETWEEN ? AND ? THEN 1 END) as tasks_this_month
                 ', [
                     'done',
                     'in_progress',
-                    now()->year,
-                    now()->month,
+                    $monthStart,
+                    $monthEnd,
                 ])->first();
-
             $totalProjects = $projectStats->total;
             $activeProjects = $projectStats->active;
             $activeProjectsLastWeek = $projectStats->active_last_week;

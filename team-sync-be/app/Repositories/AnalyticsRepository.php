@@ -6,6 +6,8 @@ use App\Constants\CacheConstants;
 use App\Enums\PayrollStatus;
 use App\Enums\ProjectStatus;
 use App\Interfaces\AnalyticsRepositoryInterface;
+use App\Models\Team;
+use App\Support\SqlCompat;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -166,22 +168,27 @@ class AnalyticsRepository implements AnalyticsRepositoryInterface
             ->values()->all();
 
         // ── Age Distribution ────────────────────────────────────────────
+        $todayLiteral = "'".Carbon::today()->toDateString()."'";
+        $ageYears = SqlCompat::yearDiffExpression('date_of_birth', $todayLiteral);
+        $tenureMonths = SqlCompat::monthDiffExpression('start_date', $todayLiteral);
+        $tenureYears = SqlCompat::yearDiffExpression('start_date', $todayLiteral);
+
         $ageDistribution = DB::table('staff_member_profiles')
             ->whereIn('id', $filteredEmployeeIds)
             ->whereNotNull('date_of_birth')
             ->selectRaw("
                     CASE
-                        WHEN TIMESTAMPDIFF(YEAR, date_of_birth, CURDATE()) < 25 THEN '<25'
-                        WHEN TIMESTAMPDIFF(YEAR, date_of_birth, CURDATE()) BETWEEN 25 AND 30 THEN '25-30'
-                        WHEN TIMESTAMPDIFF(YEAR, date_of_birth, CURDATE()) BETWEEN 31 AND 35 THEN '31-35'
-                        WHEN TIMESTAMPDIFF(YEAR, date_of_birth, CURDATE()) BETWEEN 36 AND 40 THEN '36-40'
-                        WHEN TIMESTAMPDIFF(YEAR, date_of_birth, CURDATE()) BETWEEN 41 AND 50 THEN '41-50'
+                        WHEN {$ageYears} < 25 THEN '<25'
+                        WHEN {$ageYears} BETWEEN 25 AND 30 THEN '25-30'
+                        WHEN {$ageYears} BETWEEN 31 AND 35 THEN '31-35'
+                        WHEN {$ageYears} BETWEEN 36 AND 40 THEN '36-40'
+                        WHEN {$ageYears} BETWEEN 41 AND 50 THEN '41-50'
                         ELSE '50+'
                     END as age_range,
                     COUNT(*) as count
                 ")
             ->groupBy('age_range')
-            ->orderByRaw("FIELD(age_range, '<25', '25-30', '31-35', '36-40', '41-50', '50+')")
+            ->orderByRaw("CASE age_range WHEN '<25' THEN 1 WHEN '25-30' THEN 2 WHEN '31-35' THEN 3 WHEN '36-40' THEN 4 WHEN '41-50' THEN 5 WHEN '50+' THEN 6 ELSE 7 END")
             ->get()
             ->map(fn ($r) => ['range' => $r->age_range, 'count' => (int) $r->count])
             ->values()->all();
@@ -192,16 +199,16 @@ class AnalyticsRepository implements AnalyticsRepositoryInterface
             ->whereNotNull('start_date')
             ->selectRaw("
                     CASE
-                        WHEN TIMESTAMPDIFF(MONTH, start_date, CURDATE()) < 6 THEN '<6 months'
-                        WHEN TIMESTAMPDIFF(MONTH, start_date, CURDATE()) BETWEEN 6 AND 12 THEN '6-12 months'
-                        WHEN TIMESTAMPDIFF(YEAR, start_date, CURDATE()) BETWEEN 1 AND 2 THEN '1-2 years'
-                        WHEN TIMESTAMPDIFF(YEAR, start_date, CURDATE()) BETWEEN 3 AND 5 THEN '3-5 years'
+                        WHEN {$tenureMonths} < 6 THEN '<6 months'
+                        WHEN {$tenureMonths} BETWEEN 6 AND 12 THEN '6-12 months'
+                        WHEN {$tenureYears} BETWEEN 1 AND 2 THEN '1-2 years'
+                        WHEN {$tenureYears} BETWEEN 3 AND 5 THEN '3-5 years'
                         ELSE '5+ years'
                     END as tenure_range,
                     COUNT(*) as count
                 ")
             ->groupBy('tenure_range')
-            ->orderByRaw("FIELD(tenure_range, '<6 months', '6-12 months', '1-2 years', '3-5 years', '5+ years')")
+            ->orderByRaw("CASE tenure_range WHEN '<6 months' THEN 1 WHEN '6-12 months' THEN 2 WHEN '1-2 years' THEN 3 WHEN '3-5 years' THEN 4 WHEN '5+ years' THEN 5 ELSE 6 END")
             ->get()
             ->map(fn ($r) => ['range' => $r->tenure_range, 'count' => (int) $r->count])
             ->values()->all();
@@ -281,12 +288,15 @@ class AnalyticsRepository implements AnalyticsRepositoryInterface
      */
     private function getAttendanceRateAndStatus(array $filteredEmployeeIds, string $startDate, string $endDate): array
     {
+        $month = SqlCompat::monthExpression('date');
+        $week = SqlCompat::isoWeekExpression('date');
+
         // ── Monthly Attendance Rate Trend ────────────────────────────────
         $monthlyTrend = DB::table('attendances')
             ->whereIn('staff_member_id', $filteredEmployeeIds)
             ->whereBetween('date', [$startDate, $endDate])
             ->selectRaw("
-                    DATE_FORMAT(date, '%Y-%m') as month_key,
+                    {$month} as month_key,
                     COUNT(*) as total_records,
                     COUNT(CASE WHEN status = 'present' THEN 1 END) as present_count,
                     COUNT(CASE WHEN status = 'late' THEN 1 END) as late_count,
@@ -341,11 +351,11 @@ class AnalyticsRepository implements AnalyticsRepositoryInterface
             ->whereIn('staff_member_id', $filteredEmployeeIds)
             ->whereBetween('date', [$startDate, $endDate])
             ->where('status', 'late')
-            ->selectRaw('
-                    YEARWEEK(date, 1) as week_key,
+            ->selectRaw("
+                    {$week} as week_key,
                     MIN(date) as week_start,
                     COUNT(*) as late_count
-                ')
+                ")
             ->groupBy('week_key')
             ->orderBy('week_key')
             ->get()
@@ -363,7 +373,7 @@ class AnalyticsRepository implements AnalyticsRepositoryInterface
             ->whereNotNull('worked_minutes')
             ->where('worked_minutes', '>', 0)
             ->selectRaw("
-                    DATE_FORMAT(date, '%Y-%m') as month_key,
+                    {$month} as month_key,
                     ROUND(AVG(worked_minutes) / 60, 1) as avg_hours
                 ")
             ->groupBy('month_key')
@@ -390,13 +400,17 @@ class AnalyticsRepository implements AnalyticsRepositoryInterface
      */
     private function getAttendanceComplianceMetrics(array $filteredEmployeeIds, string $startDate, string $endDate): array
     {
+        $dateMonth = SqlCompat::monthExpression('date');
+        $mismatchMonth = SqlCompat::monthExpression('mismatch_date');
+        $correctionMonth = SqlCompat::monthExpression('created_at');
+
         // ── Work Mode Distribution (monthly stacked) ────────────────────
         $workModeTrend = DB::table('attendances')
             ->whereIn('staff_member_id', $filteredEmployeeIds)
             ->whereBetween('date', [$startDate, $endDate])
             ->whereNotNull('actual_work_mode')
             ->selectRaw("
-                    DATE_FORMAT(date, '%Y-%m') as month_key,
+                    {$dateMonth} as month_key,
                     actual_work_mode,
                     COUNT(*) as count
                 ")
@@ -449,7 +463,7 @@ class AnalyticsRepository implements AnalyticsRepositoryInterface
             ->whereIn('staff_member_id', $filteredEmployeeIds)
             ->whereBetween('mismatch_date', [$startDate, $endDate])
             ->selectRaw("
-                    DATE_FORMAT(mismatch_date, '%Y-%m') as month_key,
+                    {$mismatchMonth} as month_key,
                     COUNT(*) as total,
                     COUNT(CASE WHEN status = 'resolved' THEN 1 END) as resolved
                 ")
@@ -469,7 +483,7 @@ class AnalyticsRepository implements AnalyticsRepositoryInterface
             ->whereIn('staff_member_id', $filteredEmployeeIds)
             ->whereBetween('created_at', [$startDate, $endDate])
             ->selectRaw("
-                    DATE_FORMAT(created_at, '%Y-%m') as month_key,
+                    {$correctionMonth} as month_key,
                     COUNT(*) as total,
                     COUNT(CASE WHEN status = 'approved' THEN 1 END) as approved,
                     COUNT(CASE WHEN status = 'rejected' THEN 1 END) as rejected,
@@ -513,12 +527,14 @@ class AnalyticsRepository implements AnalyticsRepositoryInterface
             $end = $parsed['end'];
             $filteredEmployeeIds = $this->getFilteredEmployeeIds($department, null);
 
+            $month = SqlCompat::monthExpression('start_date');
+
             // ── Leave Requests by Month ──────────────────────────────────────
             $monthlyTrend = DB::table('leave_requests')
                 ->whereIn('staff_member_id', $filteredEmployeeIds)
                 ->whereBetween('start_date', [$start->toDateString(), $end->toDateString()])
                 ->selectRaw("
-                    DATE_FORMAT(start_date, '%Y-%m') as month_key,
+                    {$month} as month_key,
                     COUNT(*) as total,
                     COUNT(CASE WHEN status = 'approved' THEN 1 END) as approved,
                     COUNT(CASE WHEN status = 'rejected' THEN 1 END) as rejected,
@@ -675,6 +691,8 @@ class AnalyticsRepository implements AnalyticsRepositoryInterface
             $end = $parsed['end'];
             $filteredEmployeeIds = $this->getFilteredEmployeeIds($department, null);
 
+            $month = SqlCompat::monthExpression('payrolls.salary_month');
+
             // ── Total Payroll Cost Trend ─────────────────────────────────────
             $costTrend = DB::table('payroll_details')
                 ->join('payrolls', 'payrolls.id', '=', 'payroll_details.payroll_id')
@@ -682,7 +700,7 @@ class AnalyticsRepository implements AnalyticsRepositoryInterface
                 ->whereIn('payrolls.status', [PayrollStatus::APPROVED->value, PayrollStatus::PAID->value])
                 ->whereBetween('payrolls.salary_month', [$start->toDateString(), $end->toDateString()])
                 ->selectRaw("
-                    DATE_FORMAT(payrolls.salary_month, '%Y-%m') as month_key,
+                    {$month} as month_key,
                     COALESCE(SUM(payroll_details.final_salary), 0) as total_salary,
                     COALESCE(SUM(payroll_details.deduction_amount), 0) as total_deductions,
                     COUNT(DISTINCT payroll_details.staff_member_id) as employee_count,
@@ -718,7 +736,7 @@ class AnalyticsRepository implements AnalyticsRepositoryInterface
                     COUNT(*) as count
                 ")
                 ->groupBy('salary_range')
-                ->orderByRaw("FIELD(salary_range, '<3M', '3-5M', '5-8M', '8-12M', '12-20M', '20M+')")
+                ->orderByRaw("CASE salary_range WHEN '<3M' THEN 1 WHEN '3-5M' THEN 2 WHEN '5-8M' THEN 3 WHEN '8-12M' THEN 4 WHEN '12-20M' THEN 5 WHEN '20M+' THEN 6 ELSE 7 END")
                 ->get()
                 ->map(fn ($r) => ['range' => $r->salary_range, 'count' => (int) $r->count])
                 ->values()->all();
@@ -730,7 +748,7 @@ class AnalyticsRepository implements AnalyticsRepositoryInterface
                 ->whereIn('payrolls.status', [PayrollStatus::APPROVED->value, PayrollStatus::PAID->value])
                 ->whereBetween('payrolls.salary_month', [$start->toDateString(), $end->toDateString()])
                 ->selectRaw("
-                    DATE_FORMAT(payrolls.salary_month, '%Y-%m') as month_key,
+                    {$month} as month_key,
                     COALESCE(SUM(payroll_details.pph21_amount), 0) as pph21,
                     COALESCE(SUM(payroll_details.bpjs_tk_employee + payroll_details.bpjs_tk_employer), 0) as bpjs_tk,
                     COALESCE(SUM(payroll_details.bpjs_kes_employee + payroll_details.bpjs_kes_employer), 0) as bpjs_kes
@@ -813,6 +831,8 @@ class AnalyticsRepository implements AnalyticsRepositoryInterface
             $start = $parsed['start'];
             $end = $parsed['end'];
 
+            $month = SqlCompat::monthExpression('project_task_status_logs.changed_at');
+
             // ── Task Velocity (tasks completed per month) ───────────────────
             $taskVelocity = DB::table('project_task_status_logs')
                 ->join('project_tasks', 'project_tasks.id', '=', 'project_task_status_logs.project_task_id')
@@ -820,7 +840,7 @@ class AnalyticsRepository implements AnalyticsRepositoryInterface
                 ->whereBetween('project_task_status_logs.changed_at', [$start->toDateString(), $end->toDateString()])
                 ->when($projectId, fn ($q) => $q->where('project_tasks.project_id', $projectId))
                 ->selectRaw("
-                    DATE_FORMAT(project_task_status_logs.changed_at, '%Y-%m') as month_key,
+                    {$month} as month_key,
                     COUNT(*) as completed_count
                 ")
                 ->groupBy('month_key')
@@ -1055,20 +1075,30 @@ class AnalyticsRepository implements AnalyticsRepositoryInterface
         $start = $parsed['start'];
         $end = $parsed['end'];
 
+        $dayOfWeek = SqlCompat::dayOfWeekExpression('date');
+        $dayNames = [
+            1 => 'Sunday',
+            2 => 'Monday',
+            3 => 'Tuesday',
+            4 => 'Wednesday',
+            5 => 'Thursday',
+            6 => 'Friday',
+            7 => 'Saturday',
+        ];
+
         $patterns = DB::table('attendances')
             ->whereBetween('date', [$start->toDateString(), $end->toDateString()])
             ->selectRaw("
-                DAYNAME(date) as day_name,
-                DAYOFWEEK(date) as day_number,
+                {$dayOfWeek} as day_number,
                 COUNT(*) as total_records,
                 COUNT(CASE WHEN status IN ('present', 'late', 'half_day') THEN 1 END) as attended,
                 COUNT(CASE WHEN status = 'late' THEN 1 END) as late_count
             ")
-            ->groupBy('day_name', 'day_number')
+            ->groupBy('day_number')
             ->orderBy('day_number')
             ->get()
             ->map(fn ($r) => [
-                'day' => $r->day_name,
+                'day' => $dayNames[(int) $r->day_number] ?? '',
                 'attendance_rate' => $r->total_records > 0 ? round(($r->attended / $r->total_records) * 100, 2) : 0,
                 'late_rate' => $r->attended > 0 ? round(($r->late_count / $r->attended) * 100, 2) : 0,
             ])
@@ -1148,13 +1178,16 @@ class AnalyticsRepository implements AnalyticsRepositoryInterface
         $start = $parsed['start'];
         $end = $parsed['end'];
 
+        $month = SqlCompat::monthExpression('start_date');
+        $dayDiff = SqlCompat::dateDiffDaysExpression('start_date', 'end_date');
+
         $peaks = DB::table('leave_requests')
             ->whereBetween('start_date', [$start->toDateString(), $end->toDateString()])
             ->where('status', 'approved')
             ->selectRaw("
-                DATE_FORMAT(start_date, '%Y-%m') as month,
+                {$month} as month,
                 COUNT(*) as request_count,
-                SUM(DATEDIFF(end_date, start_date) + 1) as total_days
+                SUM({$dayDiff} + 1) as total_days
             ")
             ->groupBy('month')
             ->orderBy('month')
@@ -1355,7 +1388,7 @@ class AnalyticsRepository implements AnalyticsRepositoryInterface
 
     public function managerCanReadPerformanceScope(int $userId, int $teamId, ?int $staffMemberId): bool
     {
-        $team = \App\Models\Team::query()->where('team_lead_id', $userId)->find($teamId);
+        $team = Team::query()->where('team_lead_id', $userId)->find($teamId);
         if (! $team) {
             return false;
         }
@@ -1768,11 +1801,14 @@ class AnalyticsRepository implements AnalyticsRepositoryInterface
 
     private function getTrendData(array $filteredEmployeeIds, Carbon $start, Carbon $end): array
     {
+        $attMonth = SqlCompat::monthExpression('date');
+        $payrollMonth = SqlCompat::monthExpression('payrolls.salary_month');
+
         $attendanceTrend = DB::table('attendances')
             ->whereIn('staff_member_id', $filteredEmployeeIds)
             ->whereBetween('date', [$start->toDateString(), $end->toDateString()])
             ->selectRaw("
-                DATE_FORMAT(date, '%Y-%m') as month_key,
+                {$attMonth} as month_key,
                 COUNT(*) as total_records,
                 COUNT(CASE WHEN status IN ('present', 'late', 'half_day') THEN 1 END) as attended_records
             ")
@@ -1787,7 +1823,7 @@ class AnalyticsRepository implements AnalyticsRepositoryInterface
             ->whereIn('payrolls.status', [PayrollStatus::APPROVED->value, PayrollStatus::PAID->value])
             ->whereBetween('payrolls.salary_month', [$start->toDateString(), $end->toDateString()])
             ->selectRaw("
-                DATE_FORMAT(payrolls.salary_month, '%Y-%m') as month_key,
+                {$payrollMonth} as month_key,
                 COALESCE(SUM(payroll_details.deduction_amount), 0) as total_deductions
             ")
             ->groupBy('month_key')
@@ -1805,7 +1841,7 @@ class AnalyticsRepository implements AnalyticsRepositoryInterface
             ->whereIn('payrolls.status', [PayrollStatus::APPROVED->value, PayrollStatus::PAID->value])
             ->whereBetween('payrolls.salary_month', [$start->toDateString(), $end->toDateString()])
             ->selectRaw("
-                DATE_FORMAT(payrolls.salary_month, '%Y-%m') as month_key,
+                {$payrollMonth} as month_key,
                 COALESCE(SUM(payroll_details.final_salary), 0) as salary,
                 COALESCE(SUM(payroll_details.pph21_amount), 0) as tax,
                 COALESCE(SUM(
@@ -1871,20 +1907,6 @@ class AnalyticsRepository implements AnalyticsRepositoryInterface
         });
     }
 
-    private function monthExpression(string $column): string
-    {
-        return DB::connection()->getDriverName() === 'sqlite'
-            ? "strftime('%Y-%m', {$column})"
-            : "DATE_FORMAT({$column}, '%Y-%m')";
-    }
-
-    private function elapsedHoursExpression(string $start, string $end): string
-    {
-        return DB::connection()->getDriverName() === 'sqlite'
-            ? "CAST((strftime('%s', {$end}) - strftime('%s', {$start})) / 3600 AS INTEGER)"
-            : "TIMESTAMPDIFF(HOUR, {$start}, {$end})";
-    }
-
     public function getAttendanceCorrectionFrequency(string $period, ?string $department): array
     {
         $parsed = $this->parsePeriod($period);
@@ -1894,7 +1916,7 @@ class AnalyticsRepository implements AnalyticsRepositoryInterface
             $filteredEmployeeIds = $this->getFilteredEmployeeIds($department, null);
             $startDate = $parsed['start']->toDateString();
             $endDate = $parsed['end']->toDateString();
-            $month = $this->monthExpression('created_at');
+            $month = SqlCompat::monthExpression('created_at');
 
             $correctionTrend = DB::table('attendance_corrections')
                 ->whereIn('staff_member_id', $filteredEmployeeIds)
@@ -1961,8 +1983,8 @@ class AnalyticsRepository implements AnalyticsRepositoryInterface
             $filteredEmployeeIds = $this->getFilteredEmployeeIds($department, null);
             $startDate = $parsed['start']->toDateString();
             $endDate = $parsed['end']->toDateString();
-            $month = $this->monthExpression('start_date');
-            $hours = $this->elapsedHoursExpression('created_at', 'updated_at');
+            $month = SqlCompat::monthExpression('start_date');
+            $hours = SqlCompat::elapsedHoursExpression('created_at', 'updated_at');
 
             $turnaroundByMonth = DB::table('leave_requests')
                 ->whereIn('staff_member_id', $filteredEmployeeIds)
@@ -2037,7 +2059,7 @@ class AnalyticsRepository implements AnalyticsRepositoryInterface
             $filteredEmployeeIds = $this->getFilteredEmployeeIds($department, null);
             $startDate = $parsed['start']->toDateString();
             $endDate = $parsed['end']->toDateString();
-            $month = $this->monthExpression('payrolls.salary_month');
+            $month = SqlCompat::monthExpression('payrolls.salary_month');
 
             $costPerEmployee = DB::table('payroll_details')
                 ->join('payrolls', 'payrolls.id', '=', 'payroll_details.payroll_id')
@@ -2077,8 +2099,8 @@ class AnalyticsRepository implements AnalyticsRepositoryInterface
         return cache()->remember($cacheKey, CacheConstants::ONE_HOUR, function () use ($parsed) {
             $startDate = $parsed['start']->toDateString();
             $endDate = $parsed['end']->toDateString();
-            $month = $this->monthExpression('payrolls.salary_month');
-            $hours = $this->elapsedHoursExpression('payrolls.created_at', 'approval_completion.approved_at');
+            $month = SqlCompat::monthExpression('payrolls.salary_month');
+            $hours = SqlCompat::elapsedHoursExpression('payrolls.created_at', 'approval_completion.approved_at');
             $approvalCompletion = DB::table('payroll_approvals')
                 ->where('status', 'approved')
                 ->whereNotNull('approved_at')

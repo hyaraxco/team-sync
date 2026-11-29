@@ -240,15 +240,14 @@ class StaffProjectTaskAuthorizationTest extends TestCase
 
     public function test_manager_can_access_project_statistics(): void
     {
-        // Note: getStatistics uses MySQL YEAR() function which doesn't work in SQLite.
-        // This test verifies the permission middleware allows manager through.
-        // The 500 is from SQLite incompatibility, not authorization.
         Sanctum::actingAs($this->managerUser);
 
         $response = $this->getJson('/api/v1/projects/statistics');
 
-        // Manager has project-statistic permission, so should NOT get 403
-        $this->assertNotEquals(403, $response->getStatusCode());
+        $response->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('data.total', 2)
+            ->assertJsonPath('data.added_this_month', 2);
     }
 
     // ─── Finding #4: Staff without profile sees empty projects ──────────
