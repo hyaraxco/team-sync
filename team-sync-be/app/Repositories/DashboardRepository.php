@@ -13,6 +13,7 @@ use App\Models\StaffMemberProfile;
 use App\Models\Team;
 use App\Models\User;
 use App\Notifications\TeamPulseNudge;
+use App\Support\AttendanceHelper;
 use Carbon\Carbon;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -164,8 +165,14 @@ class DashboardRepository implements DashboardRepositoryInterface
         $cacheKey = CacheConstants::CACHE_KEY_DASHBOARD_STATISTICS.'employee_'.$employeeId.'_'.now()->format('Y-m-d-H');
 
         return cache()->remember($cacheKey, CacheConstants::ONE_HOUR, function () use ($employeeId) {
-            $startOfMonth = now()->startOfMonth();
-            $endOfMonth = now()->endOfMonth();
+            $employee = StaffMemberProfile::with(['company', 'jobInformation'])->find($employeeId);
+            $timezone = $employee?->company?->timezone ?? 'Asia/Jakarta';
+            $nowInTz = Carbon::now($timezone);
+            $monthStart = $nowInTz->copy()->startOfMonth();
+            $elapsedEnd = $nowInTz->copy()->endOfDay();
+
+            $startOfMonth = $monthStart->toDateString();
+            $endOfMonth = $nowInTz->copy()->endOfMonth()->toDateTimeString();
             $yesterday = Carbon::yesterday()->toDateString();
             $minutes = DB::connection()->getDriverName() === 'sqlite'
                 ? "(strftime('%s', check_out) - strftime('%s', check_in)) / 60"
@@ -188,9 +195,20 @@ class DashboardRepository implements DashboardRepositoryInterface
                 ])
                 ->first();
 
-            $totalDays = now()->daysInMonth;
+            $employmentType = AttendanceHelper::normalizeEmploymentType(
+                (string) ($employee?->jobInformation?->employment_type ?? 'full_time')
+            );
+            $scheduledWeekdays = AttendanceHelper::resolveScheduledWeekdays($employmentType);
+            $elapsedScheduledWorkDays = AttendanceHelper::countWorkingLeaveDays(
+                $employmentType,
+                $monthStart,
+                $elapsedEnd,
+                $scheduledWeekdays
+            );
             $presentDays = (int) ($attendanceStats->present_days ?? 0);
-            $attendanceRate = $totalDays > 0 ? round(($presentDays / $totalDays) * 100, 1) : 0;
+            $attendanceRate = $elapsedScheduledWorkDays > 0
+                ? round(($presentDays / $elapsedScheduledWorkDays) * 100, 1)
+                : 0;
             $totalHoursWorked = round((int) ($attendanceStats->total_minutes ?? 0) / 60, 1);
 
             $taskStats = DB::table('project_tasks')
@@ -257,9 +275,14 @@ class DashboardRepository implements DashboardRepositoryInterface
     /**
      * Clear dashboard statistics cache
      */
-    public function clearDashboardCache(): void
+    public function clearDashboardCache(?int $employeeId = null): void
     {
-        cache()->forget(CacheConstants::CACHE_KEY_DASHBOARD_STATISTICS.now()->format('Y-m-d-H'));
+        $hourKey = now()->format('Y-m-d-H');
+        cache()->forget(CacheConstants::CACHE_KEY_DASHBOARD_STATISTICS.$hourKey);
+
+        if ($employeeId !== null) {
+            cache()->forget(CacheConstants::CACHE_KEY_DASHBOARD_STATISTICS.'employee_'.$employeeId.'_'.$hourKey);
+        }
     }
 
     public function getTodayAttendanceOverview(): array

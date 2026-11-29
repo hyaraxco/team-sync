@@ -3,6 +3,8 @@
 namespace App\Repositories;
 
 use App\Interfaces\AttendanceCorrectionRepositoryInterface;
+use App\Interfaces\AttendanceRepositoryInterface;
+use App\Interfaces\DashboardRepositoryInterface;
 use App\Models\Attendance;
 use App\Models\AttendanceCorrection;
 use App\Models\User;
@@ -196,6 +198,8 @@ class AttendanceCorrectionRepository implements AttendanceCorrectionRepositoryIn
                 $this->emailService->sendAttendanceCorrectionApprovedNotification($correction);
             });
 
+            $this->clearStatisticsCache((int) $correction->staff_member_id);
+
             return $correction;
         });
     }
@@ -221,6 +225,8 @@ class AttendanceCorrectionRepository implements AttendanceCorrectionRepositoryIn
                 $this->emailService->sendAttendanceCorrectionRejectedNotification($correction);
             });
 
+            $this->clearStatisticsCache((int) $correction->staff_member_id);
+
             return $correction;
         });
     }
@@ -236,5 +242,11 @@ class AttendanceCorrectionRepository implements AttendanceCorrectionRepositoryIn
         if ($actorProfileId && (int) $correction->staff_member_id === (int) $actorProfileId) {
             throw new AuthorizationException('You cannot approve or reject your own correction request.');
         }
+    }
+
+    private function clearStatisticsCache(?int $employeeId = null): void
+    {
+        app(AttendanceRepositoryInterface::class)->clearAttendanceCache();
+        app(DashboardRepositoryInterface::class)->clearDashboardCache($employeeId);
     }
 }

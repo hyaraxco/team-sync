@@ -31,6 +31,8 @@ interface AttendanceRepositoryInterface
 
     public function getStatistics();
 
+    public function clearAttendanceCache(): void;
+
     public function getPolicyMismatchesPaginated(?string $status, int $perPage);
 
     public function acknowledgePolicyMismatch(string $id, array $data);

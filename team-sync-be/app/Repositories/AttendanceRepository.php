@@ -5,6 +5,7 @@ namespace App\Repositories;
 use App\Constants\CacheConstants;
 use App\DTOs\AttendanceDto;
 use App\Interfaces\AttendanceRepositoryInterface;
+use App\Interfaces\DashboardRepositoryInterface;
 use App\Models\Attendance;
 use App\Models\AttendancePeriod;
 use App\Models\AttendancePolicy;
@@ -272,6 +273,9 @@ class AttendanceRepository implements AttendanceRepositoryInterface
                 $this->emailService->sendAttendanceCheckedInNotification($attendance);
             });
 
+            $this->clearAttendanceCache();
+            app(DashboardRepositoryInterface::class)->clearDashboardCache((int) $profileId);
+
             return $attendance;
         });
     }
@@ -319,6 +323,9 @@ class AttendanceRepository implements AttendanceRepositoryInterface
                 $this->emailService->sendAttendanceCheckedOutNotification($attendance);
             });
 
+            $this->clearAttendanceCache();
+            app(DashboardRepositoryInterface::class)->clearDashboardCache((int) $profileId);
+
             return $attendance->load(['staffMember.user']);
         });
     }
@@ -345,6 +352,11 @@ class AttendanceRepository implements AttendanceRepositoryInterface
                 $this->emailService->sendAttendanceMismatchAcknowledgedNotification($mismatch);
             });
 
+            $this->clearAttendanceCache();
+            app(DashboardRepositoryInterface::class)->clearDashboardCache(
+                $mismatch->staff_member_id !== null ? (int) $mismatch->staff_member_id : null
+            );
+
             return $mismatch->fresh(['attendance', 'staffMember.user', 'acknowledgedBy.user', 'resolvedBy.user']);
         });
     }
@@ -370,6 +382,11 @@ class AttendanceRepository implements AttendanceRepositoryInterface
             DB::afterCommit(function () use ($mismatch) {
                 $this->emailService->sendAttendanceMismatchResolvedNotification($mismatch);
             });
+
+            $this->clearAttendanceCache();
+            app(DashboardRepositoryInterface::class)->clearDashboardCache(
+                $mismatch->staff_member_id !== null ? (int) $mismatch->staff_member_id : null
+            );
 
             return $mismatch->fresh(['attendance', 'staffMember.user', 'acknowledgedBy.user', 'resolvedBy.user']);
         });

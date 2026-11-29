@@ -13,4 +13,6 @@ interface DashboardRepositoryInterface
     public function getTeamPulse(): array;
 
     public function sendTeamPulseNudge(int $staffMemberId, ?string $message = null): array;
+
+    public function clearDashboardCache(?int $employeeId = null): void;
 }

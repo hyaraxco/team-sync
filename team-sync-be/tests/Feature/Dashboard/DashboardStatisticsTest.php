@@ -4,6 +4,7 @@ namespace Tests\Feature\Dashboard;
 
 use App\Models\Attendance;
 use App\Models\Company;
+use App\Models\HolidayCalendar;
 use App\Models\Project;
 use App\Models\ProjectTask;
 use App\Models\ProjectTeam;
@@ -211,6 +212,68 @@ class DashboardStatisticsTest extends TestCase
 
         $this->assertSame(1, $data['projects']['assigned_active']);
         $this->assertSame(1, $data['projects']['led_active']);
+    }
+
+    public function test_get_employee_statistics_calculates_rate_against_elapsed_scheduled_work_days(): void
+    {
+        [$staffUser, $staffProfile] = $this->createUserWithRoleAndProfile('staff', 'Perfect Attendance Staff');
+        $staffProfile->update(['company_id' => Company::query()->first()->id]);
+
+        // July 1-15, 2026 (Wed-Wed) has 11 Mon-Fri weekdays; 1 holiday leaves 10 elapsed scheduled work days.
+        HolidayCalendar::query()->create([
+            'date' => '2026-07-10',
+            'name' => 'Company Holiday',
+            'type' => 'company',
+            'applies_to' => null,
+        ]);
+
+        $workedDates = [
+            '2026-07-01',
+            '2026-07-02',
+            '2026-07-03',
+            '2026-07-06',
+            '2026-07-07',
+            '2026-07-08',
+            '2026-07-09',
+            '2026-07-13',
+            '2026-07-14',
+            '2026-07-15',
+        ];
+
+        foreach ($workedDates as $date) {
+            Attendance::factory()->create([
+                'staff_member_id' => $staffProfile->id,
+                'date' => $date,
+                'status' => 'present',
+                'check_in' => "{$date} 09:00:00",
+                'check_out' => "{$date} 17:00:00",
+            ]);
+        }
+
+        Sanctum::actingAs($staffUser);
+
+        $response = $this->getJson('/api/v1/dashboard/my-statistics');
+        $response->assertOk();
+
+        $data = $response->json('data');
+        $this->assertSame(10, $data['attendance']['present_days']);
+        $this->assertEquals(100.0, $data['attendance']['rate']);
+    }
+
+    public function test_get_employee_statistics_returns_zero_rate_when_zero_elapsed_scheduled_work_days(): void
+    {
+        // 2026-08-01 is a Saturday: 0 elapsed Mon-Fri work days at start of month.
+        Carbon::setTestNow('2026-08-01 05:00:00');
+
+        [$staffUser, $staffProfile] = $this->createUserWithRoleAndProfile('staff', 'Weekend Start Staff');
+        $staffProfile->update(['company_id' => Company::query()->first()->id]);
+
+        Sanctum::actingAs($staffUser);
+
+        $response = $this->getJson('/api/v1/dashboard/my-statistics');
+        $response->assertOk();
+
+        $this->assertSame(0, $response->json('data.attendance.rate'));
     }
 
     public function test_today_attendance_overview_shows_checked_in_and_absent(): void

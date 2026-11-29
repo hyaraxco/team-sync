@@ -14,6 +14,7 @@ use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RolePermissionSeeder;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Log;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\Concerns\ActivatesLicense;
 use Tests\TestCase;
@@ -172,6 +173,39 @@ class PayslipPdfGenerationTest extends TestCase
             ->assertStatus(200)
             ->assertHeader('Content-Type', 'application/pdf')
             ->assertHeader('Content-Disposition');
+    }
+
+    public function test_download_returns_generic_500_without_leaking_internals_when_pdf_rendering_fails(): void
+    {
+        $internalSecret = 'SQLSTATE[HY000]: /var/www/internal/storage/fonts/dompdf_secret.ttf failed';
+
+        $mock = $this->mock(PayslipPdfService::class);
+        $mock->shouldReceive('render')
+            ->once()
+            ->andThrow(new \RuntimeException($internalSecret));
+
+        Log::shouldReceive('error')
+            ->once()
+            ->withArgs(function (string $message, array $context) use ($internalSecret): bool {
+                return str_contains($message, 'PayslipController::download error')
+                    && str_contains($message, $internalSecret)
+                    && ($context['payslip_id'] ?? null) === $this->payslip->id
+                    && ($context['user_id'] ?? null) === $this->employee->id;
+            });
+
+        $response = $this->actingAs($this->employee)
+            ->getJson("/api/v1/payslips/{$this->payslip->id}/download");
+
+        $response->assertStatus(500)
+            ->assertExactJson([
+                'success' => false,
+                'message' => 'Internal Server Error',
+                'data' => null,
+            ]);
+
+        $this->assertStringNotContainsString($internalSecret, $response->getContent());
+        $this->assertStringNotContainsString('SQLSTATE', $response->getContent());
+        $this->assertStringNotContainsString('/var/www/internal', $response->getContent());
     }
 
     public function test_employee_cannot_download_others_payslip(): void

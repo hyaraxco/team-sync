@@ -3,6 +3,8 @@
 namespace App\Repositories;
 
 use App\DTOs\LeaveRequestDto;
+use App\Interfaces\AttendanceRepositoryInterface;
+use App\Interfaces\DashboardRepositoryInterface;
 use App\Interfaces\LeaveRequestRepositoryInterface;
 use App\Models\AttendancePeriod;
 use App\Models\JobInformation;
@@ -169,6 +171,8 @@ class LeaveRequestRepository implements LeaveRequestRepositoryInterface
                 $this->emailService->sendLeaveRequestCreatedNotification($leaveRequest);
             });
 
+            $this->clearStatisticsCache((int) $leaveRequest->staff_member_id);
+
             return $leaveRequest;
         });
     }
@@ -207,6 +211,8 @@ class LeaveRequestRepository implements LeaveRequestRepositoryInterface
                 $this->emailService->sendLeaveRequestApprovedNotification($leaveRequest);
             });
 
+            $this->clearStatisticsCache((int) $leaveRequest->staff_member_id);
+
             return $leaveRequest;
         });
     }
@@ -243,6 +249,8 @@ class LeaveRequestRepository implements LeaveRequestRepositoryInterface
             DB::afterCommit(function () use ($leaveRequest) {
                 $this->emailService->sendLeaveRequestRejectedNotification($leaveRequest);
             });
+
+            $this->clearStatisticsCache((int) $leaveRequest->staff_member_id);
 
             return $leaveRequest;
         });
@@ -318,6 +326,14 @@ class LeaveRequestRepository implements LeaveRequestRepositoryInterface
                 }
             }
 
+            if (! empty($succeeded)) {
+                app(AttendanceRepositoryInterface::class)->clearAttendanceCache();
+                $dashboardRepository = app(DashboardRepositoryInterface::class);
+                foreach (collect($succeeded)->pluck('staff_member_id')->unique() as $employeeId) {
+                    $dashboardRepository->clearDashboardCache((int) $employeeId);
+                }
+            }
+
             return ['succeeded' => collect($succeeded), 'failed' => $failed];
         });
     }
@@ -380,6 +396,8 @@ class LeaveRequestRepository implements LeaveRequestRepositoryInterface
                 $this->emailService->sendLeaveProofUploadedNotification($updatedLeaveRequest, Auth::id());
             });
 
+            $this->clearStatisticsCache((int) $updatedLeaveRequest->staff_member_id);
+
             return $updatedLeaveRequest;
         });
     }
@@ -423,6 +441,8 @@ class LeaveRequestRepository implements LeaveRequestRepositoryInterface
             DB::afterCommit(function () use ($updatedLeaveRequest) {
                 $this->emailService->sendLeaveProofReviewedNotification($updatedLeaveRequest, Auth::id());
             });
+
+            $this->clearStatisticsCache((int) $updatedLeaveRequest->staff_member_id);
 
             return $updatedLeaveRequest;
         });
@@ -688,5 +708,11 @@ class LeaveRequestRepository implements LeaveRequestRepositoryInterface
         }
 
         return $query->get();
+    }
+
+    private function clearStatisticsCache(?int $employeeId = null): void
+    {
+        app(AttendanceRepositoryInterface::class)->clearAttendanceCache();
+        app(DashboardRepositoryInterface::class)->clearDashboardCache($employeeId);
     }
 }
