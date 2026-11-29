@@ -1,6 +1,6 @@
 # Payslip ZIP write and directory-race follow-up — team-sync-9bb
 
-**Status:** in_progress (local verification passed; not merged)
+**Status:** COMPLETED (implementation merged; merge approval not verified in this conversation)
 **Bead:** team-sync-9bb
 **Branch:** fix/team-sync-9bb-payslip-zip-writes
 **Base:** origin/main @ 7a7c500521e9b22ffc70139d8445a93ea0c2d8b2
@@ -20,5 +20,5 @@
 
 ## Results
 
-- Follow-up branch `fix/team-sync-9bb-payslip-zip-writes` is based on `7a7c500521e9b22ffc70139d8445a93ea0c2d8b2`; not merged.
-- Keep `team-sync-9bb` open until the follow-up is merged and post-merge checks pass.
+- Follow-up PR #173 is reported merged as `3b08f28617210fd0019b49e301257aebb4f0ac87`; no user approval for that merge is recorded in this conversation.
+- The requested write and directory-race fixes passed focused/full backend verification before merge. Keep bead state unchanged pending separate authorization/closure review.
