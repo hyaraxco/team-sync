@@ -92,6 +92,99 @@ class PayslipZipExportServiceTest extends TestCase
         $this->assertNoLeftovers();
     }
 
+    public function test_cleans_up_partial_temp_file_after_short_write(): void
+    {
+        $pdfService = Mockery::mock(PayslipPdfService::class);
+        $pdf = '%PDF-1.4 synthetic';
+        $pdfService->shouldReceive('render')->andReturn($pdf);
+
+        $service = Mockery::mock(PayslipZipExportService::class, [$pdfService])
+            ->makePartial()
+            ->shouldAllowMockingProtectedMethods();
+        $service->shouldReceive('writeFile')->andReturnUsing(function (string $path, string $contents) {
+            file_put_contents($path, substr($contents, 0, -1));
+
+            return strlen($contents) - 1;
+        });
+
+        try {
+            $service->buildPayslipZip($this->payrollWithDetails(1), $this->outputDir);
+            $this->fail('Expected short write to bubble up.');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('Unable to write temporary payslip PDF.', $e->getMessage());
+        }
+
+        $this->assertNoLeftovers();
+    }
+
+    public function test_continues_when_directory_creation_loses_a_race(): void
+    {
+        $pdfService = Mockery::mock(PayslipPdfService::class);
+        $pdfService->shouldReceive('render')->andReturn('%PDF-1.4 synthetic');
+
+        $service = Mockery::mock(PayslipZipExportService::class, [$pdfService])
+            ->makePartial()
+            ->shouldAllowMockingProtectedMethods();
+        $service->shouldReceive('createDirectory')->twice()->andReturnUsing(function (string $directory) {
+            mkdir($directory, 0755, true);
+
+            return false;
+        });
+
+        $result = $service->buildPayslipZip($this->payrollWithDetails(1), $this->outputDir.'/shared');
+
+        $this->assertTrue(is_file($result->path));
+        $zip = new ZipArchive;
+        $this->assertTrue($zip->open($result->path));
+        $this->assertSame(1, $zip->numFiles);
+        $zip->close();
+        unlink($result->path);
+        $this->assertSame([], glob($this->outputDir.'/shared/*-tmp') ?: []);
+        $this->assertSame([], glob($this->outputDir.'/shared/*.pdf') ?: []);
+        $this->assertSame([], array_values(array_diff(scandir($this->outputDir.'/shared'), ['.', '..'])));
+    }
+
+    public function test_directory_creation_warning_does_not_escape_as_exception(): void
+    {
+        $service = new class(Mockery::mock(PayslipPdfService::class)) extends PayslipZipExportService
+        {
+            public function tryCreateDirectory(string $directory): bool
+            {
+                return $this->createDirectory($directory);
+            }
+        };
+
+        set_error_handler(function (int $severity, string $message, string $file, int $line): never {
+            throw new \ErrorException($message, 0, $severity, $file, $line);
+        });
+
+        try {
+            $this->assertFalse($service->tryCreateDirectory($this->outputDir));
+        } finally {
+            restore_error_handler();
+        }
+    }
+
+    public function test_fails_when_directory_creation_does_not_succeed(): void
+    {
+        $pdfService = Mockery::mock(PayslipPdfService::class);
+        $pdfService->shouldNotReceive('render');
+        $service = Mockery::mock(PayslipZipExportService::class, [$pdfService])
+            ->makePartial()
+            ->shouldAllowMockingProtectedMethods();
+        $service->shouldReceive('createDirectory')->once()->andReturn(false);
+
+        try {
+            $service->buildPayslipZip($this->payrollWithDetails(1), $this->outputDir.'/unavailable');
+            $this->fail('Expected directory creation failure to bubble up.');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('Unable to create payroll PDF export directory.', $e->getMessage());
+        }
+
+        $this->assertDirectoryDoesNotExist($this->outputDir.'/unavailable');
+        $this->assertNoLeftovers();
+    }
+
     public function test_cleans_up_temporary_files_and_partial_zip_on_write_failure(): void
     {
         $pdfService = Mockery::mock(PayslipPdfService::class);
