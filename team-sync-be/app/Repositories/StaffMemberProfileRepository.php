@@ -5,7 +5,9 @@ namespace App\Repositories;
 use App\Constants\CacheConstants;
 use App\DTOs\EmergencyContactDto;
 use App\DTOs\StaffMemberProfileDto;
+use App\Interfaces\AttendanceRepositoryInterface;
 use App\Interfaces\BankInformationRepositoryInterface;
+use App\Interfaces\DashboardRepositoryInterface;
 use App\Interfaces\EmergencyContactRepositoryInterface;
 use App\Interfaces\JobInformationRepositoryInterface;
 use App\Interfaces\StaffMemberProfileRepositoryInterface;
@@ -23,6 +25,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class StaffMemberProfileRepository implements StaffMemberProfileRepositoryInterface
 {
@@ -44,15 +47,21 @@ class StaffMemberProfileRepository implements StaffMemberProfileRepositoryInterf
     ): Builder|Collection {
         // If search is provided, use Scout for full-text search
         if ($search) {
-            // Get IDs from Scout search first
-            $scoutQuery = StaffMemberProfile::search($search);
+            try {
+                // Get IDs from Scout search first
+                $searchResults = StaffMemberProfile::search($search)->keys();
 
-            // Get the IDs from search results
-            $searchResults = $scoutQuery->keys();
+                // Build query with IDs and eager loading
+                $query = StaffMemberProfile::with(['user', 'jobInformation', 'bankInformation', 'emergencyContacts'])
+                    ->whereIn('id', $searchResults);
+            } catch (\Throwable $e) {
+                Log::warning('StaffMemberProfile Scout search failed, falling back to Eloquent', [
+                    'exception' => $e::class,
+                    'message' => $e->getMessage(),
+                ]);
 
-            // Build query with IDs and eager loading
-            $query = StaffMemberProfile::with(['user', 'jobInformation', 'bankInformation', 'emergencyContacts'])
-                ->whereIn('id', $searchResults);
+                $query = $this->buildFallbackSearchQuery($search);
+            }
         } else {
             // For non-search queries, use regular Eloquent
             $query = StaffMemberProfile::with(['user', 'jobInformation', 'bankInformation', 'emergencyContacts']);
@@ -72,6 +81,18 @@ class StaffMemberProfileRepository implements StaffMemberProfileRepositoryInterf
         }
 
         return $query;
+    }
+
+    private function buildFallbackSearchQuery(string $search): Builder
+    {
+        return StaffMemberProfile::with(['user', 'jobInformation', 'bankInformation', 'emergencyContacts'])
+            ->where(function (Builder $query) use ($search) {
+                $query->where('code', 'like', "%{$search}%")
+                    ->orWhereHas('user', function (Builder $userQuery) use ($search) {
+                        $userQuery->where('name', 'like', "%{$search}%")
+                            ->orWhere('email', 'like', "%{$search}%");
+                    });
+            });
     }
 
     /**
@@ -122,51 +143,63 @@ class StaffMemberProfileRepository implements StaffMemberProfileRepositoryInterf
         int $rowPerPage
     ): LengthAwarePaginator {
         if ($search) {
-            $scoutQuery = StaffMemberProfile::search($search)
-                ->orderBy('created_at', 'desc');
+            try {
+                $scoutQuery = StaffMemberProfile::search($search)
+                    ->orderBy('created_at', 'desc');
 
-            if ($status) {
-                $scoutQuery->where('status', $status);
+                if ($status) {
+                    $scoutQuery->where('status', $status);
+                }
+
+                if ($type) {
+                    $scoutQuery->where('employment_type', $type);
+                }
+
+                if ($workLocation) {
+                    $scoutQuery->where('work_location', $workLocation);
+                }
+
+                if ($projectId) {
+                    $scoutQuery->where('project_ids', (int) $projectId);
+                }
+
+                $orderedHitIds = [];
+
+                $paginated = $scoutQuery
+                    ->withRawResults(function ($raw) use (&$orderedHitIds) {
+                        $hits = $raw['hits'] ?? $raw['results'] ?? [];
+                        $orderedHitIds = collect($hits)
+                            ->map(fn ($hit) => is_array($hit) ? ($hit['id'] ?? null) : (is_object($hit) ? ($hit->id ?? null) : $hit))
+                            ->filter()
+                            ->values()
+                            ->all();
+
+                        return $raw;
+                    })
+                    ->paginate($rowPerPage);
+
+                if (! empty($orderedHitIds)) {
+                    $idPositions = array_flip($orderedHitIds);
+                    $sorted = $paginated->getCollection()
+                        ->sortBy(fn ($model) => $idPositions[$model->id] ?? PHP_INT_MAX)
+                        ->values();
+                    $paginated->setCollection($sorted);
+                }
+
+                $paginated->getCollection()->load(['user', 'jobInformation', 'bankInformation', 'emergencyContacts']);
+
+                return $paginated;
+            } catch (\Throwable $e) {
+                Log::warning('StaffMemberProfile Scout paginated search failed, falling back to Eloquent', [
+                    'exception' => $e::class,
+                    'message' => $e->getMessage(),
+                ]);
+
+                $query = $this->buildFallbackSearchQuery($search);
+                $this->applyFilters($query, $status, $type, $workLocation, $projectId);
+
+                return $query->orderByDesc('created_at')->paginate($rowPerPage);
             }
-
-            if ($type) {
-                $scoutQuery->where('employment_type', $type);
-            }
-
-            if ($workLocation) {
-                $scoutQuery->where('work_location', $workLocation);
-            }
-
-            if ($projectId) {
-                $scoutQuery->where('project_ids', (int) $projectId);
-            }
-
-            $orderedHitIds = [];
-
-            $paginated = $scoutQuery
-                ->withRawResults(function ($raw) use (&$orderedHitIds) {
-                    $hits = $raw['hits'] ?? $raw['results'] ?? [];
-                    $orderedHitIds = collect($hits)
-                        ->map(fn ($hit) => is_array($hit) ? ($hit['id'] ?? null) : (is_object($hit) ? ($hit->id ?? null) : $hit))
-                        ->filter()
-                        ->values()
-                        ->all();
-
-                    return $raw;
-                })
-                ->paginate($rowPerPage);
-
-            if (! empty($orderedHitIds)) {
-                $idPositions = array_flip($orderedHitIds);
-                $sorted = $paginated->getCollection()
-                    ->sortBy(fn ($model) => $idPositions[$model->id] ?? PHP_INT_MAX)
-                    ->values();
-                $paginated->setCollection($sorted);
-            }
-
-            $paginated->getCollection()->load(['user', 'jobInformation', 'bankInformation', 'emergencyContacts']);
-
-            return $paginated;
         }
 
         $query = $this->getAll(
@@ -229,7 +262,7 @@ class StaffMemberProfileRepository implements StaffMemberProfileRepositoryInterf
             $this->manageTeamMembership($employee->id, $data['team_id'] ?? null);
 
             // Clear statistics cache
-            $this->clearEmployeeStatisticsCache();
+            $this->clearEmployeeStatisticsCache((int) $employee->id);
 
             $employee = $employee->load(['user', 'jobInformation', 'bankInformation', 'emergencyContacts']);
             $employee->searchable();
@@ -254,7 +287,7 @@ class StaffMemberProfileRepository implements StaffMemberProfileRepositoryInterf
             $this->manageTeamMembership($employee->id, $data['team_id'] ?? null);
 
             // Clear statistics cache
-            $this->clearEmployeeStatisticsCache();
+            $this->clearEmployeeStatisticsCache((int) $employee->id);
 
             $employee->searchable();
 
@@ -270,7 +303,7 @@ class StaffMemberProfileRepository implements StaffMemberProfileRepositoryInterf
             $employee->delete();
 
             // Clear statistics cache
-            $this->clearEmployeeStatisticsCache();
+            $this->clearEmployeeStatisticsCache((int) $employee->id);
 
             return $employee;
         });
@@ -560,10 +593,12 @@ class StaffMemberProfileRepository implements StaffMemberProfileRepositoryInterf
     /**
      * Clear employee statistics cache
      */
-    private function clearEmployeeStatisticsCache(): void
+    private function clearEmployeeStatisticsCache(?int $employeeId = null): void
     {
         cache()->forget(CacheConstants::CACHE_KEY_EMPLOYEE_STATISTICS.now()->format('Y-m-d-H'));
         cache()->forget(CacheConstants::CACHE_KEY_EMPLOYEE_TOTAL_COUNT);
+        app(DashboardRepositoryInterface::class)->clearDashboardCache($employeeId);
+        app(AttendanceRepositoryInterface::class)->clearAttendanceCache();
     }
 
     public function getPerformanceStatistics(string $employeeId): array

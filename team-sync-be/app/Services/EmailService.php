@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Mail\PayslipMail;
 use App\Models\Attendance;
 use App\Models\AttendanceCorrection;
 use App\Models\AttendancePolicyMismatch;
@@ -112,20 +113,12 @@ class EmailService
         $salaryMonth = Carbon::parse($payrollDetail->payroll?->salary_month ?? now())->format('F Y');
         $filename = 'payslip-'.$payrollDetail->getKey().'.pdf';
 
-        $body = sprintf(
-            '<p>Hello %s,</p><p>Your payslip for <strong>%s</strong> is attached to this email.</p><p>Regards,<br>Team Sync HRIS</p>',
-            e((string) ($user->name ?? 'Employee')),
-            e($salaryMonth)
-        );
-
-        Mail::html($body, function ($message) use ($user, $salaryMonth, $filename, $pdfContent): void {
-            $message
-                ->to($user->email, $user->name)
-                ->subject('Payslip '.$salaryMonth)
-                ->attachData($pdfContent, $filename, [
-                    'mime' => 'application/pdf',
-                ]);
-        });
+        Mail::to($user)->queue(new PayslipMail(
+            recipientName: (string) ($user->name ?? 'Employee'),
+            salaryMonth: $salaryMonth,
+            filename: $filename,
+            pdfContent: $pdfContent,
+        ));
     }
 
     public function sendTaskAssignedNotification(

@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Facades\Log;
 use Spatie\Permission\Middleware\PermissionMiddleware;
 use Throwable;
 
@@ -71,7 +72,19 @@ class PayslipController extends Controller implements HasMiddleware
     public function download(Request $request, string $id)
     {
         $payslip = $this->findOwnedPayslip($request, $id);
-        $pdf = $this->payslipPdfService->render($payslip);
+
+        try {
+            $pdf = $this->payslipPdfService->render($payslip);
+        } catch (Throwable $exception) {
+            Log::error('PayslipController::download error: '.$exception->getMessage(), [
+                'payslip_id' => $payslip->getKey(),
+                'user_id' => $request->user()?->getKey(),
+                'trace' => $exception->getTraceAsString(),
+            ]);
+
+            return ResponseHelper::jsonResponse(false, 'Internal Server Error', null, 500);
+        }
+
         $filename = 'payslip-'.$payslip->getKey().'.pdf';
 
         return response($pdf, 200, [

@@ -3,12 +3,14 @@
 namespace Tests\Feature\Payroll;
 
 use App\Interfaces\PayrollRepositoryInterface;
+use App\Mail\PayslipMail;
 use App\Models\Attendance;
 use App\Models\StaffMemberProfile;
 use App\Models\User;
 use Carbon\Carbon;
 use Database\Seeders\MinimalPayrollE2ESeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\Concerns\ActivatesLicense;
@@ -39,8 +41,12 @@ class PayslipEmailTest extends TestCase
 
     public function test_unauthenticated_user_cannot_email_payslip(): void
     {
+        Mail::fake();
+
         $this->postJson('/api/v1/payslips/1/email')
             ->assertStatus(401);
+
+        Mail::assertNothingQueued();
     }
 
     public function test_employee_can_email_own_payslip(): void
@@ -52,6 +58,8 @@ class PayslipEmailTest extends TestCase
             ->where('staff_member_id', $employee->staffMemberProfile->id)
             ->firstOrFail();
 
+        Mail::fake();
+
         Sanctum::actingAs($employee);
 
         $this->postJson("/api/v1/payslips/{$employeePayslip->id}/email")
@@ -60,6 +68,23 @@ class PayslipEmailTest extends TestCase
                 'success' => true,
                 'message' => 'Payslip emailed successfully',
             ]);
+
+        Mail::assertQueued(PayslipMail::class, function (PayslipMail $mail) use ($employee, $employeePayslip): bool {
+            $attachments = $mail->attachments();
+            $attachment = $attachments[0] ?? null;
+            $attachmentData = $attachment?->attachWith(
+                fn () => null,
+                fn (callable $data) => $data(),
+            );
+
+            return $mail->hasTo($employee->email, $employee->name)
+                && $mail->envelope()->subject === 'Payslip '.now()->format('F Y')
+                && count($attachments) === 1
+                && $attachment->as === 'payslip-'.$employeePayslip->id.'.pdf'
+                && $attachment->mime === 'application/pdf'
+                && is_string($attachmentData)
+                && str_starts_with($attachmentData, '%PDF-');
+        });
     }
 
     public function test_employee_cannot_email_other_payslip(): void
@@ -72,10 +97,14 @@ class PayslipEmailTest extends TestCase
             ->where('staff_member_id', $otherStaffMemberProfile->id)
             ->firstOrFail();
 
+        Mail::fake();
+
         Sanctum::actingAs($employee);
 
         $this->postJson("/api/v1/payslips/{$otherPayslip->id}/email")
             ->assertStatus(422);
+
+        Mail::assertNothingQueued();
     }
 
     private function createAttendanceForEmployee(StaffMemberProfile $staffMemberProfile): void
