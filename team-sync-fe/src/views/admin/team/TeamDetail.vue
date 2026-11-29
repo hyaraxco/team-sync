@@ -26,8 +26,8 @@ import {
     AlertTriangle,
     Trash2,
 } from "lucide-vue-next";
-import _ from "lodash";
-import { debounce } from "lodash";
+import { capitalize } from "@/utils/formatUtils";
+import { debounce } from "@/utils/debounce";
 import { formatToClientTimezone } from "@/helpers/format";
 import Alert from "@/components/common/Alert.vue";
 import ConfirmationModal from "@/components/common/ConfirmationModal.vue";
@@ -320,7 +320,7 @@ watch(
                 <div class="flex justify-between items-center">
                     <span class="text-brand-light text-base">Department</span>
                     <span class="text-brand-dark text-base font-medium">
-                        {{ _.capitalize(team.department) }}
+                        {{ capitalize(team.department) }}
                     </span>
                 </div>
 

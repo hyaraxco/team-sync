@@ -1,7 +1,6 @@
 <script setup>
 import { formatToClientTimezone, DEFAULT_AVATAR } from "@/helpers/format";
 import { can } from "@/helpers/permissionHelper";
-import _ from "lodash";
 import { Briefcase, Calendar, Crown, Edit, FileText, Trash2 } from "lucide-vue-next";
 import StatusBadge from "@/components/common/StatusBadge.vue";
 import AnimatedValue from "@/components/common/AnimatedValue.vue";

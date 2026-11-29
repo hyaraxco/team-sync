@@ -115,4 +115,24 @@ describe("Setup Store", () => {
         expect(store.error).toBeTruthy();
         expect(store.bootstrapLoading).toBe(false);
     });
+
+    it("fetchCurrentLicense returns null without error on 404", async () => {
+        axiosInstance.get.mockRejectedValueOnce({ response: { status: 404 } });
+
+        const result = await store.fetchCurrentLicense();
+
+        expect(result).toBeNull();
+        expect(store.currentLicense).toBeNull();
+        expect(store.error).toBeNull();
+        expect(store.currentLicenseLoading).toBe(false);
+    });
+
+    it("fetchCurrentLicense sets error and rethrows on server failure", async () => {
+        const serverError = { response: { status: 500, data: { message: "Server down" } } };
+        axiosInstance.get.mockRejectedValueOnce(serverError);
+
+        await expect(store.fetchCurrentLicense()).rejects.toEqual(serverError);
+        expect(store.error).toBe("Server down");
+        expect(store.currentLicenseLoading).toBe(false);
+    });
 });

@@ -1,7 +1,7 @@
 <script setup>
 import { can } from "@/helpers/permissionHelper";
 import { DEFAULT_AVATAR } from "@/helpers/format";
-import _ from "lodash";
+import { capitalize } from "@/utils/formatUtils";
 import { Building, User, Calendar, Eye, Edit } from "lucide-vue-next";
 import { useRouter } from "vue-router";
 
@@ -43,7 +43,7 @@ const goToDetail = () => {
                 <span
                     class="absolute bottom-2 left-1/2 transform -translate-x-1/2 px-2 py-1 rounded-md text-xs font-semibold bg-success-50 text-success-700"
                 >
-                    {{ _.capitalize(data?.job_information?.status) }}
+                    {{ capitalize(data?.job_information?.status) }}
                 </span>
             </div>
         </div>
@@ -53,11 +53,11 @@ const goToDetail = () => {
                     {{ data?.user?.name }}
                 </h4>
                 <p class="mt-1 text-brand-light font-['Plus_Jakarta_Sans'] text-[14px] font-normal">
-                    {{ _.capitalize(data?.job_information?.job_title) }}
+                    {{ capitalize(data?.job_information?.job_title) }}
                 </p>
             </div>
             <span class="px-2 py-1 rounded-md text-xs font-semibold bg-primary-100 text-primary-800">
-                {{ _.capitalize(data?.job_information?.employment_type) }}
+                {{ capitalize(data?.job_information?.employment_type) }}
             </span>
         </div>
 
@@ -68,11 +68,11 @@ const goToDetail = () => {
         <div class="space-y-2 mb-4">
             <div class="flex items-center gap-2 text-sm text-gray-500">
                 <Building class="w-3.5 h-3.5" />
-                <span>{{ _.capitalize(data?.job_information?.work_location) }}</span>
+                <span>{{ capitalize(data?.job_information?.work_location) }}</span>
             </div>
             <div class="flex items-center gap-2 text-sm text-gray-500">
                 <User class="w-3.5 h-3.5" />
-                <span>{{ _.capitalize(data?.gender) }}</span>
+                <span>{{ capitalize(data?.gender) }}</span>
             </div>
             <div class="flex items-center gap-2 text-sm text-gray-500">
                 <Calendar class="w-3.5 h-3.5" />

@@ -25,7 +25,7 @@ import {
     ChevronDown,
 } from "lucide-vue-next";
 import { onMounted, ref, watch } from "vue";
-import { debounce } from "lodash";
+import { debounce } from "@/utils/debounce";
 import { DEFAULT_AVATAR } from "@/helpers/format";
 import { useTeamStore } from "@/stores/team";
 import { useOptionStore } from "@/stores/option";

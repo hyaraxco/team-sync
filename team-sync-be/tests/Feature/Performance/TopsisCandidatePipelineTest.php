@@ -2,12 +2,19 @@
 
 namespace Tests\Feature\Performance;
 
+use App\Interfaces\PerformanceReviewRepositoryInterface;
+use App\Models\Attendance;
 use App\Models\PerformanceFeedback;
+use App\Models\PerformanceGoal;
 use App\Models\PerformanceReview;
 use App\Models\PerformanceReviewCycle;
+use App\Models\PerformanceReviewSection;
+use App\Models\PerformanceReviewTemplate;
+use App\Models\StaffMemberProfile;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
@@ -75,7 +82,7 @@ class TopsisCandidatePipelineTest extends TestCase
 
     private function candidates(): array
     {
-        return app(\App\Interfaces\PerformanceReviewRepositoryInterface::class)
+        return app(PerformanceReviewRepositoryInterface::class)
             ->getEmployeeScoresForCycle($this->cycle->id);
     }
 
@@ -269,7 +276,7 @@ class TopsisCandidatePipelineTest extends TestCase
         $top = User::where('email', 'agung@teamsync.com')->first();
         // EmployeeSeeder only seeds this one account, so build a second candidate
         // explicitly instead of relying on another seeded email.
-        $secondProfile = \App\Models\StaffMemberProfile::factory()->create();
+        $secondProfile = StaffMemberProfile::factory()->create();
         $second = $secondProfile->user;
         $this->assertNotNull($second, 'Second candidate needs a user');
 
@@ -327,7 +334,7 @@ class TopsisCandidatePipelineTest extends TestCase
 
         Carbon::setTestNow($createdAt);
 
-        $goal = \App\Models\PerformanceGoal::factory()->create([
+        $goal = PerformanceGoal::factory()->create([
             'staff_member_id' => $emp->staffMemberProfile->id,
             'linked_review_id' => $linked ? $review->id : null,
             'title' => 'Cycle boundary goal',
@@ -356,5 +363,80 @@ class TopsisCandidatePipelineTest extends TestCase
             'linked immediately before' => ['2025-12-31 23:59:59', true, 100],
             'linked next midnight' => ['2026-04-01 00:00:00', true, 100],
         ];
+    }
+
+    public function test_get_employee_scores_for_cycle_batches_queries_across_multiple_candidates(): void
+    {
+        $this->insideCycleWindow();
+        $templateA = PerformanceReviewTemplate::create([
+            'name' => 'Template A',
+            'is_default' => false,
+        ]);
+        $templateB = PerformanceReviewTemplate::create([
+            'name' => 'Template B',
+            'is_default' => false,
+        ]);
+        $section = PerformanceReviewSection::where('is_active', true)->first();
+        DB::table('review_template_sections')->insert([
+            ['template_id' => $templateA->id, 'section_id' => $section->id, 'weight' => 1.0],
+            ['template_id' => $templateB->id, 'section_id' => $section->id, 'weight' => 1.0],
+        ]);
+
+        $profiles = StaffMemberProfile::factory()->count(5)->create();
+        foreach ($profiles as $idx => $profile) {
+            $review = PerformanceReview::create([
+                'cycle_id' => $this->cycle->id,
+                'review_template_id' => $idx % 2 === 0 ? $templateA->id : $templateB->id,
+                'staff_member_id' => $profile->id,
+                'reviewer_id' => $this->hr->staffMemberProfile->id,
+                'status' => 'completed',
+                'self_assessment_submitted_at' => now()->subDays(10),
+                'manager_assessment_submitted_at' => now()->subDays(5),
+            ]);
+
+            PerformanceGoal::factory()->create([
+                'staff_member_id' => $profile->id,
+                'linked_review_id' => $review->id,
+                'status' => 'completed',
+                'due_date' => '2026-03-31',
+                'completed_at' => '2026-02-10 09:00:00',
+            ]);
+
+            PerformanceFeedback::create([
+                'staff_member_id' => $profile->id,
+                'given_by' => $this->hr->staffMemberProfile->id,
+                'feedback_type' => 'positive',
+                'category' => 'teamwork',
+                'content' => "Good work {$idx}",
+            ]);
+
+            Attendance::create([
+                'staff_member_id' => $profile->id,
+                'date' => '2026-02-10',
+                'status' => $idx === 0 ? 'late' : 'present',
+            ]);
+        }
+
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        try {
+            $candidates = $this->candidates();
+            $queries = DB::getQueryLog();
+        } finally {
+            DB::disableQueryLog();
+        }
+
+        $this->assertCount(5, $candidates);
+        // Bounded constant queries regardless of candidate/template count:
+        // reviews + eager relations (team, jobInfo, staffMember, responses, section) + template weights
+        // + sections + cycle + feedback + goals + attendance <= 13 queries total.
+        $this->assertLessThanOrEqual(13, count($queries));
+
+        $first = collect($candidates)->firstWhere('staff_member_id', $profiles[0]->id);
+        $second = collect($candidates)->firstWhere('staff_member_id', $profiles[1]->id);
+        $this->assertEqualsWithDelta(70.0, $first['attendance_rate'], 0.01);
+        $this->assertEqualsWithDelta(100.0, $second['attendance_rate'], 0.01);
+        $this->assertEqualsWithDelta(100.0, $first['goal_completion'], 0.01);
+        $this->assertEqualsWithDelta(10.0, $first['feedback_score'], 0.01);
     }
 }

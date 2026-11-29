@@ -110,7 +110,7 @@ describe("capitalize", () => {
     });
 
     it("replaces underscores with spaces", () => {
-        // lodash capitalize only capitalizes the first letter
+        // capitalize only capitalizes the first letter
         expect(capitalize("hello_world")).toBe("Hello world");
         expect(capitalize("some_long_string")).toBe("Some long string");
     });

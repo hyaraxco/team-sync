@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onMounted, ref, watch } from "vue";
 import { storeToRefs } from "pinia";
-import { debounce } from "lodash";
+import { debounce } from "@/utils/debounce";
 import { AlertCircle, CalendarDays, CheckCircle2, Clock3, Hourglass, RefreshCw, Timer, XCircle } from "lucide-vue-next";
 import { useOvertimeStore } from "@/stores/overtime";
 import Pagination from "@/components/common/Pagination.vue";

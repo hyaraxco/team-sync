@@ -26,7 +26,7 @@ vi.mock("@/stores/overtime", () => ({
     }),
 }));
 
-vi.mock("lodash", () => ({
+vi.mock("@/utils/debounce", () => ({
     debounce: (fn) => fn,
 }));
 

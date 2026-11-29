@@ -1,4 +1,3 @@
-import { capitalize as lodashCapitalize } from "lodash";
 
 export const formatRupiah = (amount) => {
     if (!amount) return "IDR 0";
@@ -30,10 +29,16 @@ export const formatRupiahCompact = (amount) => {
     return formatRupiah(n);
 };
 
+const capitalizeFirst = (str) => {
+    if (!str) return "";
+    const text = String(str);
+    return text.charAt(0).toUpperCase() + text.slice(1).toLowerCase();
+};
+
 export const capitalize = (str) => {
     if (!str) return "-";
     const cleaned = String(str).replace(/[_-]/g, " ");
-    return lodashCapitalize(cleaned);
+    return capitalizeFirst(cleaned);
 };
 
 export const getJobStatusText = (status) => {

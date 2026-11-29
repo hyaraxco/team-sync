@@ -80,7 +80,7 @@ class PerformanceReviewRepository implements PerformanceReviewRepositoryInterfac
 
     public function updateCycle(int $id, array $data)
     {
-        $cycle = $this->getCycleById($id);
+        $cycle = PerformanceReviewCycle::findOrFail($id);
 
         // Validate status transition if status is being changed
         if (isset($data['status']) && $data['status'] !== $cycle->status) {
@@ -111,10 +111,10 @@ class PerformanceReviewRepository implements PerformanceReviewRepositoryInterfac
 
     public function deleteCycle(int $id): bool
     {
-        $cycle = $this->getCycleById($id);
+        $cycle = PerformanceReviewCycle::withCount('reviews')->findOrFail($id);
 
         // Prevent deletion when reviews exist — would orphan review records
-        $reviewCount = $cycle->reviews()->count();
+        $reviewCount = $cycle->reviews_count;
         if ($reviewCount > 0) {
             throw new \RuntimeException(
                 "Cannot delete review cycle '{$cycle->name}' — it has {$reviewCount} associated review(s). "
@@ -440,7 +440,7 @@ class PerformanceReviewRepository implements PerformanceReviewRepositoryInterfac
     public function getEmployeeScoresForCycle(int $cycleId): array
     {
         // Eager-load responses with their section (including topsis_category)
-        $reviewScores = PerformanceReview::with(['staffMember.jobInformation.team', 'responses.section'])
+        $reviewScores = PerformanceReview::with(['staffMember.user', 'staffMember.jobInformation.team', 'responses.section'])
             ->where('cycle_id', $cycleId)
             ->where('status', 'completed')
             ->get();
@@ -449,33 +449,57 @@ class PerformanceReviewRepository implements PerformanceReviewRepositoryInterfac
             return [];
         }
 
-        // Fetch all templates used in this cycle to cache weights
-        $templateIds = $reviewScores->pluck('review_template_id')->filter()->unique();
+        // Fetch all templates used in this cycle in one query to cache weights
+        $templateIds = $reviewScores->pluck('review_template_id')->filter()->unique()->values()->all();
         $templateWeights = [];
-        foreach ($templateIds as $templateId) {
-            $templateWeights[$templateId] = DB::table('review_template_sections')
-                ->where('template_id', $templateId)
-                ->pluck('weight', 'section_id')
-                ->toArray();
+        if (! empty($templateIds)) {
+            $templateRows = DB::table('review_template_sections')
+                ->whereIn('template_id', $templateIds)
+                ->get(['template_id', 'section_id', 'weight']);
+
+            foreach ($templateRows as $row) {
+                $templateWeights[$row->template_id][$row->section_id] = $row->weight;
+            }
         }
 
         // Pre-load section weights and categories (fallback)
         $sections = PerformanceReviewSection::where('is_active', true)->get()->keyBy('id');
 
-        // Pre-calculate feedback normalization cap for this cycle
-        // Cap = max(10, max positive feedback count among all employees in cycle)
-        $cycle = PerformanceReviewCycle::find($cycleId);
+        $cycle = PerformanceReviewCycle::findOrFail($cycleId);
         [$cycleStart, $cycleEnd] = $this->cycleWindow($cycle);
 
-        $maxFeedbackInCycle = PerformanceFeedback::whereIn('staff_member_id', $reviewScores->pluck('staff_member_id'))
+        $staffMemberIds = $reviewScores->pluck('staff_member_id')->unique()->values()->all();
+        $reviewIds = $reviewScores->pluck('id')->all();
+
+        // Batch positive feedback counts and derive normalization cap in one query
+        $positiveFeedbackCounts = PerformanceFeedback::whereIn('staff_member_id', $staffMemberIds)
             ->where('feedback_type', 'positive')
             ->whereBetween('created_at', [$cycleStart, $cycleEnd])
             ->selectRaw('staff_member_id, COUNT(*) as cnt')
             ->groupBy('staff_member_id')
-            ->pluck('cnt')
-            ->max() ?? 10;
+            ->pluck('cnt', 'staff_member_id');
 
-        $feedbackNormCap = max(10, (int) $maxFeedbackInCycle);
+        $feedbackNormCap = max(10, (int) ($positiveFeedbackCounts->max() ?? 10));
+
+        // Batch goals for all candidates in one query
+        $goalsByStaff = PerformanceGoal::whereIn('staff_member_id', $staffMemberIds)
+            ->where(function ($q) use ($reviewIds, $cycleStart, $cycleEnd) {
+                $q->whereIn('linked_review_id', $reviewIds)
+                    ->orWhereBetween('created_at', [$cycleStart, $cycleEnd]);
+            })
+            ->get(['id', 'staff_member_id', 'linked_review_id', 'status', 'completed_at', 'due_date', 'created_at'])
+            ->groupBy('staff_member_id');
+
+        // Batch attendance status counts for all candidates in one query
+        $attendanceCountsByStaff = Attendance::whereIn('staff_member_id', $staffMemberIds)
+            ->whereBetween('date', [
+                $cycle->start_date,
+                $cycle->end_date,
+            ])
+            ->selectRaw('staff_member_id, status, COUNT(*) as cnt')
+            ->groupBy('staff_member_id', 'status')
+            ->get()
+            ->groupBy('staff_member_id');
 
         $candidates = [];
         foreach ($reviewScores as $review) {
@@ -523,14 +547,12 @@ class PerformanceReviewRepository implements PerformanceReviewRepositoryInterfac
                 ? $kpiWeightedSum / $kpiTotalWeight
                 : 0;
 
-            // C3 & C4: From performance_goals within the cycle period
-            $goals = PerformanceGoal::where('staff_member_id', $employeeId)
-                ->where(function ($q) use ($review, $cycleStart, $cycleEnd) {
-                    // Goals linked to this review OR created within the cycle period
-                    $q->where('linked_review_id', $review->id)
-                        ->orWhereBetween('created_at', [$cycleStart, $cycleEnd]);
-                })
-                ->get();
+            // C3 & C4: From batched performance_goals matching this review or cycle period
+            $goals = ($goalsByStaff->get($employeeId) ?? collect())
+                ->filter(function ($goal) use ($review, $cycleStart, $cycleEnd) {
+                    return ($goal->linked_review_id !== null && (int) $goal->linked_review_id === (int) $review->id)
+                        || ($goal->created_at && $goal->created_at->betweenIncluded($cycleStart, $cycleEnd));
+                });
 
             $totalGoals = $goals->count();
             $completedGoals = $goals->where('status', 'completed')->count();
@@ -545,31 +567,25 @@ class PerformanceReviewRepository implements PerformanceReviewRepositoryInterfac
             $goalCompletionRatio = $completedGoals > 0 ? ($onTimeGoals / $completedGoals) : 0;
 
             // C5: Positive feedback count within cycle period
-            $positiveFeedbackCount = PerformanceFeedback::where('staff_member_id', $employeeId)
-                ->where('feedback_type', 'positive')
-                ->whereBetween('created_at', [$cycleStart, $cycleEnd])
-                ->count();
+            $positiveFeedbackCount = (int) ($positiveFeedbackCounts->get($employeeId) ?? 0);
 
-            $attendanceRecords = Attendance::where('staff_member_id', $employeeId)
-                ->whereBetween('date', [
-                    $cycle->start_date,
-                    $cycle->end_date,
-                ])
-                ->get(['status']);
-
+            $attendanceBuckets = $attendanceCountsByStaff->get($employeeId) ?? collect();
             $attendanceQuality = 0.0;
-            if ($attendanceRecords->isNotEmpty()) {
-                $attendancePoints = $attendanceRecords->sum(function ($attendance) {
-                    return match ((string) $attendance->status) {
+            $totalAttendance = (int) $attendanceBuckets->sum('cnt');
+            if ($totalAttendance > 0) {
+                $attendancePoints = $attendanceBuckets->sum(function ($bucket) {
+                    $weight = match ((string) $bucket->status) {
                         'present' => 1.0,
                         'late' => 0.7,
                         'half_day' => 0.5,
                         'sick_leave', 'annual_leave' => 0.8,
                         default => 0.0,
                     };
+
+                    return $weight * (int) $bucket->cnt;
                 });
 
-                $attendanceQuality = ($attendancePoints / $attendanceRecords->count()) * 100;
+                $attendanceQuality = ($attendancePoints / $totalAttendance) * 100;
             }
 
             // Tenure factor: months since hire_date, capped at 60 months, scaled 0-100

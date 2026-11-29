@@ -683,4 +683,15 @@ describe("Sidebar smoke", () => {
             expect(activeLinks[0].text()).toContain("Projects");
         });
     });
+
+    it("links to license management without presenting unsupported upgrade or multi-tenancy claims", () => {
+        routeRef.value = { name: "admin.upgrade-plan", query: {} };
+        const wrapper = factory();
+        const licenseLink = wrapper.find('a[data-route-name="admin.upgrade-plan"]');
+
+        expect(licenseLink.exists()).toBe(true);
+        expect(licenseLink.attributes("aria-current")).toBe("page");
+        expect(licenseLink.text()).toContain("License & Terms");
+        expect(wrapper.text()).not.toMatch(/Upgrade Now|Multi-tenancy/i);
+    });
 });

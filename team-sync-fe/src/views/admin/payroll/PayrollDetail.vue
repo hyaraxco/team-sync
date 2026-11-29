@@ -23,7 +23,7 @@ import {
     Bell,
     Clock,
 } from "lucide-vue-next";
-import { debounce } from "lodash";
+import { debounce } from "@/utils/debounce";
 import Pagination from "@/components/admin/payroll/Pagination.vue";
 import { formatRupiah, formatRupiahCompact } from "@/utils/formatUtils";
 import { useConfirmAction } from "@/composables/useConfirmAction";
