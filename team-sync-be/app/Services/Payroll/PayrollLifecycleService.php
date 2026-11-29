@@ -8,6 +8,8 @@ class PayrollLifecycleService
 {
     public function __construct(
         private readonly PayrollRepositoryInterface $payrollRepository,
+        private readonly PayrollNotificationService $notificationService,
+        private readonly PayrollReconciliationService $reconciliationService,
     ) {}
 
     public function approvePayroll(string $payrollId, ?int $actorId = null)
@@ -32,16 +34,16 @@ class PayrollLifecycleService
 
     public function resendNotifications(string $payrollId, ?int $actorId = null)
     {
-        return $this->payrollRepository->resendNotifications($payrollId, $actorId);
+        return $this->notificationService->resendNotifications($payrollId, $actorId);
     }
 
     public function getNotificationDeliverySummary(string $payrollId): array
     {
-        return $this->payrollRepository->getNotificationDeliverySummary($payrollId);
+        return $this->notificationService->getNotificationDeliverySummary($payrollId);
     }
 
     public function resolveReconciliationException(string $payrollId, array $data, ?int $actorId = null): array
     {
-        return $this->payrollRepository->resolveReconciliationException($payrollId, $data, $actorId);
+        return $this->reconciliationService->resolveReconciliationException($payrollId, $data, $actorId);
     }
 }
