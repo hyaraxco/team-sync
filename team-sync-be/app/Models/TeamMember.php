@@ -10,6 +10,8 @@ class TeamMember extends Model
 {
     use HasFactory, SoftDeletes;
 
+    protected $touches = ['staffMember'];
+
     protected $fillable = [
         'team_id',
         'staff_member_id',

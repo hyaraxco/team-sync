@@ -1,41 +1,44 @@
-# Team Sync 4au: Paginate Meilisearch Staff Search
+# Team Sync 4au: Paginate Meilisearch Staff Search and Filters
 
 Status: TESTING
 Ticket: team-sync-4au
-Branch: ghostex/eefbd64a
-Base: origin/main at bd4d46b4471e181e9b1503775d69f017eb1a18b6
+Branch: fix/team-sync-4au-filtered-staff-search
+Base: origin/main at bd38440431c11f652fa6d8fc41aa182182ab8006
 
 ## Scope
 
-- `team-sync-be/app/Repositories/StaffMemberProfileRepository.php`: bound staff search retrieval for paginated results and restore Scout hit ordering after Eloquent hydration.
-- `team-sync-be/app/Models/StaffMemberProfile.php`: include numeric `created_at` timestamp in `toSearchableArray()`.
-- `team-sync-be/config/scout.php`: configure Meilisearch `sortableAttributes` on `created_at` for `StaffMemberProfile`.
+- `team-sync-be/app/Repositories/StaffMemberProfileRepository.php`: apply all supported filters (`status`, `employment_type`, `work_location`, `project_ids`) in Scout before pagination; explicitly restore hydrated Eloquent models to the Scout hit sequence.
+- `team-sync-be/app/Models/StaffMemberProfile.php`: include numeric `created_at` timestamp, `status`, `employment_type`, `work_location`, and `project_ids` (from led projects and active team memberships) in `toSearchableArray()`.
+- `team-sync-be/app/Models/JobInformation.php`: add `$touches = ['staffMember']` to auto-sync Scout on job info mutations.
+- `team-sync-be/app/Models/TeamMember.php`: add `$touches = ['staffMember']` to auto-sync Scout on team membership mutations.
+- `team-sync-be/config/scout.php`: configure Meilisearch `sortableAttributes` (`created_at`) and `filterableAttributes` (`status`, `employment_type`, `work_location`, `project_ids`).
 - `team-sync-be/tests/Unit/Models/StaffMemberProfileTest.php`: update searchable array test.
-- `team-sync-be/tests/Feature/StaffMember/StaffMemberProfileSearchPaginationTest.php`: regression tests for page boundaries, bounded retrieval, and `created_at DESC` order preservation across broad and filtered searches.
+- `team-sync-be/tests/Feature/StaffMember/StaffMemberProfileSearchPaginationTest.php`: regression tests for broad and all filtered searches (`status`, `employment_type`, `work_location`, `project_id`), asserting `keysCalls === 0` and `created_at DESC` ordered models across page boundaries.
 - This plan document.
-
-No shared API or auth changes.
 
 ## Acceptance Criteria
 
-- Broad matching searches fetch only the requested page of search results (no full-keys loading).
-- `created_at DESC` observable ordering is preserved across page boundaries for both broad and filtered searches.
+- Broad matching searches and all filtered searches fetch only the requested page of results from Scout/Meilisearch.
+- No `getAll()->keys()` materialization when search is provided (`keysCalls === 0`).
+- `created_at DESC` observable ordering is preserved across page boundaries for broad and filtered searches.
 - Eloquent models hydrated via `whereIn` are explicitly restored to the Scout hit sequence.
+- Project membership semantics are faithfully preserved (matching project leader and active team members whose team is assigned to the project).
 - Total count, current page, per-page size, last page, and page boundaries remain correct.
-- Existing database filters and eager-loaded staff relations remain intact.
+- Existing non-search database queries remain intact.
 - Focused backend tests and full composer tests pass.
 
 ## Deployment Notes
 
-- Deploying to environments with Meilisearch requires syncing index settings:
+- Deploying to environments with Meilisearch requires syncing index settings and re-indexing existing documents:
   ```bash
   php artisan scout:sync-index-settings
+  php artisan scout:import "App\Models\StaffMemberProfile"
   ```
-  This registers `created_at` as a sortable attribute in Meilisearch.
+  `scout:sync-index-settings` registers `created_at` as a sortable attribute and `status`, `employment_type`, `work_location`, and `project_ids` as filterable attributes in Meilisearch. `scout:import` ensures pre-existing documents include the numeric `created_at` timestamp and filterable attributes.
 
 ## Verification
 
 - `vendor/bin/pint --test` passed on all modified files.
-- `StaffMemberProfileSearchPaginationTest` passed (2 tests, 29 assertions).
+- `StaffMemberProfileSearchPaginationTest` passed (4 tests, 45 assertions).
 - `StaffMemberProfileTest` passed (10 tests, 12 assertions).
 - Full `composer test` passed.

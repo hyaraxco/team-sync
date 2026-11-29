@@ -144,6 +144,7 @@ return [
         'index-settings' => [
             StaffMemberProfile::class => [
                 'sortableAttributes' => ['created_at'],
+                'filterableAttributes' => ['status', 'employment_type', 'work_location', 'project_ids'],
             ],
         ],
     ],
