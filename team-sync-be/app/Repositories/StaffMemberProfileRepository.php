@@ -121,6 +121,36 @@ class StaffMemberProfileRepository implements StaffMemberProfileRepositoryInterf
         ?string $projectId,
         int $rowPerPage
     ): LengthAwarePaginator {
+        if ($search && ! $status && ! $type && ! $workLocation && ! $projectId) {
+            $orderedHitIds = [];
+
+            $paginated = StaffMemberProfile::search($search)
+                ->orderBy('created_at', 'desc')
+                ->withRawResults(function ($raw) use (&$orderedHitIds) {
+                    $hits = $raw['hits'] ?? $raw['results'] ?? [];
+                    $orderedHitIds = collect($hits)
+                        ->map(fn ($hit) => is_array($hit) ? ($hit['id'] ?? null) : (is_object($hit) ? ($hit->id ?? null) : $hit))
+                        ->filter()
+                        ->values()
+                        ->all();
+
+                    return $raw;
+                })
+                ->paginate($rowPerPage);
+
+            if (! empty($orderedHitIds)) {
+                $idPositions = array_flip($orderedHitIds);
+                $sorted = $paginated->getCollection()
+                    ->sortBy(fn ($model) => $idPositions[$model->id] ?? PHP_INT_MAX)
+                    ->values();
+                $paginated->setCollection($sorted);
+            }
+
+            $paginated->getCollection()->load(['user', 'jobInformation', 'bankInformation', 'emergencyContacts']);
+
+            return $paginated;
+        }
+
         $query = $this->getAll(
             $search,
             $status,
