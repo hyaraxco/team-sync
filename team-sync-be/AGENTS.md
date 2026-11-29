@@ -78,6 +78,7 @@ Key models by domain:
 ## CONVENTIONS
 
 - **Layering**: Controller (thin) → Service (logic) → Repository (data) → Interface (contract). Never skip layers
+- **Repository Interfaces (`team-sync-3s0`)**: Keep all repository interfaces bound in `RepositoryServiceProvider`. Contracts maintain decoupling, facilitate isolated unit testing (mocking without DB), prevent container circularity, and maintain architecture uniformity across 25+ domains.
 - **DTOs** for passing structured data between layers — not arrays
 - **FormRequest** classes for all validation — never validate in controllers
 - **JsonResource** for all API responses — never return raw models
