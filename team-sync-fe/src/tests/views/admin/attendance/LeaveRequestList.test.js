@@ -260,3 +260,29 @@ describe("LeaveRequestList - Calendar grid", () => {
         expect(wrapper.vm.getLeavesForDate(june15)).toHaveLength(0);
     });
 });
+
+describe("LeaveRequestList - getProofUrl", () => {
+    it("returns '#' instead of throwing when VITE_API_BASE_URL is missing in production", () => {
+        vi.stubEnv("PROD", true);
+        vi.stubEnv("VITE_API_BASE_URL", "");
+
+        try {
+            const wrapper = factory();
+            expect(wrapper.vm.getProofUrl("proofs/sick.pdf")).toBe("#");
+        } finally {
+            vi.unstubAllEnvs();
+        }
+    });
+
+    it("builds storage URL from configured VITE_API_BASE_URL", () => {
+        vi.stubEnv("PROD", true);
+        vi.stubEnv("VITE_API_BASE_URL", "https://api.example.com/api/v1");
+
+        try {
+            const wrapper = factory();
+            expect(wrapper.vm.getProofUrl("proofs/sick.pdf")).toBe("https://api.example.com/storage/proofs/sick.pdf");
+        } finally {
+            vi.unstubAllEnvs();
+        }
+    });
+});
