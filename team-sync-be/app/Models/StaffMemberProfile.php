@@ -110,6 +110,7 @@ class StaffMemberProfile extends Model
             'code' => $this->code,
             'name' => $this->user?->name,
             'email' => $this->user?->email,
+            'created_at' => $this->created_at?->timestamp,
         ];
     }
 

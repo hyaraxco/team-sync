@@ -90,6 +90,7 @@ it('indexes searchable profile fields without sensitive identity or phone data',
         'code' => 'EMP-2026-000001',
         'name' => 'Budi Santoso',
         'email' => 'budi@example.com',
+        'created_at' => $profile->created_at?->timestamp,
     ]);
 });
 

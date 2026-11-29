@@ -1,5 +1,7 @@
 <?php
 
+use App\Models\StaffMemberProfile;
+
 return [
 
     /*
@@ -140,9 +142,9 @@ return [
         'host' => env('MEILISEARCH_HOST', 'http://localhost:7700'),
         'key' => env('MEILISEARCH_KEY'),
         'index-settings' => [
-            // 'users' => [
-            //     'filterableAttributes'=> ['id', 'name', 'email'],
-            // ],
+            StaffMemberProfile::class => [
+                'sortableAttributes' => ['created_at'],
+            ],
         ],
     ],
 
