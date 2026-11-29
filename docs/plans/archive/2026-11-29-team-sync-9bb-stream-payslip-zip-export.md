@@ -1,6 +1,6 @@
 # Stream payslip ZIP export, reduce peak memory — team-sync-9bb
 
-**Status:** in_progress (local checks passed on latest origin/main; not merged)
+**Status:** COMPLETED
 **Bead:** team-sync-9bb
 **Branch:** ghostex/reduce-payslip-zip-memory (isolated worktree; no merge)
 **Base:** origin/main @ bd38440431c11f652fa6d8fc41aa182182ab8006
@@ -60,5 +60,6 @@ Controller (thin) → Service (logic) → Repository → Interface. `exportPdf()
 
 ## Results
 
-- Rebased on origin/main `bd38440431c11f652fa6d8fc41aa182182ab8006`; not merged.
-- Bead `team-sync-9bb`: `in_progress`.
+- PR #171 and follow-up PR #173 are merged. Final merge SHA: `3b08f28617210fd0019b49e301257aebb4f0ac87`.
+- PR-head BE Tests passed on `1a2ff7c` (run `46223708582`) and `b6fb0dc` (run `46225426233`); post-merge BE Tests passed on `3b08f28` (run `46225627835`).
+- Follow-up focused suites passed (16 warning-status tests, 82 assertions); `composer test` passed (108 passed, 9,671 assertions; 1,831 missing-`.env` warnings). Pint and `git diff --check` passed.
