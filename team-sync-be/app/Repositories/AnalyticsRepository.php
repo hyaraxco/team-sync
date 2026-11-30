@@ -3,6 +3,7 @@
 namespace App\Repositories;
 
 use App\Constants\CacheConstants;
+use App\Enums\JobStatus;
 use App\Enums\PayrollStatus;
 use App\Enums\ProjectStatus;
 use App\Interfaces\AnalyticsRepositoryInterface;
@@ -1149,7 +1150,8 @@ class AnalyticsRepository implements AnalyticsRepositoryInterface
     public function getLeaveBalanceTrends(string $period, ?string $department): array
     {
         ['start' => $start, 'end' => $end] = $this->parsePeriod($period);
-        $startDate = $start->toDateString();
+        $usageStart = $start->copy()->startOfYear();
+        $startDate = $usageStart->toDateString();
         $endExclusive = $end->copy()->addDay()->toDateString();
 
         $entitlements = LeaveEntitlement::query()
@@ -1168,6 +1170,7 @@ class AnalyticsRepository implements AnalyticsRepositoryInterface
             ->withWhereHas('jobInformation', fn ($query) => $query
                 ->select('id', 'staff_member_id', 'employment_type', 'start_date')
                 ->where('start_date', '<', $endExclusive)
+                ->where('status', '!=', JobStatus::RESIGNED)
                 ->when($department, fn ($jobs) => $jobs
                     ->whereHas('team', fn ($teams) => $teams->where('department', $department))))
             ->with([
@@ -1192,7 +1195,7 @@ class AnalyticsRepository implements AnalyticsRepositoryInterface
         foreach ($employees as $employee) {
             $type = AttendanceHelper::normalizeEmploymentType($employee->jobInformation->employment_type);
             $quotas = $entitlements->get($type, []);
-            $firstEligibleDate = $employee->jobInformation->start_date->max($start);
+            $firstEligibleDate = $employee->jobInformation->start_date->max($usageStart);
             // Count each annual quota once for each calendar year the employee was eligible.
             $years = $end->year - $firstEligibleDate->year + 1;
             foreach ($quotas as $leaveType => $quota) {
