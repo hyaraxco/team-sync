@@ -206,6 +206,7 @@ class ProjectRepository implements ProjectRepositoryInterface
 
             $newLeaderId = $project->project_leader_id ? (int) $project->project_leader_id : null;
             if ($previousLeaderId !== $newLeaderId) {
+                $project->unsetRelation('projectLeader');
                 $this->reindexProfileIdsAfterCommit(array_filter([$previousLeaderId, $newLeaderId]));
             }
 

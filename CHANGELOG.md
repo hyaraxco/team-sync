@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - Preserve attachments on completed or cancelled tasks for all roles, enforce staff collaboration restrictions when deleting attachments, and recognize superadmin comment and attachment moderation (`team-sync-ozj`).
 - Restrict managers' employee performance statistics to their own profile and teams they lead, while retaining company-wide access for HR and superadmin (`team-sync-a8s`).
+- Allow superadmins to view and update projects with the same project-policy access as managers (`team-sync-esr`).
+- Restore scoped task searches by name or description and return the newly assigned project leader immediately after reassignment (`team-sync-esr`).
 - Reveal collapsed sidebar tooltips on keyboard focus as well as hover, keep the icon-only labels in the accessibility tree so links retain accessible names, and replace the focused-link white background that made the current link unreadable in dark mode (`team-sync-mc3`).
 - Scope the payroll month unique key to `(company_id, salary_month)`, and make readiness plus the queued job's unique lock per company, so one company's payroll no longer blocks another company's payroll row or job for the same month; legacy rows are backfilled only when the install has a single company (`team-sync-0fr`).
 - Assign `company_id` on user and staff-profile creation (factory, seeder, API create, and first-boot setup) so tenant scoping and company timezone reads stop silently falling back to `Asia/Jakarta`. Profiles inherit their user's company, the E2E seed path now seeds the company, and first boot creates one (`team-sync-rmh`).
