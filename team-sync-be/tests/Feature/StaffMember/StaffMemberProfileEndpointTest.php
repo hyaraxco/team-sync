@@ -99,6 +99,18 @@ class StaffMemberProfileEndpointTest extends TestCase
         );
     }
 
+    public function test_my_team_projects_returns_an_empty_list_for_staff_without_a_team(): void
+    {
+        $employee = StaffMemberProfile::withoutSyncingToSearch(
+            fn () => StaffMemberProfile::factory()->create()
+        );
+        Sanctum::actingAs($employee->user);
+
+        $this->getJson('/api/v1/my-team/projects')
+            ->assertOk()
+            ->assertJsonPath('data', []);
+    }
+
     public function test_staff_cannot_access_staff_directory_show_endpoint(): void
     {
         $staff = User::where('email', 'agung@teamsync.com')->firstOrFail();
