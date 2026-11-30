@@ -24,6 +24,7 @@ use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\Concerns\ActivatesLicense;
@@ -542,5 +543,126 @@ class AnalyticsEndpointGapTest extends TestCase
     {
         $this->getJson('/api/v1/analytics/project/resource-utilization')
             ->assertUnauthorized();
+    }
+
+    #[DataProvider('analyticsSubEndpoints')]
+    public function test_analytics_sub_endpoint_requires_authentication(string $path): void
+    {
+        $this->getJson('/api/v1/analytics/'.$path)->assertUnauthorized();
+    }
+
+    #[DataProvider('analyticsSubEndpoints')]
+    public function test_analytics_sub_endpoint_denies_users_from_the_wrong_domain(string $path): void
+    {
+        if (str_starts_with($path, 'payroll/')) {
+            $this->actingAsHr();
+        } else {
+            $this->actingAsFinance();
+        }
+
+        $this->getJson('/api/v1/analytics/'.$path)->assertForbidden();
+    }
+
+    public static function analyticsSubEndpoints(): iterable
+    {
+        foreach (array_keys(self::snapshotEndpoints()) as $path) {
+            yield $path => [$path];
+        }
+
+        foreach (['workforce/average-tenure', 'attendance/patterns', 'leave/peak-periods', 'leave/balance-trends', 'projects/timeline-adherence'] as $path) {
+            yield $path => [$path];
+        }
+    }
+
+    #[DataProvider('snapshotEndpoints')]
+    public function test_analytics_sub_endpoint_returns_its_snapshot(string $path, string $type, string $metric, string $periodType): void
+    {
+        $this->insertAnalyticsSnapshot($type, $metric, $periodType, 24);
+
+        if ($type === 'payroll') {
+            $this->actingAsFinance();
+        } else {
+            $this->actingAsHr();
+        }
+
+        $this->getJson('/api/v1/analytics/'.$path)
+            ->assertOk()
+            ->assertJsonStructure(['success', 'message', 'data'])
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('data', [
+                'data' => [['period' => '2026-11-10', 'value' => 24, 'metadata' => ['sample_size' => 8]]],
+                'average' => 24,
+                'latest' => 24,
+            ]);
+    }
+
+    public static function snapshotEndpoints(): array
+    {
+        return [
+            'workforce/turnover-rate' => ['workforce/turnover-rate', 'workforce', 'turnover_rate', 'monthly'],
+            'workforce/new-hire-trends' => ['workforce/new-hire-trends', 'workforce', 'new_hires', 'monthly'],
+            'attendance/compliance-rate' => ['attendance/compliance-rate', 'attendance', 'compliance_rate', 'monthly'],
+            'attendance/remote-office-ratio' => ['attendance/remote-office-ratio', 'attendance', 'remote_ratio', 'daily'],
+            'leave/utilization-rate' => ['leave/utilization-rate', 'leave', 'utilization_rate', 'monthly'],
+            'payroll/deduction-analysis' => ['payroll/deduction-analysis', 'payroll', 'deduction_rate', 'monthly'],
+            'projects/task-velocity' => ['projects/task-velocity', 'project', 'task_velocity', 'monthly'],
+            'projects/overdue-trends' => ['projects/overdue-trends', 'project', 'overdue_tasks', 'daily'],
+        ];
+    }
+
+    public function test_average_tenure_returns_days_and_years(): void
+    {
+        $this->insertAnalyticsSnapshot('workforce', 'average_tenure_days', 'monthly', 730);
+        $this->actingAsHr();
+
+        $this->getJson('/api/v1/analytics/workforce/average-tenure')
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('data', ['average_tenure_days' => 730, 'average_tenure_years' => 2]);
+    }
+
+    public function test_attendance_patterns_aggregate_matching_weekdays(): void
+    {
+        $member = StaffMemberProfile::factory()->create();
+        foreach (['2026-11-02' => 'absent', '2026-11-09' => 'present', '2026-11-16' => 'late'] as $date => $status) {
+            Attendance::factory()->for($member, 'staffMember')->create(['date' => $date, 'status' => $status]);
+        }
+        $this->actingAsHr();
+
+        $this->getJson('/api/v1/analytics/attendance/patterns')
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('data.patterns', [['day' => 'Monday', 'attendance_rate' => 66.67, 'late_rate' => 50]]);
+    }
+
+    public function test_peak_leave_periods_count_only_approved_requests_with_inclusive_dates(): void
+    {
+        $member = StaffMemberProfile::factory()->create();
+        LeaveRequest::factory()->for($member, 'staffMember')->create([
+            'status' => 'approved', 'start_date' => '2026-11-09', 'end_date' => '2026-11-11', 'total_days' => 3,
+        ]);
+        LeaveRequest::factory()->for($member, 'staffMember')->create([
+            'status' => 'pending', 'start_date' => '2026-11-12', 'end_date' => '2026-11-12', 'total_days' => 1,
+        ]);
+        $this->actingAsHr();
+
+        $this->getJson('/api/v1/analytics/leave/peak-periods')
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('data.peak_periods', [['month' => '2026-11', 'requests' => 1, 'total_days' => 3]]);
+    }
+
+    private function insertAnalyticsSnapshot(string $type, string $metric, string $periodType, int $value): void
+    {
+        DB::table('analytics_snapshots')->insert([
+            'metric_type' => $type,
+            'metric_name' => $metric,
+            'period_type' => $periodType,
+            'period_start' => '2026-11-10',
+            'period_end' => '2026-11-10',
+            'value' => $value,
+            'metadata' => '{"sample_size":8}',
+            'calculated_at' => now(),
+        ]);
     }
 }
