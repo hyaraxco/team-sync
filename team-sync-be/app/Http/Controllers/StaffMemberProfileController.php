@@ -17,6 +17,7 @@ use App\Http\Resources\TeamResource;
 use App\Interfaces\StaffMemberProfileRepositoryInterface;
 use App\Models\StaffMemberProfile;
 use App\Services\Payroll\NikTaxpayerAcceptanceService;
+use App\Services\StaffMemberProfileService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
@@ -37,6 +38,7 @@ class StaffMemberProfileController extends Controller implements HasMiddleware
     public function __construct(
         StaffMemberProfileRepositoryInterface $staffMemberProfileRepository,
         NikTaxpayerAcceptanceService $nikTaxpayerAcceptanceService,
+        private readonly StaffMemberProfileService $staffMemberProfileService,
     ) {
         $this->staffMemberProfileRepository = $staffMemberProfileRepository;
         $this->nikTaxpayerAcceptanceService = $nikTaxpayerAcceptanceService;
@@ -249,26 +251,17 @@ class StaffMemberProfileController extends Controller implements HasMiddleware
 
     /**
      * Get employee performance statistics.
-     * Staff can only view their own; manager/HR can view any.
      */
     public function getPerformanceStatistics(string $id): JsonResponse
     {
         try {
-            $user = Auth::user();
-            $isReviewer = $user->hasRole('manager') || $user->hasRole('hr');
-
-            if (! $isReviewer) {
-                $ownProfileId = $user->staffMemberProfile?->id;
-                if (! $ownProfileId || (string) $ownProfileId !== $id) {
-                    return ResponseHelper::jsonResponse(false, 'You can only view your own performance statistics.', null, 403);
-                }
-            }
-
-            $statistics = $this->staffMemberProfileRepository->getPerformanceStatistics($id);
+            $statistics = $this->staffMemberProfileService->getPerformanceStatistics($id);
 
             return ResponseHelper::jsonResponse(true, 'Employee performance statistics fetched successfully', $statistics, 200);
         } catch (ModelNotFoundException $e) {
             return ResponseHelper::jsonResponse(false, 'Employee Not Found', null, 404);
+        } catch (AuthorizationException $e) {
+            return ResponseHelper::jsonResponse(false, $e->getMessage(), null, 403);
         } catch (\Throwable $e) {
             Log::error('StaffMemberProfileController Error: '.$e->getMessage(), ['trace' => $e->getTraceAsString()]);
 
