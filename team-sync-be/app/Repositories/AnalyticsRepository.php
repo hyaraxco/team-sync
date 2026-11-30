@@ -1196,12 +1196,7 @@ class AnalyticsRepository implements AnalyticsRepositoryInterface
             $type = AttendanceHelper::normalizeEmploymentType($employee->jobInformation->employment_type);
             $quotas = $entitlements->get($type, []);
             $firstEligibleDate = $employee->jobInformation->start_date->max($usageStart);
-            // Count each annual quota once for each calendar year the employee was eligible.
-            $years = $end->year - $firstEligibleDate->year + 1;
-            foreach ($quotas as $leaveType => $quota) {
-                $totals[$leaveType] ??= ['entitled' => 0, 'used' => 0];
-                $totals[$leaveType]['entitled'] += (float) $quota * $years;
-            }
+            $usedByTypeAndYear = [];
 
             foreach ($employee->leaveRequests as $leave) {
                 $leaveType = AttendanceHelper::leaveTypeValue($leave);
@@ -1221,20 +1216,30 @@ class AnalyticsRepository implements AnalyticsRepositoryInterface
                         fn (HolidayCalendar $holiday) => $holiday->applies_to === null || in_array($type, $holiday->applies_to, true)
                     );
                     if (! $isHoliday) {
-                        $totals[$leaveType]['used']++;
+                        $usedByTypeAndYear[$leaveType][$date->year] = ($usedByTypeAndYear[$leaveType][$date->year] ?? 0) + 1;
                     }
+                }
+            }
+
+            foreach ($quotas as $leaveType => $quota) {
+                $totals[$leaveType] ??= ['entitled' => 0, 'used' => 0, 'remaining' => 0];
+                for ($year = $firstEligibleDate->year; $year <= $end->year; $year++) {
+                    $used = $usedByTypeAndYear[$leaveType][$year] ?? 0;
+                    $totals[$leaveType]['entitled'] += (float) $quota;
+                    $totals[$leaveType]['used'] += $used;
+                    $totals[$leaveType]['remaining'] += max(0, (float) $quota - $used);
                 }
             }
         }
 
         ksort($totals);
         $trends = [];
-        foreach ($totals as $leaveType => ['entitled' => $entitled, 'used' => $used]) {
+        foreach ($totals as $leaveType => ['entitled' => $entitled, 'used' => $used, 'remaining' => $remaining]) {
             $trends[] = [
                 'leave_type' => $leaveType,
                 'entitled' => $entitled,
                 'used' => $used,
-                'remaining' => $entitled - $used,
+                'remaining' => $remaining,
                 'utilization_rate' => $entitled > 0 ? round($used / $entitled * 100, 2) : 0,
             ];
         }

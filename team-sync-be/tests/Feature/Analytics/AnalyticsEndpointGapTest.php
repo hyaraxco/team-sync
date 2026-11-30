@@ -292,6 +292,54 @@ class AnalyticsEndpointGapTest extends TestCase
             ]]);
     }
 
+    public function test_leave_balance_trends_do_not_offset_unused_quota_with_another_employees_overage(): void
+    {
+        [$overQuota, $unusedQuota] = StaffMemberProfile::factory()->count(2)->create();
+        foreach ([$overQuota, $unusedQuota] as $member) {
+            JobInformation::factory()->forEmployee($member)->active()->create([
+                'employment_type' => 'full_time', 'start_date' => '2026-01-01',
+            ]);
+        }
+        LeaveEntitlement::factory()->create([
+            'employment_type' => 'full_time', 'leave_type' => 'annual_leave',
+            'is_eligible' => true, 'quota_scope' => 'annual', 'quota_days' => 12,
+        ]);
+        LeaveRequest::factory()->create([
+            'staff_member_id' => $overQuota->id, 'leave_type' => 'annual_leave', 'status' => 'approved',
+            'start_date' => '2026-11-02', 'end_date' => '2026-11-20', 'total_days' => 15,
+        ]);
+        $this->actingAsHr();
+
+        $this->getJson('/api/v1/analytics/leave/balance-trends?period=1m')
+            ->assertOk()
+            ->assertJsonPath('data.trends', [[
+                'leave_type' => 'annual_leave', 'entitled' => 24, 'used' => 15, 'remaining' => 12, 'utilization_rate' => 62.5,
+            ]]);
+    }
+
+    public function test_leave_balance_trends_do_not_carry_overage_into_the_next_calendar_year(): void
+    {
+        $member = StaffMemberProfile::factory()->create();
+        JobInformation::factory()->forEmployee($member)->active()->create([
+            'employment_type' => 'full_time', 'start_date' => '2025-01-01',
+        ]);
+        LeaveEntitlement::factory()->create([
+            'employment_type' => 'full_time', 'leave_type' => 'annual_leave',
+            'is_eligible' => true, 'quota_scope' => 'annual', 'quota_days' => 12,
+        ]);
+        LeaveRequest::factory()->create([
+            'staff_member_id' => $member->id, 'leave_type' => 'annual_leave', 'status' => 'approved',
+            'start_date' => '2025-12-11', 'end_date' => '2026-01-02', 'total_days' => 17,
+        ]);
+        $this->actingAsHr();
+
+        $this->getJson('/api/v1/analytics/leave/balance-trends?period=12m')
+            ->assertOk()
+            ->assertJsonPath('data.trends', [[
+                'leave_type' => 'annual_leave', 'entitled' => 24, 'used' => 17, 'remaining' => 10, 'utilization_rate' => 70.83,
+            ]]);
+    }
+
     // ─── GAP-4d: Leave Type Distribution ────────────────────────────
 
     public function test_leave_type_distribution_endpoint_exists_and_returns_data(): void
