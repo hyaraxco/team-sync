@@ -227,6 +227,78 @@ class ThrControllerTest extends TestCase
             ->assertStatus(400);
     }
 
+    public function test_finance_can_reopen_unpaid_approved_thr_for_correction(): void
+    {
+        $thr = $this->generateCalculatedThr();
+        $this->actingAs($this->financeUser)
+            ->postJson("/api/v1/thr/{$thr->id}/approve")
+            ->assertOk()
+            ->assertJsonPath('data.status', 'approved');
+
+        $thr->refresh();
+        $this->assertSame($this->financeUser->id, $thr->approved_by);
+        $this->assertNotNull($thr->approved_at);
+        $totals = $thr->only(['total_employees', 'total_thr_amount', 'total_tax_amount', 'total_net_amount']);
+        $details = $thr->details()->get()->toArray();
+
+        $this->postJson("/api/v1/thr/{$thr->id}/reopen")
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('data.id', $thr->id)
+            ->assertJsonPath('data.status', 'pending')
+            ->assertJsonPath('data.approved_at', null)
+            ->assertJsonPath('data.payment_date', null);
+
+        $this->assertDatabaseHas('thr_payrolls', [
+            'id' => $thr->id,
+            'status' => 'pending',
+            'approved_by' => null,
+            'approved_at' => null,
+            'payment_date' => null,
+        ]);
+        $this->assertSame($totals, $thr->refresh()->only(array_keys($totals)));
+        $this->assertSame($details, $thr->details()->get()->toArray());
+    }
+
+    public function test_finance_cannot_reopen_thr_in_invalid_states(): void
+    {
+        $this->actingAs($this->financeUser);
+
+        foreach (['draft', 'processing', 'pending', 'paid'] as $index => $status) {
+            $thr = ThrPayroll::factory()->create([
+                'year' => 2026 + $index,
+                'status' => $status,
+                'approved_by' => $status === 'paid' ? $this->financeUser->id : null,
+                'approved_at' => $status === 'paid' ? now()->subDay() : null,
+                'payment_date' => $status === 'paid' ? now()->toDateString() : null,
+            ]);
+            $original = $thr->refresh()->getRawOriginal();
+
+            $this->postJson("/api/v1/thr/{$thr->id}/reopen")
+                ->assertStatus(400)
+                ->assertJsonPath('success', false)
+                ->assertJsonPath('data', null);
+
+            $this->assertSame($original, $thr->refresh()->getRawOriginal());
+        }
+    }
+
+    public function test_nonfinance_users_cannot_reopen_approved_thr(): void
+    {
+        $thr = ThrPayroll::factory()->approved()->create([
+            'approved_by' => $this->financeUser->id,
+        ]);
+        $original = $thr->refresh()->getRawOriginal();
+
+        foreach ([$this->hrUser, $this->staffUser] as $user) {
+            $this->actingAs($user)
+                ->postJson("/api/v1/thr/{$thr->id}/reopen")
+                ->assertForbidden();
+
+            $this->assertSame($original, $thr->refresh()->getRawOriginal());
+        }
+    }
+
     public function test_finance_can_simulate_thr(): void
     {
         $this->createEmployee(salary: 10_000_000, startDate: now()->subMonths(12), religion: 'islam');

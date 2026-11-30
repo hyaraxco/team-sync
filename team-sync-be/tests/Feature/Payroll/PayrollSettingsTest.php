@@ -4,6 +4,7 @@ namespace Tests\Feature\Payroll;
 
 use App\Interfaces\PayrollRepositoryInterface;
 use App\Models\Attendance;
+use App\Models\BpjsRate;
 use App\Models\JobInformation;
 use App\Models\Payroll;
 use App\Models\PayrollSetting;
@@ -146,12 +147,107 @@ class PayrollSettingsTest extends TestCase
             ->assertJsonPath('data.1.version_number', 1);
     }
 
+    public function test_finance_can_view_bpjs_rate_history_with_periods_and_risk_classes(): void
+    {
+        $this->actingAsRole('finance');
+
+        $previous = BpjsRate::create([
+            'component' => 'jp',
+            'risk_class' => 0,
+            'description' => 'Previous JP ceiling',
+            'employee_rate' => 1,
+            'employer_rate' => 2,
+            'max_salary_base' => 10547400,
+            'effective_date' => '2025-03-01',
+            'valid_until' => '2026-02-28',
+        ]);
+        $current = BpjsRate::create([
+            'component' => 'jp',
+            'risk_class' => 0,
+            'description' => 'Current JP ceiling',
+            'employee_rate' => 1,
+            'employer_rate' => 2,
+            'max_salary_base' => 11086300,
+            'effective_date' => '2026-03-01',
+            'valid_until' => null,
+        ]);
+        $jkk = BpjsRate::create([
+            'component' => 'jkk',
+            'risk_class' => 2,
+            'description' => 'Low risk',
+            'employee_rate' => 0,
+            'employer_rate' => 0.54,
+            'max_salary_base' => null,
+            'effective_date' => '2025-01-01',
+            'valid_until' => null,
+        ]);
+
+        $response = $this->getJson('/api/v1/payroll-settings/bpjs-rate-history')
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonCount(BpjsRate::count(), 'data')
+            ->assertJsonStructure(['data' => ['*' => [
+                'id', 'component', 'risk_class', 'description', 'employee_rate',
+                'employer_rate', 'max_salary_base', 'effective_date', 'valid_until',
+                'effective_at', 'created_at', 'updated_at',
+            ]]])
+            ->assertJsonFragment([
+                'id' => $jkk->id,
+                'component' => 'jkk',
+                'risk_class' => 2,
+                'description' => 'Low risk',
+                'employee_rate' => 0,
+                'employer_rate' => 0.54,
+                'max_salary_base' => null,
+                'effective_date' => '2025-01-01',
+                'valid_until' => null,
+            ])
+            ->assertJsonFragment([
+                'id' => $current->id,
+                'component' => 'jp',
+                'risk_class' => null,
+                'description' => 'Current JP ceiling',
+                'employee_rate' => 1,
+                'employer_rate' => 2,
+                'max_salary_base' => 11086300,
+                'effective_date' => '2026-03-01',
+                'valid_until' => null,
+            ])
+            ->assertJsonFragment([
+                'id' => $previous->id,
+                'component' => 'jp',
+                'risk_class' => null,
+                'description' => 'Previous JP ceiling',
+                'employee_rate' => 1,
+                'employer_rate' => 2,
+                'max_salary_base' => 10547400,
+                'effective_date' => '2025-03-01',
+                'valid_until' => '2026-02-28',
+            ]);
+
+        $ids = array_column($response->json('data'), 'id');
+        $this->assertLessThan(array_search($previous->id, $ids, true), array_search($current->id, $ids, true));
+    }
+
+    public function test_unauthenticated_user_cannot_view_bpjs_rate_history(): void
+    {
+        $this->getJson('/api/v1/payroll-settings/bpjs-rate-history')->assertUnauthorized();
+    }
+
+    public function test_staff_cannot_view_bpjs_rate_history(): void
+    {
+        $this->actingAsRole('staff');
+
+        $this->getJson('/api/v1/payroll-settings/bpjs-rate-history')->assertForbidden();
+    }
+
     public function test_hr_cannot_access_payroll_settings(): void
     {
         $this->actingAsRole('hr');
 
         $this->getJson('/api/v1/payroll-settings')->assertForbidden();
         $this->getJson('/api/v1/payroll-settings/history')->assertForbidden();
+        $this->getJson('/api/v1/payroll-settings/bpjs-rate-history')->assertForbidden();
         $this->putJson('/api/v1/payroll-settings', [
             'payday_day' => 26,
             'attendance_cutoff_day' => 24,
