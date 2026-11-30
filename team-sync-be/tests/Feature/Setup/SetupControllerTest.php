@@ -8,6 +8,8 @@ use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RolePermissionSeeder;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\Concerns\ActivatesLicense;
 use Tests\TestCase;
@@ -96,6 +98,13 @@ class SetupControllerTest extends TestCase
         $user = User::where('email', 'admin@teamsync.local')->first();
         $this->assertTrue($user->hasRole('superadmin'));
         $this->assertSame(Company::current()->id, $user->company_id);
+
+        $lock = Cache::lock('setup:bootstrap', 30);
+        try {
+            $this->assertTrue($lock->get());
+        } finally {
+            $lock->release();
+        }
     }
 
     public function test_bootstrap_rejects_duplicate_setup(): void
@@ -111,6 +120,54 @@ class SetupControllerTest extends TestCase
         ])
             ->assertStatus(409)
             ->assertJsonPath('success', false);
+    }
+
+    public function test_bootstrap_rejects_concurrent_setup(): void
+    {
+        $lock = Cache::lock('setup:bootstrap', 30);
+        $this->assertTrue($lock->get());
+
+        try {
+            $this->postJson('/api/v1/setup/bootstrap', [
+                'name' => 'Another Admin',
+                'email' => 'another@teamsync.local',
+                'password' => 'SecurePass123!',
+                'password_confirmation' => 'SecurePass123!',
+            ])
+                ->assertStatus(409)
+                ->assertJsonPath('success', false)
+                ->assertJsonPath('message', 'Setup is already in progress.');
+
+            $this->assertDatabaseMissing('users', ['email' => 'another@teamsync.local']);
+        } finally {
+            $lock->release();
+        }
+    }
+
+    public function test_failed_bootstrap_releases_lock_for_retry(): void
+    {
+        $payload = [
+            'name' => 'Admin Utama',
+            'email' => 'admin@teamsync.local',
+            'password' => 'SecurePass123!',
+            'password_confirmation' => 'SecurePass123!',
+        ];
+        $artisan = Artisan::getFacadeRoot();
+        Artisan::shouldReceive('call')->once()->andThrow(new \RuntimeException('Seeder failed'));
+
+        try {
+            $this->postJson('/api/v1/setup/bootstrap', $payload)
+                ->assertStatus(500)
+                ->assertJsonPath('success', false);
+        } finally {
+            Artisan::swap($artisan);
+        }
+
+        $this->assertDatabaseMissing('users', ['email' => $payload['email']]);
+        $this->postJson('/api/v1/setup/bootstrap', $payload)
+            ->assertCreated()
+            ->assertJsonPath('data.user.email', $payload['email']);
+        $this->assertSame(1, User::role('superadmin')->count());
     }
 
     public function test_bootstrap_validates_required_fields(): void

@@ -13,6 +13,7 @@ use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RolePermissionSeeder;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
@@ -128,7 +129,17 @@ class SetupController extends Controller
             return ResponseHelper::jsonResponse(false, 'Setup already completed. A superadmin account already exists.', null, 409);
         }
 
+        $lock = Cache::lock('setup:bootstrap', 30);
+
+        if (! $lock->get()) {
+            return ResponseHelper::jsonResponse(false, 'Setup is already in progress.', null, 409);
+        }
+
         try {
+            if (User::role('superadmin')->exists()) {
+                return ResponseHelper::jsonResponse(false, 'Setup already completed. A superadmin account already exists.', null, 409);
+            }
+
             DB::beginTransaction();
 
             // Ensure roles and permissions are seeded
@@ -164,6 +175,8 @@ class SetupController extends Controller
             Log::error('SetupController bootstrap error: '.$e->getMessage(), ['trace' => $e->getTraceAsString()]);
 
             return ResponseHelper::jsonResponse(false, 'Setup failed. Please check server logs.', null, 500);
+        } finally {
+            $lock->release();
         }
     }
 }
