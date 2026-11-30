@@ -46,6 +46,31 @@ describe("Performance Goal Store", () => {
         expect(store.goalsLoading).toBe(false);
     });
 
+    it("keeps personal and team lists separate when fetching without filters", async () => {
+        const personalGoals = {
+            data: [{ id: 1, title: "Personal goal" }],
+            current_page: 1,
+            per_page: 15,
+            total: 1,
+            last_page: 1,
+        };
+        const teamGoals = { ...personalGoals, data: [{ id: 2, title: "Team goal" }] };
+        axiosInstance.get.mockResolvedValueOnce({ data: { data: personalGoals } });
+        axiosInstance.get.mockResolvedValueOnce({ data: { data: teamGoals } });
+
+        await store.fetchMyGoals();
+        await store.fetchTeamGoals();
+
+        expect(axiosInstance.get).toHaveBeenCalledTimes(2);
+        expect(axiosInstance.get).toHaveBeenNthCalledWith(1, "/performance/goals/my-goals", { params: {} });
+        expect(axiosInstance.get).toHaveBeenNthCalledWith(2, "/performance/goals/team-goals", { params: {} });
+        expect(store.myGoals).toEqual(personalGoals.data);
+        expect(store.teamGoals).toEqual(teamGoals.data);
+        expect(store.pagination).toEqual({ current_page: 1, per_page: 15, total: 1, last_page: 1 });
+        expect(store.error).toBeNull();
+        expect(store.goalsLoading).toBe(false);
+    });
+
     it("fetchMyGoals throws and sets error on failure", async () => {
         const mockError = { response: { data: { message: "Failed to fetch my goals" } } };
         axiosInstance.get.mockRejectedValueOnce(mockError);

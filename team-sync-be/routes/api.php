@@ -384,7 +384,7 @@ Route::prefix('v1')
                     Route::get('goals/linkable', [PerformanceGoalController::class, 'getLinkableGoals']);
                     Route::get('goals/{id}/updates', [PerformanceGoalController::class, 'getProgressUpdates']);
                     Route::post('goals/{id}/update-progress', [PerformanceGoalController::class, 'addProgressUpdate']);
-                    Route::apiResource('goals', PerformanceGoalController::class);
+                    Route::apiResource('goals', PerformanceGoalController::class)->except(['index']);
 
                     // Feedback
                     Route::get('feedback/received', [PerformanceFeedbackController::class, 'getReceivedFeedback']);
