@@ -116,6 +116,33 @@ class ProjectPolicyGapTest extends TestCase
         $this->assertSame('Manager Renamed Project', $this->project->fresh()->name);
     }
 
+    public function test_completion_updates_preserve_timestamp_until_project_is_reopened(): void
+    {
+        Sanctum::actingAs($this->managerUser);
+        $url = '/api/v1/projects/'.$this->project->id;
+        $this->travelTo(now()->setDate(2026, 11, 10)->setTime(17, 0));
+
+        $this->putJson($url, ['status' => ProjectStatus::COMPLETED->value])
+            ->assertOk()->assertJsonPath('data.status', ProjectStatus::COMPLETED->value);
+        $this->assertSame('2026-11-10 17:00:00', $this->project->fresh()->completed_at->toDateTimeString());
+
+        $this->travelTo(now()->addDay()->setTime(9, 0));
+        $this->putJson($url, [
+            'status' => ProjectStatus::COMPLETED->value,
+            'name' => 'Edited after completion',
+        ])->assertOk()->assertJsonPath('data.name', 'Edited after completion');
+        $this->assertSame('2026-11-10 17:00:00', $this->project->fresh()->completed_at->toDateTimeString());
+
+        $this->putJson($url, ['status' => ProjectStatus::ACTIVE->value])
+            ->assertOk()->assertJsonPath('data.status', ProjectStatus::ACTIVE->value);
+        $this->assertNull($this->project->fresh()->completed_at);
+
+        $this->travelTo(now()->addDay()->setTime(10, 0));
+        $this->putJson($url, ['status' => ProjectStatus::COMPLETED->value])
+            ->assertOk()->assertJsonPath('data.status', ProjectStatus::COMPLETED->value);
+        $this->assertSame('2026-11-12 10:00:00', $this->project->fresh()->completed_at->toDateTimeString());
+    }
+
     public static function privilegedRoles(): array
     {
         return [['superadmin'], ['manager']];

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\ProjectStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -25,10 +26,20 @@ class Project extends Model
         'project_leader_id',
     ];
 
+    protected static function booted(): void
+    {
+        static::saving(function (self $project) {
+            if ($project->isDirty('status')) {
+                $project->completed_at = $project->status === ProjectStatus::COMPLETED->value ? now() : null;
+            }
+        });
+    }
+
     protected function casts(): array
     {
         return [
             'budget' => 'decimal:2',
+            'completed_at' => 'datetime',
         ];
     }
 

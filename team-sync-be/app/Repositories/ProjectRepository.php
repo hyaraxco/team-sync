@@ -183,7 +183,16 @@ class ProjectRepository implements ProjectRepositoryInterface
             $actorUserId = Auth::id();
             $actorName = Auth::user()?->name;
 
-            $project = $this->getById($id);
+            $project = Project::with([
+                'projectLeader',
+                'projectLeader.user',
+                'projectLeader.jobInformation',
+                'teams' => function ($query) {
+                    $query->withCount('members');
+                },
+                'teams.leader',
+                'tasks',
+            ])->lockForUpdate()->findOrFail($id);
             $previousStatus = (string) $project->status;
 
             $previousLeaderId = $project->project_leader_id ? (int) $project->project_leader_id : null;
