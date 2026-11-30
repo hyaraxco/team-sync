@@ -736,7 +736,7 @@ class StaffMemberProfileRepository implements StaffMemberProfileRepositoryInterf
         $team = $this->resolveEmployeeTeam($employee);
 
         if (! $team) {
-            return collect();
+            return new Collection;
         }
 
         return $team
