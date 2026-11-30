@@ -78,7 +78,12 @@ describe("Benchmark: Auth Store", () => {
             email: "hr@teamsync.com",
             password: "REDACTED",
         });
-        expect(Cookies.set).toHaveBeenCalledWith("token", "benchmark-jwt-token", { expires: 30 });
+        expect(Cookies.set).toHaveBeenCalledWith("token", "benchmark-jwt-token", {
+            path: "/",
+            sameSite: "lax",
+            secure: false,
+            expires: 30,
+        });
         expect(store.success).toBe("Login successful");
         expect(router.push).toHaveBeenCalledWith({ name: "admin.dashboard" });
         expect(store.loading).toBe(false);
@@ -119,7 +124,7 @@ describe("Benchmark: Auth Store", () => {
 
         await store.logout();
 
-        expect(Cookies.remove).toHaveBeenCalledWith("token");
+        expect(Cookies.remove).toHaveBeenCalledWith("token", { path: "/" });
         expect(store.user).toBe(null);
     });
 });
