@@ -6,7 +6,11 @@ use App\Constants\CacheConstants;
 use App\Enums\PayrollStatus;
 use App\Enums\ProjectStatus;
 use App\Interfaces\AnalyticsRepositoryInterface;
+use App\Models\HolidayCalendar;
+use App\Models\LeaveEntitlement;
+use App\Models\StaffMemberProfile;
 use App\Models\Team;
+use App\Support\AttendanceHelper;
 use App\Support\SqlCompat;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -1144,27 +1148,93 @@ class AnalyticsRepository implements AnalyticsRepositoryInterface
      */
     public function getLeaveBalanceTrends(string $period, ?string $department): array
     {
-        $parsed = $this->parsePeriod($period);
-        $start = $parsed['start'];
-        $end = $parsed['end'];
+        ['start' => $start, 'end' => $end] = $this->parsePeriod($period);
+        $startDate = $start->toDateString();
+        $endExclusive = $end->copy()->addDay()->toDateString();
 
-        $trends = DB::table('leave_entitlements')
-            ->selectRaw('
-                leave_type,
-                SUM(total_days) as total_entitled,
-                SUM(used_days) as total_used,
-                SUM(total_days - used_days) as total_remaining
-            ')
-            ->groupBy('leave_type')
-            ->get()
-            ->map(fn ($r) => [
-                'leave_type' => $r->leave_type,
-                'entitled' => (float) $r->total_entitled,
-                'used' => (float) $r->total_used,
-                'remaining' => (float) $r->total_remaining,
-                'utilization_rate' => $r->total_entitled > 0 ? round(($r->total_used / $r->total_entitled) * 100, 2) : 0,
+        $entitlements = LeaveEntitlement::query()
+            ->where('is_eligible', true)
+            ->where('quota_scope', 'annual')
+            ->whereNotNull('quota_days')
+            ->get(['employment_type', 'leave_type', 'quota_days'])
+            ->groupBy('employment_type')
+            ->map(fn ($policies) => $policies->pluck('quota_days', 'leave_type'));
+        if ($entitlements->isEmpty()) {
+            return ['trends' => []];
+        }
+        $leaveTypes = $entitlements->flatMap(fn ($policies) => $policies->keys())->unique()->values();
+
+        $employees = StaffMemberProfile::query()
+            ->withWhereHas('jobInformation', fn ($query) => $query
+                ->select('id', 'staff_member_id', 'employment_type', 'start_date')
+                ->where('start_date', '<', $endExclusive)
+                ->when($department, fn ($jobs) => $jobs
+                    ->whereHas('team', fn ($teams) => $teams->where('department', $department))))
+            ->with([
+                'leaveRequests' => fn ($query) => $query
+                    ->select('id', 'staff_member_id', 'leave_type', 'start_date', 'end_date')
+                    ->where('status', 'approved')
+                    ->whereIn('leave_type', $leaveTypes)
+                    ->where('start_date', '<', $endExclusive)
+                    ->where('end_date', '>=', $startDate),
             ])
-            ->values()->all();
+            ->select('id')
+            ->lazyById();
+
+        $holidays = HolidayCalendar::query()
+            ->where('date', '>=', $startDate)
+            ->where('date', '<', $endExclusive)
+            ->get(['date', 'applies_to'])
+            ->groupBy(fn (HolidayCalendar $holiday) => $holiday->date->toDateString());
+        $workingWeekdays = [];
+        $totals = [];
+
+        foreach ($employees as $employee) {
+            $type = AttendanceHelper::normalizeEmploymentType($employee->jobInformation->employment_type);
+            $quotas = $entitlements->get($type, []);
+            $firstEligibleDate = $employee->jobInformation->start_date->max($start);
+            // Count each annual quota once for each calendar year the employee was eligible.
+            $years = $end->year - $firstEligibleDate->year + 1;
+            foreach ($quotas as $leaveType => $quota) {
+                $totals[$leaveType] ??= ['entitled' => 0, 'used' => 0];
+                $totals[$leaveType]['entitled'] += (float) $quota * $years;
+            }
+
+            foreach ($employee->leaveRequests as $leave) {
+                $leaveType = AttendanceHelper::leaveTypeValue($leave);
+                if (! isset($quotas[$leaveType])) {
+                    continue;
+                }
+
+                $workingWeekdays[$type] ??= AttendanceHelper::resolveScheduledWeekdays($type);
+                $first = $leave->start_date->max($firstEligibleDate)->copy();
+                $last = $leave->end_date->min($end);
+                for ($date = $first; $date->lte($last); $date->addDay()) {
+                    if (! $workingWeekdays[$type]->contains(strtolower($date->englishDayOfWeek))) {
+                        continue;
+                    }
+
+                    $isHoliday = $holidays->get($date->toDateString())?->contains(
+                        fn (HolidayCalendar $holiday) => $holiday->applies_to === null || in_array($type, $holiday->applies_to, true)
+                    );
+                    if (! $isHoliday) {
+                        $totals[$leaveType]['used']++;
+                    }
+                }
+            }
+        }
+
+        ksort($totals);
+        $trends = [];
+        foreach ($totals as $leaveType => ['entitled' => $entitled, 'used' => $used]) {
+            $trends[] = [
+                'leave_type' => $leaveType,
+                'entitled' => $entitled,
+                'used' => $used,
+                'remaining' => $entitled - $used,
+                'utilization_rate' => $entitled > 0 ? round($used / $entitled * 100, 2) : 0,
+            ];
+        }
 
         return ['trends' => $trends];
     }
