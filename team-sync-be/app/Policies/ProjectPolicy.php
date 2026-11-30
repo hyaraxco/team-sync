@@ -41,7 +41,7 @@ class ProjectPolicy
 
     /**
      * Determine if the user can create projects.
-     * Only manager/HR can create projects.
+     * Requires project-create permission.
      */
     public function create(User $user): Response
     {
@@ -54,7 +54,7 @@ class ProjectPolicy
 
     /**
      * Determine if the user can update a project.
-     * Manager/HR or project leader.
+     * Manager, superadmin or project leader.
      */
     public function update(User $user, Project $project): Response
     {
@@ -72,7 +72,7 @@ class ProjectPolicy
 
     /**
      * Determine if the user can delete a project.
-     * Only manager/HR with project-delete permission.
+     * Requires project-delete permission.
      */
     public function delete(User $user, Project $project): Response
     {
@@ -98,7 +98,7 @@ class ProjectPolicy
 
     /**
      * Determine if the user can view squad summary for a project.
-     * Allowed for: privileged roles (manager/hr) with project-statistic permission,
+     * Allowed for: privileged roles (manager/superadmin) with project-statistic permission,
      * OR the project leader themselves (regardless of role).
      * Membership is enforced separately by middleware.
      */
@@ -131,6 +131,6 @@ class ProjectPolicy
 
     private function isPrivilegedRole(User $user): bool
     {
-        return $user->hasRole('manager');
+        return $user->hasAnyRole(['manager', 'superadmin']);
     }
 }
