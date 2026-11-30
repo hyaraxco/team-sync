@@ -9,7 +9,12 @@ class PerformanceAnalyticsRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        if ($this->user()->hasPermissionTo('analytics-hr-view')) {
+        $user = $this->user();
+        if (! $user) {
+            return false;
+        }
+
+        if ($user->hasPermissionTo('analytics-hr-view')) {
             return true;
         }
 
@@ -28,13 +33,13 @@ class PerformanceAnalyticsRequest extends FormRequest
         }
 
         return app(AnalyticsRepositoryInterface::class)->managerCanReadPerformanceScope(
-            (int) $this->user()->getAuthIdentifier(), $teamId, $staffMemberId
+            (int) $user->getAuthIdentifier(), $teamId, $staffMemberId
         );
     }
 
     public function rules(): array
     {
-        if ($this->user()->hasPermissionTo('analytics-hr-view')) {
+        if ($this->user()?->hasPermissionTo('analytics-hr-view')) {
             return [];
         }
 

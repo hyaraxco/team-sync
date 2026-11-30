@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Analytics;
 
+use App\Http\Requests\Analytics\PerformanceAnalyticsRequest;
 use App\Models\PerformanceFeedback;
 use App\Models\PerformanceGoal;
 use App\Models\PerformanceReview;
@@ -87,6 +88,30 @@ class PerformanceAnalyticsAuthorizationTest extends TestCase
                 'content' => 'Scoped feedback '.$index,
                 'is_private' => false,
             ]);
+        }
+    }
+
+    public function test_unauthenticated_performance_requests_return_401_before_filter_validation(): void
+    {
+        foreach (['team-summary', 'goal-completion-rate', 'feedback-metrics'] as $endpoint) {
+            foreach (['', '?team_id=invalid', '?team_id='.$this->ownTeam->id] as $query) {
+                $this->getJson('/api/v1/analytics/performance/'.$endpoint.$query)
+                    ->assertUnauthorized();
+            }
+        }
+    }
+
+    public function test_request_without_a_user_denies_authorization_and_retains_validation_rules(): void
+    {
+        foreach ([[], ['team_id' => 'invalid'], ['team_id' => $this->ownTeam->id], ['team_id' => $this->ownTeam->id, 'staff_member_id' => 'invalid']] as $filters) {
+            $request = PerformanceAnalyticsRequest::create('/api/v1/analytics/performance/team-summary', 'GET', $filters);
+            $request->setUserResolver(static fn () => null);
+
+            $this->assertFalse($request->authorize());
+            $this->assertSame([
+                'team_id' => ['required', 'integer', 'min:1'],
+                'staff_member_id' => ['nullable', 'integer', 'min:1'],
+            ], $request->rules());
         }
     }
 
