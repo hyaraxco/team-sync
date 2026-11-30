@@ -4,12 +4,17 @@ namespace Tests\Feature\Analytics;
 
 use App\Models\Attendance;
 use App\Models\AttendanceCorrection;
+use App\Models\AttendancePolicy;
+use App\Models\HolidayCalendar;
+use App\Models\JobInformation;
+use App\Models\LeaveEntitlement;
 use App\Models\LeaveRequest;
 use App\Models\Payroll;
 use App\Models\PayrollApproval;
 use App\Models\PayrollApprovalPolicy;
 use App\Models\PayrollDetail;
 use App\Models\StaffMemberProfile;
+use App\Models\Team;
 use App\Models\User;
 use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RolePermissionSeeder;
@@ -137,6 +142,201 @@ class AnalyticsEndpointGapTest extends TestCase
             ->assertJsonPath('data.turnaround_by_month', [[
                 'month' => 'Nov 2026', 'avg_hours' => 2.5,
                 'min_hours' => 1, 'max_hours' => 4, 'total_processed' => 2,
+            ]]);
+    }
+
+    public function test_leave_balance_trends_use_annual_quotas_and_approved_working_days_for_the_requested_scope(): void
+    {
+        $development = Team::factory()->create(['department' => 'development']);
+        $sales = Team::factory()->create(['department' => 'sales']);
+        [$member, $unusedQuotaMember, $outsider, $futureHire] = StaffMemberProfile::factory()->count(4)->create();
+        foreach ([
+            [$member, $development, '2026-01-01'],
+            [$unusedQuotaMember, $development, '2025-01-01'],
+            [$outsider, $sales, '2026-01-01'],
+            [$futureHire, $development, '2026-12-01'],
+        ] as [$employee, $team, $hiredOn]) {
+            JobInformation::factory()->forEmployee($employee)->forTeam($team)->create([
+                'employment_type' => 'full_time',
+                'start_date' => $hiredOn,
+            ]);
+        }
+
+        LeaveEntitlement::factory()->create([
+            'employment_type' => 'full_time', 'leave_type' => 'annual_leave',
+            'is_eligible' => true, 'quota_scope' => 'annual', 'quota_days' => 12,
+        ]);
+        LeaveEntitlement::factory()->create([
+            'employment_type' => 'full_time', 'leave_type' => 'sick_leave',
+            'is_eligible' => true, 'quota_scope' => 'per_occurrence', 'quota_days' => 5,
+        ]);
+        HolidayCalendar::factory()->create(['date' => '2026-11-02', 'applies_to' => ['full_time']]);
+
+        foreach ([
+            [$member, 'approved', '2026-09-30', '2026-10-02', 3],
+            [$member, 'approved', '2026-10-30', '2026-11-03', 5],
+            [$member, 'approved', '2026-11-23', '2026-11-24', 2],
+            [$member, 'pending', '2026-11-05', '2026-11-06', 2],
+            [$outsider, 'approved', '2026-11-09', '2026-11-10', 2],
+        ] as [$employee, $status, $start, $end, $days]) {
+            LeaveRequest::query()->create([
+                'staff_member_id' => $employee->id, 'leave_type' => 'annual_leave', 'status' => $status,
+                'start_date' => $start, 'end_date' => $end, 'total_days' => $days,
+            ]);
+        }
+        $this->actingAsHr();
+
+        $this->getJson('/api/v1/analytics/leave/balance-trends?period=1m&department=development')
+            ->assertOk()
+            ->assertJsonPath('data.trends', [[
+                'leave_type' => 'annual_leave', 'entitled' => 24, 'used' => 6, 'remaining' => 18, 'utilization_rate' => 25,
+            ]]);
+        $this->getJson('/api/v1/analytics/leave/balance-trends?period=12m&department=development')
+            ->assertOk()
+            ->assertJsonPath('data.trends', [[
+                'leave_type' => 'annual_leave', 'entitled' => 36, 'used' => 6, 'remaining' => 30, 'utilization_rate' => 16.67,
+            ]]);
+        $this->getJson('/api/v1/analytics/leave/balance-trends?period=1m&department=design')
+            ->assertOk()
+            ->assertJsonPath('data.trends', []);
+    }
+
+    public function test_leave_balance_trends_exclude_resigned_staff_from_the_current_roster(): void
+    {
+        foreach (['active', 'resigned'] as $status) {
+            $member = StaffMemberProfile::factory()->create();
+            JobInformation::factory()->forEmployee($member)->create([
+                'status' => $status, 'employment_type' => 'full_time', 'start_date' => '2026-01-01',
+            ]);
+            if ($status === 'resigned') {
+                LeaveRequest::factory()->create([
+                    'staff_member_id' => $member->id, 'leave_type' => 'annual_leave', 'status' => 'approved',
+                    'start_date' => '2026-11-09', 'end_date' => '2026-11-13', 'total_days' => 5,
+                ]);
+            }
+        }
+        LeaveEntitlement::factory()->create([
+            'employment_type' => 'full_time', 'leave_type' => 'annual_leave',
+            'is_eligible' => true, 'quota_scope' => 'annual', 'quota_days' => 12,
+        ]);
+        $this->actingAsHr();
+
+        $this->getJson('/api/v1/analytics/leave/balance-trends?period=1m')
+            ->assertOk()
+            ->assertJsonPath('data.trends', [[
+                'leave_type' => 'annual_leave', 'entitled' => 12, 'used' => 0, 'remaining' => 12, 'utilization_rate' => 0,
+            ]]);
+    }
+
+    public function test_leave_balance_trends_deduct_january_usage_from_the_annual_quota_for_an_october_report(): void
+    {
+        $member = StaffMemberProfile::factory()->create();
+        JobInformation::factory()->forEmployee($member)->active()->create([
+            'employment_type' => 'full_time', 'start_date' => '2026-01-01',
+        ]);
+        LeaveEntitlement::factory()->create([
+            'employment_type' => 'full_time', 'leave_type' => 'annual_leave',
+            'is_eligible' => true, 'quota_scope' => 'annual', 'quota_days' => 12,
+        ]);
+        LeaveRequest::factory()->create([
+            'staff_member_id' => $member->id, 'leave_type' => 'annual_leave', 'status' => 'approved',
+            'start_date' => '2026-01-05', 'end_date' => '2026-01-09', 'total_days' => 5,
+        ]);
+        $this->actingAsHr();
+
+        $this->getJson('/api/v1/analytics/leave/balance-trends?period=1m')
+            ->assertOk()
+            ->assertJsonPath('data.trends', [[
+                'leave_type' => 'annual_leave', 'entitled' => 12, 'used' => 5, 'remaining' => 7, 'utilization_rate' => 41.67,
+            ]]);
+    }
+
+    public function test_leave_balance_trends_count_each_included_year_from_january_and_respect_employment_schedule_and_holidays(): void
+    {
+        $member = StaffMemberProfile::factory()->create();
+        JobInformation::factory()->forEmployee($member)->active()->create([
+            'employment_type' => 'full_time', 'start_date' => '2025-01-06',
+        ]);
+        LeaveEntitlement::factory()->create([
+            'employment_type' => 'full_time', 'leave_type' => 'annual_leave',
+            'is_eligible' => true, 'quota_scope' => 'annual', 'quota_days' => 12,
+        ]);
+        AttendancePolicy::factory()->create([
+            'employment_type' => 'full_time', 'default_working_weekdays' => ['monday', 'wednesday', 'friday'],
+        ]);
+        HolidayCalendar::factory()->create(['date' => '2025-01-08', 'applies_to' => null]);
+        HolidayCalendar::factory()->create(['date' => '2025-01-10', 'applies_to' => ['part_time']]);
+        HolidayCalendar::factory()->create(['date' => '2026-01-07', 'applies_to' => ['full_time']]);
+        foreach ([
+            ['2024-12-30', '2025-01-10'],
+            ['2025-10-06', '2025-10-06'],
+            ['2026-01-05', '2026-01-09'],
+            ['2026-11-23', '2026-11-25'],
+        ] as [$start, $end]) {
+            LeaveRequest::factory()->create([
+                'staff_member_id' => $member->id, 'leave_type' => 'annual_leave', 'status' => 'approved',
+                'start_date' => $start, 'end_date' => $end, 'total_days' => 1,
+            ]);
+        }
+        $this->actingAsHr();
+
+        $this->getJson('/api/v1/analytics/leave/balance-trends?period=12m')
+            ->assertOk()
+            ->assertJsonPath('data.trends', [[
+                'leave_type' => 'annual_leave', 'entitled' => 24, 'used' => 6, 'remaining' => 18, 'utilization_rate' => 25,
+            ]]);
+        $this->getJson('/api/v1/analytics/leave/balance-trends?period=ytd')
+            ->assertOk()
+            ->assertJsonPath('data.trends', [[
+                'leave_type' => 'annual_leave', 'entitled' => 12, 'used' => 3, 'remaining' => 9, 'utilization_rate' => 25,
+            ]]);
+    }
+
+    public function test_leave_balance_trends_do_not_offset_unused_quota_with_another_employees_overage(): void
+    {
+        [$overQuota, $unusedQuota] = StaffMemberProfile::factory()->count(2)->create();
+        foreach ([$overQuota, $unusedQuota] as $member) {
+            JobInformation::factory()->forEmployee($member)->active()->create([
+                'employment_type' => 'full_time', 'start_date' => '2026-01-01',
+            ]);
+        }
+        LeaveEntitlement::factory()->create([
+            'employment_type' => 'full_time', 'leave_type' => 'annual_leave',
+            'is_eligible' => true, 'quota_scope' => 'annual', 'quota_days' => 12,
+        ]);
+        LeaveRequest::factory()->create([
+            'staff_member_id' => $overQuota->id, 'leave_type' => 'annual_leave', 'status' => 'approved',
+            'start_date' => '2026-11-02', 'end_date' => '2026-11-20', 'total_days' => 15,
+        ]);
+        $this->actingAsHr();
+
+        $this->getJson('/api/v1/analytics/leave/balance-trends?period=1m')
+            ->assertOk()
+            ->assertJsonPath('data.trends', [[
+                'leave_type' => 'annual_leave', 'entitled' => 24, 'used' => 15, 'remaining' => 12, 'utilization_rate' => 62.5,
+            ]]);
+    }
+
+    public function test_leave_balance_trends_do_not_carry_overage_into_the_next_calendar_year(): void
+    {
+        $member = StaffMemberProfile::factory()->create();
+        JobInformation::factory()->forEmployee($member)->active()->create([
+            'employment_type' => 'full_time', 'start_date' => '2025-01-01',
+        ]);
+        LeaveEntitlement::factory()->create([
+            'employment_type' => 'full_time', 'leave_type' => 'annual_leave',
+            'is_eligible' => true, 'quota_scope' => 'annual', 'quota_days' => 12,
+        ]);
+        LeaveRequest::factory()->create([
+            'staff_member_id' => $member->id, 'leave_type' => 'annual_leave', 'status' => 'approved',
+            'start_date' => '2025-12-11', 'end_date' => '2026-01-02', 'total_days' => 17,
+        ]);
+        $this->actingAsHr();
+
+        $this->getJson('/api/v1/analytics/leave/balance-trends?period=12m')
+            ->assertOk()
+            ->assertJsonPath('data.trends', [[
+                'leave_type' => 'annual_leave', 'entitled' => 24, 'used' => 17, 'remaining' => 10, 'utilization_rate' => 70.83,
             ]]);
     }
 
