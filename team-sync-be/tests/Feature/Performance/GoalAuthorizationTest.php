@@ -59,6 +59,26 @@ class GoalAuthorizationTest extends TestCase
         ];
     }
 
+    public function test_goal_collection_supports_creation_and_personal_listing_but_not_index(): void
+    {
+        $user = $this->actor();
+        $this->getJson('/api/v1/performance/goals')->assertStatus(405);
+
+        $response = $this->postJson('/api/v1/performance/goals', $this->payload($user->staffMemberProfile->id));
+        $response->assertCreated()->assertJsonPath('data.title', 'Authorized goal');
+        $goalId = $response->json('data.id');
+        $this->assertDatabaseHas('performance_goals', [
+            'id' => $goalId,
+            'staff_member_id' => $user->staffMemberProfile->id,
+            'title' => 'Authorized goal',
+        ]);
+
+        $this->getJson('/api/v1/performance/goals/my-goals')
+            ->assertOk()->assertJsonCount(1, 'data.data')->assertJsonPath('data.data.0.id', $goalId);
+        $this->getJson("/api/v1/performance/goals/{$goalId}")
+            ->assertOk()->assertJsonPath('data.id', $goalId);
+    }
+
     public function test_staff_cannot_forge_owner_or_assigner(): void
     {
         $other = $this->actor()->staffMemberProfile;

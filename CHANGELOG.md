@@ -56,6 +56,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Consolidate 401 handling (single source in Axios interceptor)
 
 ### Removed
+- Remove the broken generic goal-list endpoint; personal and team goal lists, creation, and goal detail actions remain available (`team-sync-eu8`).
 - Remove the obsolete backend npm lockfile; Bun is the canonical package manager and lockfile.
 - Remove the PR screenshot workflow at the owner's request; preserve E2E regression specs and failure-capture support.
 - Dead `formatCurrency` (USD) export from `formatUtils.js`
