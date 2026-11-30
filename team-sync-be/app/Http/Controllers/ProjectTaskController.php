@@ -44,7 +44,7 @@ class ProjectTaskController extends Controller implements HasMiddleware
         // project-scoped (not a Spatie permission), so policy must be the real gate.
         return [
             new Middleware(PermissionMiddleware::using(['task-list']), only: [
-                'index', 'getAllPaginated', 'getByProject', 'getByProjectPaginated',
+                'index', 'getAllPaginated', 'getByProject',
                 'show', 'getComments', 'getAttachments', 'getStatusLogs',
                 'store',
                 'update', 'storeComment', 'updateComment', 'deleteComment',
