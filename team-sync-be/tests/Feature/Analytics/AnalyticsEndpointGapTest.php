@@ -13,6 +13,7 @@ use App\Models\Payroll;
 use App\Models\PayrollApproval;
 use App\Models\PayrollApprovalPolicy;
 use App\Models\PayrollDetail;
+use App\Models\Project;
 use App\Models\StaffMemberProfile;
 use App\Models\Team;
 use App\Models\User;
@@ -20,6 +21,7 @@ use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RolePermissionSeeder;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
@@ -434,6 +436,42 @@ class AnalyticsEndpointGapTest extends TestCase
     public function test_project_resource_utilization_endpoint_exists(): void
     {
         $this->assertAnalyticsRouteAccessible('/api/v1/analytics/project/resource-utilization');
+    }
+
+    public function test_project_timeline_adherence_classifies_only_recorded_completions_within_deadline_cohort(): void
+    {
+        $this->actingAsHr();
+        $deadline = ['start_date' => '2026-09-01', 'end_date' => '2026-11-10', 'project_leader_id' => null];
+        $url = '/api/v1/analytics/projects/timeline-adherence?period=1m';
+        $this->travelTo(now()->setDate(2026, 11, 10)->setTime(17, 0));
+        $onTime = Project::factory()->create($deadline + ['status' => 'active']);
+        $onTime->update(['status' => 'completed']);
+        Project::factory()->create($deadline + ['status' => 'active']);
+
+        $this->travelTo(now()->setDate(2026, 11, 11)->setTime(9, 0));
+        $late = Project::factory()->create($deadline + ['status' => 'completed']);
+        $onTime->update(['name' => 'Edited after completion', 'status' => 'completed']);
+        Project::factory()->create($deadline + ['status' => 'completed'])->delete();
+        Project::factory()->create(['end_date' => '2026-09-30', 'status' => 'completed'] + $deadline);
+
+        $legacy = Project::factory()->create($deadline + ['status' => 'completed']);
+        DB::table('projects')->where('id', $legacy->id)->update(['completed_at' => null]);
+
+        $this->getJson($url)->assertOk()->assertJsonPath('data', [
+            'adherence_rate' => 50, 'total_completed' => 2, 'on_time' => 1, 'late' => 1,
+        ]);
+
+        $onTime->update(['status' => 'active']);
+        $late->update(['status' => 'active']);
+        $this->assertNull($onTime->fresh()->completed_at);
+        $this->getJson($url)->assertOk()->assertJsonPath('data', [
+            'adherence_rate' => 0, 'total_completed' => 0, 'on_time' => 0, 'late' => 0,
+        ]);
+
+        $onTime->update(['status' => 'completed']);
+        $this->getJson($url)->assertOk()->assertJsonPath('data', [
+            'adherence_rate' => 0, 'total_completed' => 1, 'on_time' => 0, 'late' => 1,
+        ]);
     }
 
     // ─── Permission Guard: Unauthenticated ──────────────────────────

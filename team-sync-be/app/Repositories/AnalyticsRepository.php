@@ -1375,11 +1375,14 @@ class AnalyticsRepository implements AnalyticsRepositoryInterface
 
         $adherence = DB::table('projects')
             ->whereBetween('end_date', [$start->toDateString(), $end->toDateString()])
-            ->where('status', 'completed')
+            ->where('status', ProjectStatus::COMPLETED->value)
+            ->whereNull('deleted_at')
+            // Legacy completions without a recorded date cannot be classified.
+            ->whereNotNull('completed_at')
             ->selectRaw('
                 COUNT(*) as total_completed,
-                COUNT(CASE WHEN completed_at <= end_date THEN 1 END) as on_time_count,
-                COUNT(CASE WHEN completed_at > end_date THEN 1 END) as late_count
+                COUNT(CASE WHEN DATE(completed_at) <= end_date THEN 1 END) as on_time_count,
+                COUNT(CASE WHEN DATE(completed_at) > end_date THEN 1 END) as late_count
             ')
             ->first();
 
