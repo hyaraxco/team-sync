@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Models\JobInformation;
 use App\Models\Meeting;
+use App\Models\ProjectTask;
 use App\Models\StaffMemberProfile;
 use App\Models\Team;
 use App\Models\TeamMember;
@@ -51,6 +53,7 @@ class StaffScopeSecurityTest extends TestCase
         $this->staffUser = User::factory()->create();
         $this->staffUser->assignRole('staff');
 
+        User::factory()->create();
         $this->managerUser = User::factory()->create();
         $this->managerUser->assignRole('manager');
 
@@ -89,19 +92,129 @@ class StaffScopeSecurityTest extends TestCase
 
     public function test_staff_can_view_own_performance_statistics(): void
     {
-        $response = $this->actingAs($this->staffUser, 'sanctum')
-            ->getJson("/api/v1/staff-members/{$this->staffProfile->id}/performance-statistics");
-
-        // Should not be 403 (may be 200 or 500 depending on DB functions in SQLite)
-        $this->assertNotEquals(403, $response->status());
+        $this->assertPerformanceStatistics($this->staffUser, $this->staffProfile);
     }
 
-    public function test_manager_can_view_any_employee_performance_statistics(): void
+    public function test_manager_cannot_view_employee_in_a_team_they_do_not_lead(): void
     {
-        $response = $this->actingAs($this->managerUser, 'sanctum')
-            ->getJson("/api/v1/staff-members/{$this->staffProfile->id}/performance-statistics");
+        $this->otherTeam->update(['team_lead_id' => $this->managerUser->id]);
 
-        $this->assertNotEquals(403, $response->status());
+        $this->actingAs($this->managerUser, 'sanctum')
+            ->getJson("/api/v1/staff-members/{$this->staffProfile->id}/performance-statistics")
+            ->assertForbidden();
+    }
+
+    public function test_manager_can_view_own_performance_statistics_without_leading_a_team(): void
+    {
+        $this->assertPerformanceStatistics($this->managerUser, $this->otherProfile);
+    }
+
+    public function test_manager_can_view_employee_through_active_team_membership(): void
+    {
+        $this->staffTeam->update(['team_lead_id' => $this->managerUser->id]);
+        JobInformation::factory()->active()->create([
+            'staff_member_id' => $this->staffProfile->id,
+            'team_id' => $this->otherTeam->id,
+        ]);
+
+        $this->assertNotSame($this->managerUser->id, $this->otherProfile->id);
+        $this->assertPerformanceStatistics($this->managerUser, $this->staffProfile);
+    }
+
+    public function test_manager_can_view_employee_through_current_job_information(): void
+    {
+        $this->staffTeam->update(['team_lead_id' => $this->managerUser->id]);
+        $this->staffProfile->teamMembers()->update(['left_at' => now()]);
+        JobInformation::factory()->active()->create([
+            'staff_member_id' => $this->staffProfile->id,
+            'team_id' => $this->staffTeam->id,
+        ]);
+
+        $this->assertPerformanceStatistics($this->managerUser, $this->staffProfile);
+    }
+
+    public function test_manager_cannot_view_former_team_member_with_current_job_in_another_team(): void
+    {
+        $this->staffTeam->update(['team_lead_id' => $this->managerUser->id]);
+        $this->staffProfile->teamMembers()->update(['left_at' => now()->subDay()]);
+        JobInformation::factory()->active()->create([
+            'staff_member_id' => $this->staffProfile->id,
+            'team_id' => $this->otherTeam->id,
+        ]);
+
+        $this->actingAs($this->managerUser, 'sanctum')
+            ->getJson("/api/v1/staff-members/{$this->staffProfile->id}/performance-statistics")
+            ->assertForbidden();
+    }
+
+    public function test_manager_cannot_view_employee_through_deleted_job_information(): void
+    {
+        $this->staffTeam->update(['team_lead_id' => $this->managerUser->id]);
+        $this->staffProfile->teamMembers()->update(['left_at' => now()->subDay()]);
+        JobInformation::factory()->active()->create([
+            'staff_member_id' => $this->staffProfile->id,
+            'team_id' => $this->staffTeam->id,
+        ])->delete();
+
+        $this->actingAs($this->managerUser, 'sanctum')
+            ->getJson("/api/v1/staff-members/{$this->staffProfile->id}/performance-statistics")
+            ->assertForbidden();
+    }
+
+    public function test_hr_and_superadmin_can_view_company_wide_statistics_without_a_profile(): void
+    {
+        foreach (['hr', 'superadmin'] as $roleName) {
+            $role = Role::firstOrCreate(['name' => $roleName, 'guard_name' => 'sanctum']);
+            $role->givePermissionTo('profile-view');
+            $user = User::factory()->create();
+            $user->assignRole($role);
+
+            $this->assertPerformanceStatistics($user, $this->staffProfile);
+        }
+    }
+
+    public function test_hr_and_superadmin_override_manager_team_scope(): void
+    {
+        foreach (['hr', 'superadmin'] as $roleName) {
+            $role = Role::firstOrCreate(['name' => $roleName, 'guard_name' => 'sanctum']);
+            $this->managerUser->syncRoles(['manager', $role]);
+
+            $this->assertPerformanceStatistics($this->managerUser, $this->staffProfile);
+        }
+    }
+
+    public function test_finance_can_view_only_own_performance_statistics_even_when_leading_a_team(): void
+    {
+        $role = Role::firstOrCreate(['name' => 'finance', 'guard_name' => 'sanctum']);
+        $role->givePermissionTo('profile-view');
+        $this->staffUser->syncRoles([$role]);
+        $this->staffTeam->update(['team_lead_id' => $this->staffUser->id]);
+
+        $this->assertPerformanceStatistics($this->staffUser, $this->staffProfile);
+        $this->getJson("/api/v1/staff-members/{$this->otherProfile->id}/performance-statistics")
+            ->assertForbidden();
+    }
+
+    private function assertPerformanceStatistics(User $viewer, StaffMemberProfile $employee): void
+    {
+        if (! $employee->assignedTasks()->exists()) {
+            ProjectTask::factory()->create([
+                'assignee_id' => $employee->id,
+                'status' => 'done',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+
+        $this->actingAs($viewer, 'sanctum')
+            ->getJson("/api/v1/staff-members/{$employee->id}/performance-statistics")
+            ->assertOk()
+            ->assertJsonPath('data', [
+                'tasks_completed' => 1,
+                'attendance_rate' => 0,
+                'projects_count' => 0,
+                'performance_score' => 50,
+            ]);
     }
 
     // ─── Meeting Scope ──────────────────────────────────────────────────

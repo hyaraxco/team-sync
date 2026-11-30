@@ -600,6 +600,20 @@ class StaffMemberProfileRepository implements StaffMemberProfileRepositoryInterf
         app(AttendanceRepositoryInterface::class)->clearAttendanceCache();
     }
 
+    public function isInTeamLedBy(string $employeeId, int $userId): bool
+    {
+        $ledTeams = Team::query()->select('id')->where('team_lead_id', $userId);
+
+        return StaffMemberProfile::query()->whereKey($employeeId)
+            ->where(function (Builder $query) use ($ledTeams) {
+                $query->whereHas('jobInformation', function (Builder $jobInformation) use ($ledTeams) {
+                    $jobInformation->whereIn('team_id', $ledTeams);
+                })->orWhereHas('teamMembers', function (Builder $teamMembers) use ($ledTeams) {
+                    $teamMembers->whereIn('team_id', $ledTeams)->whereNull('left_at');
+                });
+            })->exists();
+    }
+
     public function getPerformanceStatistics(string $employeeId): array
     {
         $employee = StaffMemberProfile::findOrFail($employeeId);

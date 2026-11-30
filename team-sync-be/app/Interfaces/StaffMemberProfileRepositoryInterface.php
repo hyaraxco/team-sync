@@ -48,6 +48,8 @@ interface StaffMemberProfileRepositoryInterface
 
     public function getPerformanceStatistics(string $employeeId);
 
+    public function isInTeamLedBy(string $employeeId, int $userId): bool;
+
     public function getMyTeam();
 
     public function getMyTeamMembers();
