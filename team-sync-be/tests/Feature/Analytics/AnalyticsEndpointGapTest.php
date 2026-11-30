@@ -476,6 +476,30 @@ class AnalyticsEndpointGapTest extends TestCase
         ]);
     }
 
+    public function test_project_timeline_deadline_cohort_rolls_over_at_company_midnight(): void
+    {
+        Company::factory()->create(['timezone' => 'Asia/Makassar']);
+        $this->actingAsHr();
+        $url = '/api/v1/analytics/projects/timeline-adherence?period=ytd';
+        $project = ['start_date' => '2026-12-01', 'status' => 'completed', 'project_leader_id' => null];
+
+        $this->travelTo(now('UTC')->setDate(2026, 12, 31)->setTime(15, 59, 59));
+        Project::factory()->create(['end_date' => '2026-12-31'] + $project);
+        Project::factory()->create(['end_date' => '2027-01-01'] + $project);
+        Project::factory()->create(['end_date' => '2027-01-02'] + $project);
+
+        $this->getJson($url)->assertOk()->assertJsonPath('data', [
+            'adherence_rate' => 100, 'total_completed' => 1, 'on_time' => 1, 'late' => 0,
+        ]);
+
+        $this->travelTo(now('UTC')->addSecond());
+        Project::factory()->create(['end_date' => '2027-01-01'] + $project);
+
+        $this->getJson($url)->assertOk()->assertJsonPath('data', [
+            'adherence_rate' => 100, 'total_completed' => 2, 'on_time' => 2, 'late' => 0,
+        ]);
+    }
+
     // ─── Permission Guard: Unauthenticated ──────────────────────────
 
     public function test_unauthenticated_user_cannot_access_demographics(): void

@@ -975,13 +975,13 @@ class AnalyticsRepository implements AnalyticsRepositoryInterface
      *
      * @return array{start: Carbon, end: Carbon, label: string, months: int}
      */
-    private function parsePeriod(string $period): array
+    private function parsePeriod(string $period, ?string $timezone = null): array
     {
-        $end = Carbon::today();
+        $end = Carbon::today($timezone);
 
         return match (true) {
             $period === 'ytd' => [
-                'start' => Carbon::create($end->year, 1, 1)->startOfDay(),
+                'start' => $end->copy()->startOfYear(),
                 'end' => $end,
                 'label' => 'Year to Date ('.$end->year.')',
                 'months' => $end->month,
@@ -1370,11 +1370,11 @@ class AnalyticsRepository implements AnalyticsRepositoryInterface
      */
     public function getProjectTimelineAdherence(string $period): array
     {
-        $parsed = $this->parsePeriod($period);
+        $timezone = Company::current()?->timezone ?? 'Asia/Jakarta';
+        $parsed = $this->parsePeriod($period, $timezone);
         $start = $parsed['start'];
         $end = $parsed['end'];
 
-        $timezone = Company::current()?->timezone ?? 'Asia/Jakarta';
         $projects = DB::table('projects')
             ->whereBetween('end_date', [$start->toDateString(), $end->toDateString()])
             ->where('status', ProjectStatus::COMPLETED->value)
