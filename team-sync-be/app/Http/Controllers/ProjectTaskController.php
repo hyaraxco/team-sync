@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\TaskStatus;
 use App\Helpers\ResponseHelper;
 use App\Http\Requests\ProjectTask\ProjectTaskListRequest;
 use App\Http\Requests\ProjectTaskAttachmentStoreRequest;
@@ -268,7 +269,7 @@ class ProjectTaskController extends Controller implements HasMiddleware
         try {
             $task = ProjectTask::with('project')->findOrFail($id);
             $user = Auth::user();
-            $isPrivileged = $user->hasRole('manager');
+            $isPrivileged = $user->hasAnyRole(['manager', 'superadmin']);
 
             // Task status lock check — only for non-privileged users
             if (! $isPrivileged) {
@@ -307,7 +308,7 @@ class ProjectTaskController extends Controller implements HasMiddleware
         try {
             $task = ProjectTask::with('project')->findOrFail($id);
             $user = Auth::user();
-            $isPrivileged = $user->hasRole('manager');
+            $isPrivileged = $user->hasAnyRole(['manager', 'superadmin']);
 
             // Task status lock check — only for non-privileged users
             if (! $isPrivileged) {
@@ -405,11 +406,24 @@ class ProjectTaskController extends Controller implements HasMiddleware
     {
         try {
             $task = ProjectTask::with('project')->findOrFail($id);
+            $user = Auth::user();
+            $isPrivileged = $user->hasAnyRole(['manager', 'superadmin']);
+
+            $currentStatus = strtolower(trim((string) $task->status));
+            if (in_array($currentStatus, [TaskStatus::DONE->value, TaskStatus::CANCELLED->value], true)) {
+                return ResponseHelper::jsonResponse(false, 'Attachments cannot be deleted from completed or cancelled tasks.', null, 403);
+            }
+
+            if (! $isPrivileged) {
+                $collaborateResponse = Gate::inspect('collaborate', $task);
+                if ($collaborateResponse->denied()) {
+                    return ResponseHelper::jsonResponse(false, $collaborateResponse->message(), null, 403);
+                }
+            }
+
             $attachment = $this->projectTaskRepository->findAttachmentById($task->id, $attachmentId);
 
             // Ownership check: staff can only delete their own attachments
-            $user = Auth::user();
-            $isPrivileged = $user->hasRole('manager');
             if (! $isPrivileged) {
                 $profileId = $user->staffMemberProfile?->id;
                 if (! $profileId || $attachment->staff_member_id !== $profileId) {
