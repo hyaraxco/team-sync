@@ -57,7 +57,7 @@ function createAxiosInstance(env = import.meta.env) {
                 } catch {
                     // A failed auth chunk must not prevent cookie cleanup or redirect.
                 } finally {
-                    Cookies.remove("token");
+                    Cookies.remove("token", { path: "/" });
                 }
                 if (window.location.pathname !== "/auth/login") {
                     window.location.href = "/auth/login";

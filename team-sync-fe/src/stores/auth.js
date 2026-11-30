@@ -36,17 +36,21 @@ export const useAuthStore = defineStore("auth", {
     actions: {
         setToken(token, remember = false) {
             this.token = token;
+            const options = {
+                path: "/",
+                sameSite: "lax",
+                secure: window.location.protocol === "https:",
+            };
             if (remember) {
-                Cookies.set("token", token, { expires: 30 });
-            } else {
-                Cookies.set("token", token);
+                options.expires = 30;
             }
+            Cookies.set("token", token, options);
         },
 
         clearSession() {
             this.token = undefined;
             this.user = null;
-            Cookies.remove("token");
+            Cookies.remove("token", { path: "/" });
         },
 
         async login(credentials) {

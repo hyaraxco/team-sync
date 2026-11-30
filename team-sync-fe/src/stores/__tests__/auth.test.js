@@ -65,12 +65,38 @@ describe("Auth Store", () => {
             email: "admin@example.com",
             password: "secret",
         });
-        expect(Cookies.set).toHaveBeenCalledWith("token", "jwt-token", { expires: 30 });
+        expect(Cookies.set).toHaveBeenCalledWith("token", "jwt-token", {
+            path: "/",
+            sameSite: "lax",
+            secure: false,
+            expires: 30,
+        });
         expect(store.token).toBe("jwt-token");
         expect(store.user).toEqual(user);
         expect(store.success).toBe("Login successful");
         expect(router.push).toHaveBeenCalledWith({ name: "admin.dashboard" });
         expect(store.loading).toBe(false);
+    });
+
+    it.each([
+        ["http:", false],
+        ["https:", true],
+    ])("sets the session cookie flags for %s", (protocol, secure) => {
+        const originalUrl = window.location.href;
+        const url = new URL(originalUrl);
+        url.protocol = protocol;
+        globalThis.jsdom.reconfigure({ url: url.href });
+        try {
+            store.setToken("session-token");
+
+            expect(Cookies.set).toHaveBeenCalledWith("token", "session-token", {
+                path: "/",
+                sameSite: "lax",
+                secure,
+            });
+        } finally {
+            globalThis.jsdom.reconfigure({ url: originalUrl });
+        }
     });
 
     it("logout clears local session and navigates to login", async () => {
@@ -80,7 +106,7 @@ describe("Auth Store", () => {
 
         await store.logout();
 
-        expect(Cookies.remove).toHaveBeenCalledWith("token");
+        expect(Cookies.remove).toHaveBeenCalledWith("token", { path: "/" });
         expect(router.replace).toHaveBeenCalledWith({ name: "login" });
         expect(store.user).toBe(null);
         expect(store.loading).toBe(false);
