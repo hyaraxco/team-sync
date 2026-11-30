@@ -5,6 +5,7 @@ namespace Tests\Feature\Analytics;
 use App\Models\Attendance;
 use App\Models\AttendanceCorrection;
 use App\Models\AttendancePolicy;
+use App\Models\Company;
 use App\Models\HolidayCalendar;
 use App\Models\JobInformation;
 use App\Models\LeaveEntitlement;
@@ -441,14 +442,15 @@ class AnalyticsEndpointGapTest extends TestCase
     public function test_project_timeline_adherence_classifies_only_recorded_completions_within_deadline_cohort(): void
     {
         $this->actingAsHr();
+        Company::factory()->create(['timezone' => 'Asia/Jakarta']);
         $deadline = ['start_date' => '2026-09-01', 'end_date' => '2026-11-10', 'project_leader_id' => null];
         $url = '/api/v1/analytics/projects/timeline-adherence?period=1m';
-        $this->travelTo(now()->setDate(2026, 11, 10)->setTime(17, 0));
+        $this->travelTo(now()->setDate(2026, 11, 10)->setTime(16, 59));
         $onTime = Project::factory()->create($deadline + ['status' => 'active']);
         $onTime->update(['status' => 'completed']);
         Project::factory()->create($deadline + ['status' => 'active']);
 
-        $this->travelTo(now()->setDate(2026, 11, 11)->setTime(9, 0));
+        $this->travelTo(now()->setDate(2026, 11, 10)->setTime(18, 0));
         $late = Project::factory()->create($deadline + ['status' => 'completed']);
         $onTime->update(['name' => 'Edited after completion', 'status' => 'completed']);
         Project::factory()->create($deadline + ['status' => 'completed'])->delete();

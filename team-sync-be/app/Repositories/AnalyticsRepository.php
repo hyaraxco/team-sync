@@ -7,6 +7,7 @@ use App\Enums\JobStatus;
 use App\Enums\PayrollStatus;
 use App\Enums\ProjectStatus;
 use App\Interfaces\AnalyticsRepositoryInterface;
+use App\Models\Company;
 use App\Models\HolidayCalendar;
 use App\Models\LeaveEntitlement;
 use App\Models\StaffMemberProfile;
@@ -1373,28 +1374,30 @@ class AnalyticsRepository implements AnalyticsRepositoryInterface
         $start = $parsed['start'];
         $end = $parsed['end'];
 
-        $adherence = DB::table('projects')
+        $timezone = Company::current()?->timezone ?? 'Asia/Jakarta';
+        $projects = DB::table('projects')
             ->whereBetween('end_date', [$start->toDateString(), $end->toDateString()])
             ->where('status', ProjectStatus::COMPLETED->value)
             ->whereNull('deleted_at')
             // Legacy completions without a recorded date cannot be classified.
             ->whereNotNull('completed_at')
-            ->selectRaw('
-                COUNT(*) as total_completed,
-                COUNT(CASE WHEN DATE(completed_at) <= end_date THEN 1 END) as on_time_count,
-                COUNT(CASE WHEN DATE(completed_at) > end_date THEN 1 END) as late_count
-            ')
-            ->first();
+            ->select('id', 'completed_at', 'end_date')
+            ->lazyById();
 
-        $adherenceRate = $adherence->total_completed > 0
-            ? round(($adherence->on_time_count / $adherence->total_completed) * 100, 2)
-            : 0;
+        $totalCompleted = 0;
+        $onTime = 0;
+        foreach ($projects as $project) {
+            $totalCompleted++;
+            if (Carbon::parse($project->completed_at, 'UTC')->setTimezone($timezone)->toDateString() <= $project->end_date) {
+                $onTime++;
+            }
+        }
 
         return [
-            'adherence_rate' => $adherenceRate,
-            'total_completed' => (int) $adherence->total_completed,
-            'on_time' => (int) $adherence->on_time_count,
-            'late' => (int) $adherence->late_count,
+            'adherence_rate' => $totalCompleted > 0 ? round($onTime / $totalCompleted * 100, 2) : 0,
+            'total_completed' => $totalCompleted,
+            'on_time' => $onTime,
+            'late' => $totalCompleted - $onTime,
         ];
     }
 
