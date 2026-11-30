@@ -359,9 +359,8 @@ class ProjectTaskPolicy
 
     private function isPrivilegedRole(User $user): bool
     {
-        // Manager and project leader have task CRUD authority. HR is read-only
-        // (oversight role) and is intentionally excluded from privileged actions.
-        return $user->hasRole('manager');
+        // HR is read-only; project leader authority is checked per project.
+        return $user->hasAnyRole(['manager', 'superadmin']);
     }
 
     private function canViewAllTasks(User $user): bool

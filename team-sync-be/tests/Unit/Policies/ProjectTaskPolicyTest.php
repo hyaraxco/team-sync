@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Policies\ProjectTaskPolicy;
 use App\Services\ProjectMembershipService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
@@ -583,6 +584,50 @@ class ProjectTaskPolicyTest extends TestCase
         $response = $this->policy->collaborate($this->staffUser, $task);
 
         $this->assertTrue($response->denied());
+    }
+
+    #[DataProvider('superadminCollaborationStatuses')]
+    public function test_superadmin_collaboration_follows_privileged_workflow(string $status, bool $allowed): void
+    {
+        Role::firstOrCreate(['name' => 'superadmin', 'guard_name' => 'sanctum']);
+        $user = User::factory()->create();
+        $user->assignRole('superadmin');
+        StaffMemberProfile::factory()->create(['user_id' => $user->id]);
+
+        $response = $this->policy->collaborate($user, $this->makeTask($status));
+
+        $this->assertSame($allowed, $response->allowed());
+        if (! $allowed) {
+            $this->assertSame('Task collaboration is only allowed when status is "todo" or "review" for managers.', $response->message());
+        }
+    }
+
+    public static function superadminCollaborationStatuses(): array
+    {
+        return [
+            ['todo', true],
+            ['review', true],
+            ['in_progress', false],
+            ['rejected', false],
+            ['done', false],
+            ['cancelled', false],
+        ];
+    }
+
+    public function test_superadmin_has_privileged_task_authority_without_being_project_leader(): void
+    {
+        Role::firstOrCreate(['name' => 'superadmin', 'guard_name' => 'sanctum']);
+        $user = User::factory()->create();
+        $user->assignRole('superadmin');
+        StaffMemberProfile::factory()->create(['user_id' => $user->id]);
+        $task = $this->makeTask('todo');
+
+        $this->assertTrue($this->policy->view($user, $task)->allowed());
+        $this->assertTrue($this->policy->update($user, $task, ['name' => 'Updated task'])->allowed());
+        $this->assertTrue($this->policy->delete($user, $task)->allowed());
+        $this->assertTrue($this->policy->transitionStatus($user, $task, 'review', 'done')->allowed());
+        $this->assertTrue($this->policy->delete($user, $this->makeTask('in_progress'))->denied());
+        $this->assertTrue($this->policy->update($user, $this->makeTask('in_progress'), ['name' => 'Locked task'])->denied());
     }
 
     // ═══════════════════════════════════════════════════════════════════
