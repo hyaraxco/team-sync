@@ -29,11 +29,9 @@ interface OvertimeRepositoryInterface
 
     public function getSummary(): array;
 
-    public function getWeeklyHoursForStaffMember(int $staffMemberId, string $date): float;
-
     /**
-     * Same as getWeeklyHoursForStaffMember but locks rows with SELECT ... FOR UPDATE
-     * to prevent race conditions when checking weekly overtime limits.
+     * Sum pending and approved overtime hours for the given week.
+     * Lock the matching rows to prevent race conditions when checking weekly limits.
      */
     public function getWeeklyHoursForStaffMemberLocked(int $staffMemberId, string $date): float;
 }
