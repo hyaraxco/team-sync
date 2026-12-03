@@ -1,7 +1,8 @@
 import { defineConfig } from "@playwright/test";
+import { normalE2ETarget } from "./e2e/target.mjs";
 
-const feBaseUrl = process.env.E2E_FE_BASE_URL ?? "http://127.0.0.1:4173";
-const apiBaseUrl = process.env.VITE_API_BASE_URL ?? "http://127.0.0.1:8000/api/v1";
+const { frontendBaseUrl, apiBaseUrl } = normalE2ETarget();
+const { hostname, port } = new URL(frontendBaseUrl);
 
 export default defineConfig({
     testDir: "./e2e",
@@ -19,7 +20,7 @@ export default defineConfig({
         ["junit", { outputFile: "test-results/junit-results.xml" }],
     ],
     use: {
-        baseURL: feBaseUrl,
+        baseURL: frontendBaseUrl,
         headless: false,
         trace: "retain-on-failure",
         screenshot: "only-on-failure",
@@ -28,9 +29,10 @@ export default defineConfig({
         navigationTimeout: 30_000,
     },
     webServer: {
-        command: `VITE_API_BASE_URL=${apiBaseUrl} bun run dev --host 127.0.0.1 --port 4173`,
-        url: feBaseUrl,
-        reuseExistingServer: !process.env.CI,
+        command: `bun run dev --host ${hostname} --port ${port} --strictPort`,
+        env: { VITE_API_BASE_URL: apiBaseUrl },
+        url: frontendBaseUrl,
+        reuseExistingServer: false,
         timeout: 120_000,
     },
 });

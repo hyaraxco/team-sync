@@ -1,8 +1,9 @@
 import { test, expect } from "./support/fixtures";
 import { loginAsRole } from "./helpers/auth";
 import { request } from "@playwright/test";
+import { e2eTarget } from "./target.mjs";
 
-const apiBaseUrl = (process.env.VITE_API_BASE_URL ?? "http://127.0.0.1:8000/api/v1").replace(/\/?$/, "/");
+const apiBaseUrl = `${e2eTarget().apiBaseUrl}/`;
 
 /**
  * Find a performance review cycle by status via API.

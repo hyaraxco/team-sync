@@ -38,7 +38,7 @@ const extractPayrollIdFromPendingRow = async (page: Parameters<typeof captureEvi
 
   if (pendingRowCount === 0) {
     throw new Error(
-      "No pending payroll row found for E2E finance journey. Run `bun run e2e:prepare:be` and rerun."
+      "No pending payroll row found for E2E finance journey. Check the fixture setup for your E2E lane in e2e/README.md."
     );
   }
 

@@ -1,5 +1,6 @@
 import { test, expect } from "./support/fixtures";
 import { loginAsRole } from "./helpers/auth";
+import { e2eTarget } from "./target.mjs";
 
 test.describe.serial("Performance Outcome Rules CRUD", () => {
   test.setTimeout(60_000);
@@ -31,7 +32,7 @@ test.describe.serial("Performance Outcome Rules CRUD", () => {
     await page.goto("/admin/performance/outcome-rules");
     await page.waitForLoadState("networkidle");
     const token = (await context.cookies()).find(cookie => cookie.name === "token")!.value;
-    const api = process.env.VITE_API_BASE_URL || "http://127.0.0.1:8000/api/v1";
+    const api = e2eTarget().apiBaseUrl;
     const headers = { Authorization: `Bearer ${decodeURIComponent(token)}`, Accept: "application/json" };
     const listed = await page.request.get(`${api}/performance/outcome-rules`, { headers });
     expect(listed.status()).toBe(200);

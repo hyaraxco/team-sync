@@ -1,7 +1,7 @@
 # Manual Testing Guide — Team Sync HRIS
 
 > **Payroll role expectations updated:** 2026-11-23 (source review only, not a fresh E2E sign-off). Other scenarios retain the 2026-04-26 baseline and need revalidation.
-> **Prerequisites:** `docker compose up -d` (BE) + `bun run dev` (FE)
+> **Prerequisites:** An isolated, seeded backend and a frontend pointed at it. See [Pre-Test Setup](#pre-test-setup).
 > **Login:** All users use password `teamsync`
 
 ---
@@ -26,11 +26,11 @@
 
 The default Docker Compose project and persistent `mysql-data` volume must never be reset for these manual scenarios. Manual seeders and `qa:payroll-ready` operate on the configured database, so first prove that database is disposable.
 
-The normal Playwright wrapper now selects the pinned `teamsync-e2e-isolated` Compose target and fails closed for unapproved Compose files. Its refusal/preflight tests pass; no service startup or real database reset was run in this change. Use `bun run e2e` only with that approved target, never with development or production resources.
+From `team-sync-fe/`, `bun run e2e:prepare:be` resets and seeds only the pinned `teamsync-e2e-reset` Compose stack on `8002`. For automated browser tests, `bun run e2e` resets and seeds before running Playwright; `bun run e2e:ui` skips the reset. Never substitute the primary or dev API for normal E2E.
 
 For destructive role tests without MySQL, use the guarded SQLite sandbox at [`../../../scripts/sandbox/README.md`](../../../scripts/sandbox/README.md). It creates a fresh `/scratch` database and refuses unsafe paths. For manual browser scenarios, use a separately verified disposable backend.
 
-To start only the frontend against an already-running backend, run `bun run dev` from `team-sync-fe/` and confirm that the configured API is not production or a working database.
+For manual browser scenarios against the disposable Compose backend, run `VITE_API_BASE_URL=http://127.0.0.1:8002/api/v1 bun run dev --host 127.0.0.1 --port 4173 --strictPort` from `team-sync-fe/`. Stop that frontend before launching automated E2E on `4173`.
 
 ---
 
@@ -266,7 +266,7 @@ To start only the frontend against an already-running backend, run `bun run dev`
 | Issue | Safe action |
 |---|---|
 | Login fails in the isolated role sandbox | Rebuild or reseed only through the sandbox command in `scripts/sandbox/README.md`. |
-| Normal Playwright seed is required | Wait for `team-sync-wlk` to pass and use its documented isolated target. Do not use the default Compose database. |
+| Normal Playwright seed is required | From `team-sync-fe/`, run `bun run e2e:prepare:be` against the approved stack on `8002`. Never seed the default Compose database. |
 | Notifications empty | Start a queue worker only against a verified disposable backend. |
 | Meeting reminders not delivered | Start the scheduler only against a verified disposable backend. |
 | 403 on API calls | Check the assigned role permissions and the API authorization boundary. |

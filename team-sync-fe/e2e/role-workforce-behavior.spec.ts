@@ -1,8 +1,9 @@
 import { request, type APIRequestContext, type APIResponse, type Browser, type Page } from "@playwright/test";
 import { test, expect } from "./support/fixtures";
 import { loginAsRole, roleCredentials, type RoleName } from "./helpers/auth";
+import { e2eTarget } from "./target.mjs";
 
-const apiBase = (process.env.VITE_API_BASE_URL ?? "http://127.0.0.1:8000/api/v1").replace(/\/?$/, "/");
+const apiBase = `${e2eTarget().apiBaseUrl}/`;
 
 type Employee = { id: number; user: { name: string; email: string } };
 type Team = { id: number; name: string; leader?: Employee["user"] };

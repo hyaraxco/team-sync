@@ -1,6 +1,5 @@
-import type { FullConfig } from "@playwright/test";
-
-const defaultApiBaseUrl = "http://127.0.0.1:8000/api/v1";
+import { e2eTarget } from "./target.mjs";
+import { verifyIsolatedBackend } from "./compose.mjs";
 
 const sleep = (ms: number) =>
   new Promise((resolve) => {
@@ -26,7 +25,7 @@ const verifyBackendHealth = async (apiBaseUrl: string) => {
 
   for (let attempt = 1; attempt <= 20; attempt += 1) {
     try {
-      const response = await withTimeout(healthUrl, {}, 5_000);
+      const response = await withTimeout(healthUrl, { redirect: "error" }, 5_000);
       if (response.ok) {
         return;
       }
@@ -43,12 +42,8 @@ const verifyBackendHealth = async (apiBaseUrl: string) => {
   );
 };
 
-
-export default async function globalSetup(config: FullConfig) {
-  const apiBaseUrl =
-    process.env.VITE_API_BASE_URL ??
-    (config.projects[0]?.use as { apiBaseUrl?: string } | undefined)?.apiBaseUrl ??
-    defaultApiBaseUrl;
-
-  await verifyBackendHealth(apiBaseUrl);
+export default async function globalSetup() {
+  const target = e2eTarget();
+  if (target.lane === "compose") verifyIsolatedBackend(target);
+  await verifyBackendHealth(target.apiBaseUrl);
 }

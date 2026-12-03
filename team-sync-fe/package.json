@@ -21,7 +21,7 @@
     "tw:watch": "tailwindcss -i ./src/assets/css/input.css -o ./src/assets/css/main.css --watch",
     "e2e:install": "playwright install",
     "e2e:prepare:be": "bash ./scripts/e2e-prepare-be.sh",
-    "e2e:ui": "E2E_FE_BASE_URL=${E2E_FE_BASE_URL:-http://127.0.0.1:4173} VITE_API_BASE_URL=${VITE_API_BASE_URL:-http://127.0.0.1:8000/api/v1} playwright test",
+    "e2e:ui": "node ./e2e/preflight.mjs --verify-running && playwright test --config=playwright.config.ts",
     "e2e": "bun run e2e:prepare:be && bun run e2e:ui",
     "e2e:report": "playwright show-report"
   },

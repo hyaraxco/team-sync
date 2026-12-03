@@ -18,8 +18,7 @@ if [[ ${1:-} != --isolated ]]; then
         BCRYPT_ROUNDS=4 LOG_CHANNEL=stderr LOG_LEVEL=warning TELESCOPE_ENABLED=false \
         PULSE_ENABLED=false NIGHTWATCH_ENABLED=false XDEBUG_MODE=coverage \
         E2E_LOGIN_ATTEMPTS=1000 \
-        VITE_API_BASE_URL=http://127.0.0.1:8000/api/v1 E2E_FE_BASE_URL=http://127.0.0.1:4173 \
-        E2E_BE_DIR=/source/team-sync-be E2E_BE_COMPOSE_CMD='bash /scratch/backend-exec.sh' \
+        VITE_API_BASE_URL=http://127.0.0.1:8000/api/v1 \
         bash "$0" --isolated "$1"
 fi
 [[ $# == 2 ]] || exit 64
@@ -156,18 +155,6 @@ PHP
         artisan db:seed --class=SandboxRoleSeeder --force --no-interaction
         }
         seed_roles
-        cat > /scratch/backend-exec.sh <<'SH'
-#!/usr/bin/env bash
-set -euo pipefail
-[[ $# -ge 6 && $1 == exec && $2 == -T && $3 == web && $4 == php && $5 == artisan && $6 == queue:work ]] || exit 64
-shift 6
-for arg in "$@"; do
-    case "$arg" in --once|--queue=default,meetings|--tries=1|--timeout=600|--stop-when-empty) ;; *) exit 64 ;; esac
-done
-[[ $APP_ENV == testing && $DB_CONNECTION == sqlite && $DB_DATABASE == /scratch/database.sqlite && $QUEUE_CONNECTION == sync ]] || exit 65
-cd /source/team-sync-be
-exec php artisan queue:work "$@"
-SH
         cd "$fe"
         set +e
         node /opt/fe/node_modules/@playwright/test/cli.js test --config=/source/scripts/sandbox/playwright.config.mjs \

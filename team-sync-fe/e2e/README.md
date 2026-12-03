@@ -13,12 +13,12 @@ were removed during cleanup; do not commit page/API dumps as passing tests.
 
 - Node.js `^20.19.0 || >=22.12.0` (see `package.json`; `.nvmrc` selects the local version)
 - Bun package manager
-- Backend at `http://127.0.0.1:8000` using a verified disposable test database only
+- Docker with a local Unix socket and free loopback ports `8002` (backend) and `4173` (frontend)
 - Seeded E2E role accounts for Staff, Manager, HR, Finance and Superadmin
 
 ## Setup
 
-Run commands from `team-sync-fe/`. Preparation accepts only the checked-in E2E Compose file with its pinned hash. It uses the separate `teamsync-e2e-isolated` project, project-scoped volumes, test-only database credentials, and a read-only `/dev/null` mount over the backend `.env`. It does not read the development `.env` or use the default Compose project. `migrate:fresh` resets only this E2E database. Confirm `127.0.0.1:8000` is free; a port bind conflict stops startup. The guard and wrapper preflight pass without starting Docker. No Docker services or database reset were run during this change.
+Run commands from `team-sync-fe/`. Preparation accepts only the checked-in, hash-pinned `teamsync-e2e-reset` Compose project. It masks the host Laravel environment files, ignores the host config cache, and checks the effective MySQL, Redis, and Meilisearch targets before resetting or seeding. The API is `http://127.0.0.1:8002/api/v1`. Port `8000` belongs to primary and `8001` to dev; neither is a normal E2E target.
 
 Install dependencies and the browser without touching the backend database:
 
@@ -27,11 +27,11 @@ bun install
 bun run e2e:install
 ```
 
-Run `bash ../team-sync-be/scripts/e2e-prepare-be-guard-test.sh` for isolated-target acceptance/refusal checks; it does not start Docker or run seeds. For destructive role coverage without MySQL, use the independent guarded SQLite sandbox described below. Never point reset commands at development or production resources.
+With Node and PHP 8.2 or newer installed, run `bash ../team-sync-be/scripts/e2e-prepare-be-guard-test.sh` to check target refusal and reset ordering with fake Docker. It does not start Docker or run seeds.
 
 ## Running Tests
 
-`bun run e2e` runs backend preparation and resets the approved E2E database. Use only its pinned Compose target; do not override `E2E_BE_DIR` or the Compose file to point at a development or production stack. The guard acceptance test is `bash ../team-sync-be/scripts/e2e-prepare-be-guard-test.sh`. A full container/database reset was not run during this change.
+`bun run e2e` resets and seeds the approved Compose backend, then runs the suite. `bun run e2e:prepare:be` runs only the reset and seed. Do not run preparation again if you need to preserve this disposable stack's current fixtures.
 
 For destructive role coverage without MySQL, provision the guarded SQLite sandbox's local toolchain image as documented in [`../../scripts/sandbox/README.md`](../../scripts/sandbox/README.md), then run from the repository root:
 
@@ -39,7 +39,7 @@ For destructive role coverage without MySQL, provision the guarded SQLite sandbo
 sh scripts/sandbox/run.sh team-sync-tea13-toolchain:local --phase roles --seconds 1800
 ```
 
-`bun run e2e:ui` skips preparation but still sends requests to `VITE_API_BASE_URL`; use it only with an already seeded disposable backend.
+`bun run e2e:ui` and the default Playwright config skip preparation. They require the approved, already-seeded Compose backend on `8002`. Both start their own Vite server on `4173` and refuse to reuse any existing frontend. Stop a separate frontend on that port before starting normal E2E. The sandbox owns separate loopback servers and uses only its guarded SQLite backend on `8000`.
 
 ## Role fixtures and matrix
 
@@ -65,14 +65,14 @@ Each listed account belongs to the normal E2E seed. Passwords are local test val
 
 The Superadmin account comes from `E2ESuperadminSeeder` (`database/seeders/E2E/`), an E2E-only fixture that runs after `RolePermissionSeeder` and is called by both `MinimalPayrollE2ESeeder` (normal E2E setup) and `SandboxRoleSeeder` (guarded SQLite sandbox). It holds employee profile `SUP001` and explicitly assigns only the `superadmin` RBAC role. It is not registered in `DatabaseSeeder`, `DemoDataSeeder` or any production/demo path, and the 11 `MobileDevelopmentDummySeeder` accounts stay Staff-only.
 
-The guarded SQLite sandbox (`scripts/sandbox/run.sh <image> --phase roles`) builds the same five accounts from scratch in `/scratch` and refuses non-empty or non-scratch databases. Its database reset lives behind that guard; normal E2E setup uses the pinned `teamsync-e2e-isolated` Compose target.
+The guarded SQLite sandbox provisions the same five accounts in `/scratch` and refuses non-empty or non-scratch databases. Its API on `8000` is private to the sandbox network namespace; the normal `teamsync-e2e-reset` Compose target uses host loopback port `8002`.
 
 ### Environment variables
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `E2E_FE_BASE_URL` | `http://127.0.0.1:4173` | Frontend URL |
-| `VITE_API_BASE_URL` | `http://127.0.0.1:8000/api/v1` | Backend API URL |
+| `E2E_FE_BASE_URL` | `http://127.0.0.1:4173` | Only this frontend URL is accepted. |
+| `VITE_API_BASE_URL` | `http://127.0.0.1:8002/api/v1` | Normal E2E refuses any other API URL. |
 | `E2E_SUPERADMIN_EMAIL` | `superadmin@teamsync.com` | Superadmin E2E fixture login |
 | `CI` | (unset) | Set in CI to enable retries |
 
@@ -80,7 +80,7 @@ The guarded SQLite sandbox (`scripts/sandbox/run.sh <image> --phase roles`) buil
 
 e2e/
 ├── *.spec.ts              # Test spec files
-├── global-setup.ts        # Health check + seeded login verification
+├── global-setup.ts        # Verify backend ownership and health
 ├── helpers/
 │   ├── auth.ts            # Role-based login helper
 │   ├── backend.ts         # Queue processing helpers
@@ -127,10 +127,10 @@ test('create user flow', async ({ userFactory, page }) => {
 ### Helpers
 
 - **`auth.ts`** — `loginAsRole(page, role)` handles the seeded roles listed above.
-- **`backend.ts`** — `processQueueOnce()` and `drainQueue()` for triggering queued jobs during E2E
+- **`backend.ts`**: `drainQueue()` for processing queued jobs during E2E
 - **`evidence.ts`** — `captureEvidence(page, filename)` for full-page screenshots
 
-`drainQueue()` checks for a running Compose `web` container before selecting the worker. If Compose or the container is unavailable, it uses PHP in `E2E_BE_DIR` (default `../team-sync-be`). Both workers inherit the selected backend environment: use only a disposable test database. Worker failures propagate without retrying against another backend. Payroll generation checks require an observed `POST /payrolls/generate`; a disabled submit button must have an explicit readiness denial.
+`drainQueue()` requires the approved, running Compose `web` container. It fails if the container is unavailable and never falls back to host PHP. The SQLite sandbox uses only its guarded scratch queue adapter. Payroll generation checks require an observed `POST /payrolls/generate`; a disabled submit button must have an explicit readiness denial.
 
 ## Best Practices
 
@@ -144,12 +144,10 @@ test('create user flow', async ({ userFactory, page }) => {
 
 - FE CI runs Vitest, production build and the configured accessibility audit. It does not run Playwright role E2E.
 - Playwright writes JUnit output; the local config retains traces, screenshots and video on failure.
-- Do not describe normal E2E seeding as isolated until `team-sync-wlk` passes.
-
 
 ## Troubleshooting
 
-- **"Backend health endpoint is not ready"** — Start the backend: `cd ../team-sync-be && composer dev`
-- **"Seeded login for role X is unavailable"** — Do not run `bun run e2e:prepare:be` until `team-sync-wlk` proves the target is isolated. Use only the guarded SQLite sandbox for destructive role tests until then.
+- **"Backend health endpoint is not ready"**: Check that the approved stack is running on `8002`. To recreate its disposable fixtures, use `bun run e2e:prepare:be`. If the port is occupied, free it before trying again; do not start a development backend or change the API URL.
+- **"Seeded login for role X is unavailable"**: Check which lane is running. Normal preparation seeds the disposable Compose database. In the guarded SQLite lane, rerun the roles sandbox instead of invoking normal preparation.
 - **Flaky timeout on login** — Increase `timeout` in `loginAsRole` or check backend response time
 - **"Cannot find module"** — Run `bun install` and `bun run e2e:install`

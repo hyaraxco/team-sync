@@ -1,4 +1,5 @@
 import { createRequire } from 'node:module';
+import { sandboxE2ETarget } from '../../team-sync-fe/e2e/target.mjs';
 
 const require = createRequire('/opt/fe/package.json');
 const { defineConfig, chromium } = require('@playwright/test');
@@ -6,6 +7,11 @@ const executablePath = chromium.executablePath();
 if (!executablePath.startsWith('/opt/browsers/')) {
   throw new Error('Sandbox browser must come from /opt/browsers.');
 }
+
+const { apiBaseUrl, frontendBaseUrl } = sandboxE2ETarget();
+const api = new URL(apiBaseUrl);
+const frontend = new URL(frontendBaseUrl);
+process.env.E2E_LANE = 'sandbox';
 
 export default defineConfig({
   testDir: '/source/team-sync-fe/e2e',
@@ -21,7 +27,7 @@ export default defineConfig({
     ['junit', { outputFile: '/scratch/reports/roles-junit.xml' }],
   ],
   use: {
-    baseURL: 'http://127.0.0.1:4173',
+    baseURL: frontendBaseUrl,
     browserName: 'chromium',
     headless: true,
     launchOptions: { executablePath },
@@ -33,16 +39,17 @@ export default defineConfig({
   },
   webServer: [
     {
-      command: 'php artisan serve --host=127.0.0.1 --port=8000 --no-reload',
+      command: `php artisan serve --host=${api.hostname} --port=${api.port} --no-reload`,
       cwd: '/source/team-sync-be',
-      url: 'http://127.0.0.1:8000/up',
+      url: new URL('/up', api).href,
       reuseExistingServer: false,
       timeout: 60_000,
     },
     {
-      command: 'node /opt/fe/node_modules/vite/bin/vite.js --host 127.0.0.1 --port 4173 --strictPort',
+      command: `node /opt/fe/node_modules/vite/bin/vite.js --host ${frontend.hostname} --port ${frontend.port} --strictPort`,
       cwd: '/source/team-sync-fe',
-      url: 'http://127.0.0.1:4173',
+      env: { VITE_API_BASE_URL: apiBaseUrl },
+      url: frontendBaseUrl,
       reuseExistingServer: false,
       timeout: 60_000,
     },

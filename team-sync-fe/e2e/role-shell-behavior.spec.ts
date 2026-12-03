@@ -1,7 +1,8 @@
 import { test, expect } from "./support/fixtures";
 import { loginAsRole, roleCredentials, type RoleName } from "./helpers/auth";
+import { e2eTarget } from "./target.mjs";
 
-const api = process.env.VITE_API_BASE_URL || "http://127.0.0.1:8000/api/v1";
+const api = e2eTarget().apiBaseUrl;
 const roles: RoleName[] = ["employee", "manager", "hr", "finance", "superadmin"];
 
 for (const role of roles) {
