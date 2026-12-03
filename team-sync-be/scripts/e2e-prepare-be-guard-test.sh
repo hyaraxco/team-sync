@@ -27,6 +27,7 @@ expect_refusal bash "${guard_root}/scripts/e2e-prepare-be-guard.sh" "${guard_roo
 
 cp "${backend}/e2e/docker-compose.e2e.yml" "${tmp}/copy.yml"
 expect_refusal bash "${guard}" "${tmp}/copy.yml"
+
 fixture="${tmp}/fixture workspace"
 fake_bin="${tmp}/bin"
 log="${tmp}/docker.log"
