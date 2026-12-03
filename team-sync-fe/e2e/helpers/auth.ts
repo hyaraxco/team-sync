@@ -48,7 +48,7 @@ export const loginAsRole = async (page: Page, role: RoleName) => {
     throw new Error(
       `Login failed for role "${role}". Current URL: ${currentUrl}. ` +
         `Possible cause: backend or seeded dataset is not ready. ` +
-        `Run "bun run e2e:prepare:be" and retry. ` +
+        `Prepare the fixtures for the selected E2E lane; see e2e/README.md. ` +
         `UI error: ${inlineError?.trim() || "<none>"}`
     );
   }

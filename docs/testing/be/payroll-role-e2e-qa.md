@@ -12,9 +12,7 @@
 
 ## Persiapan
 
-Perintah seed dan `qa:payroll-ready` di panduan lama dapat mereset payroll. Jangan jalankan pada database development atau production. `team-sync-wlk` melacak guard yang harus membuktikan target E2E terpisah sebelum perintah normal digunakan.
-
-Sampai `team-sync-wlk` lulus, jangan seed data payroll ke backend Compose default. Untuk role test yang mereset data, gunakan hanya sandbox SQLite terjaga di [`../../../scripts/sandbox/README.md`](../../../scripts/sandbox/README.md). Akun di bawah hanya identitas fixture yang sudah ada, bukan izin untuk seed database.
+Perintah seed dan `qa:payroll-ready` di panduan lama dapat mereset payroll. Jangan jalankan pada database development atau production. Untuk menyiapkan fixture Compose, gunakan perintah di [Automated UI E2E](#automated-ui-e2e), bukan Compose default. Untuk role test tanpa MySQL, gunakan sandbox SQLite terjaga.
 
 Uji perilaku payroll di repository dapat dijalankan melalui test Pest yang tercantum di atas, dengan database test yang dikelola harness Pest.
 
@@ -73,7 +71,7 @@ Uji perilaku payroll di repository dapat dijalankan melalui test Pest yang terca
 - `finance` can perform payroll operations allowed by its permissions, including generate, approve, export and pay.
 - After payroll is paid, finance sees the supported notification state, not an inert manual-send action.
 - `employee` can access only their own payroll details/downloads; payroll admin remains denied.
-- Run `bun run test:guards` as appropriate. Run Playwright E2E only after `team-sync-wlk` passes its isolated-target checks, or use the guarded SQLite role sandbox.
+- Run `bun run test:guards` as appropriate. For Playwright, use the pinned Compose setup below or the guarded SQLite role sandbox.
 
 ## FE Guard Direct URL Checklist
 - Jalankan sesudah login sesuai role dan paste URL langsung di browser.
@@ -97,9 +95,9 @@ Uji perilaku payroll di repository dapat dijalankan melalui test Pest yang terca
 
 ## Automated UI E2E
 
-The normal wrapper now uses the pinned `teamsync-e2e-isolated` Compose target. Its guard checks the canonical Compose file and SHA before Docker access; the Compose file supplies E2E-only credentials, project-scoped volumes, and masks the backend `.env`. Guard/refusal tests and Compose configuration parsing passed. No Docker services, migrations, or database reset were run during this change.
+Normal E2E uses the pinned `teamsync-e2e-reset` Compose target at `http://127.0.0.1:8002/api/v1`. Before reset, the guard checks the Compose file and verifies Laravel resolves the dedicated MySQL, Redis, and Meilisearch targets without the host config cache.
 
-Use `bun run e2e` only with this approved target. Do not override `E2E_BE_DIR`, Compose files, or database settings to point at development or production. For reset-capable role tests without MySQL, use the guarded SQLite sandbox in [`../../../scripts/sandbox/README.md`](../../../scripts/sandbox/README.md).
+From `team-sync-fe/`, `bun run e2e` resets and seeds this backend before starting Playwright. Use `bun run e2e:ui` to reuse its seed data without resetting. The frontend is owned by Playwright on `4173`; it will not reuse a running Vite server. For role tests without MySQL, use the guarded SQLite sandbox in [`../../../scripts/sandbox/README.md`](../../../scripts/sandbox/README.md).
 
 `bun run e2e:install` installs the Playwright browser only; it does not prepare or reset the backend.
 

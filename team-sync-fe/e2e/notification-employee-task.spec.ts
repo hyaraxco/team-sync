@@ -3,11 +3,9 @@ import { request, type APIRequestContext, type Page } from "@playwright/test";
 import { loginAsRole, roleCredentials } from "./helpers/auth";
 import { drainQueue } from "./helpers/backend";
 import { captureEvidence } from "./helpers/evidence";
+import { e2eTarget } from "./target.mjs";
 
-const apiBaseUrl = (process.env.VITE_API_BASE_URL ?? "http://127.0.0.1:8000/api/v1").replace(
-  /\/?$/,
-  "/"
-);
+const apiBaseUrl = `${e2eTarget().apiBaseUrl}/`;
 
 type ApiEnvelope<T> = {
   success: boolean;

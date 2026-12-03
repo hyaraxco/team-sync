@@ -1,8 +1,9 @@
 import { test, expect } from "./support/fixtures";
 import { request, type Page } from "@playwright/test";
 import { loginAsRole, roleCredentials } from "./helpers/auth";
+import { e2eTarget } from "./target.mjs";
 
-const apiBase = (process.env.VITE_API_BASE_URL ?? "http://127.0.0.1:8000/api/v1").replace(/\/?$/, "/");
+const apiBase = `${e2eTarget().apiBaseUrl}/`;
 
 const authenticatedApi = async (page: Page) => {
   const token = (await page.context().cookies()).find((cookie) => cookie.name === "token")?.value;

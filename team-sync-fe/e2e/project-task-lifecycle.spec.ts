@@ -11,8 +11,9 @@ import { test, expect } from "./support/fixtures";
 import { request, type APIRequestContext, type Page } from "@playwright/test";
 import { loginAsRole, roleCredentials } from "./helpers/auth";
 import { captureEvidence } from "./helpers/evidence";
+import { e2eTarget } from "./target.mjs";
 
-const apiBase = (process.env.VITE_API_BASE_URL ?? "http://127.0.0.1:8000/api/v1").replace(/\/?$/, "/");
+const apiBase = `${e2eTarget().apiBaseUrl}/`;
 
 const getToken = async (page: Page) => {
   const c = (await page.context().cookies()).find((c) => c.name === "token");
