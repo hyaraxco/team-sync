@@ -1,6 +1,7 @@
 <?php
 
 use App\Helpers\ResponseHelper;
+use App\Http\Middleware\EnsureIdempotentRequest;
 use App\Http\Middleware\EnsureProjectMembership;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
@@ -21,6 +22,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
+            'idempotent' => EnsureIdempotentRequest::class,
             'project.member' => EnsureProjectMembership::class,
         ]);
 

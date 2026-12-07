@@ -69,7 +69,7 @@ Route::prefix('v1')
             Route::get('meetings/upcoming', [MeetingController::class, 'getUpcoming']);
             Route::apiResource('meetings', MeetingController::class)->only(['index', 'show']);
             Route::post('meetings', [MeetingController::class, 'store'])
-                ->middleware(PermissionMiddleware::using('meeting-create'));
+                ->middleware(['idempotent', PermissionMiddleware::using('meeting-create')]);
 
             Route::get('my-profile', [StaffMemberProfileController::class, 'getMyProfile']);
             Route::get('my-notifications/unread-count', [NotificationController::class, 'getUnreadCount']);
