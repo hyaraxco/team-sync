@@ -182,6 +182,24 @@ class PerformanceReviewRepository implements PerformanceReviewRepositoryInterfac
         ];
     }
 
+    /**
+     * Build an empty paginated result for accounts with no staff profile.
+     *
+     * Callers pass '' when the authenticated user has no StaffMemberProfile.
+     * Such an account can never own or review anything, so an empty page is the
+     * correct answer. Returning it here keeps the repository contract
+     * (LengthAwarePaginator) intact and matches the shape the frontend expects.
+     */
+    private function emptyPaginator(array $filters): LengthAwarePaginator
+    {
+        return new LengthAwarePaginator(
+            items: [],
+            total: 0,
+            perPage: (int) ($filters['per_page'] ?? 15),
+            currentPage: (int) ($filters['page'] ?? 1),
+        );
+    }
+
     public function getPositiveFeedbackCount(int $staffMemberId, $cycle): int
     {
         [$cycleStart, $cycleEnd] = $this->cycleWindow($cycle);
@@ -194,6 +212,12 @@ class PerformanceReviewRepository implements PerformanceReviewRepositoryInterfac
 
     public function getReviewsForEmployee(string $employeeId, array $filters = []): LengthAwarePaginator
     {
+        // No staff profile (e.g. an account without an employee record) owns no
+        // reviews. Return an empty page instead of querying for a non-existent id.
+        if ($employeeId === '') {
+            return $this->emptyPaginator($filters);
+        }
+
         $query = PerformanceReview::with(['cycle', 'reviewer.user'])
             ->where('staff_member_id', $employeeId);
 
@@ -211,6 +235,12 @@ class PerformanceReviewRepository implements PerformanceReviewRepositoryInterfac
 
     public function getReviewsForManager(string $managerId, array $filters = []): LengthAwarePaginator
     {
+        // An account without a staff profile is nobody's assigned reviewer, so
+        // it has no team reviews. Empty page, not an empty-string id query.
+        if ($managerId === '') {
+            return $this->emptyPaginator($filters);
+        }
+
         $query = PerformanceReview::with(['cycle', 'staffMember.user'])
             ->where('reviewer_id', $managerId);
 
