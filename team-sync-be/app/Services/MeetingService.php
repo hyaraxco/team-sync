@@ -7,7 +7,8 @@ use App\Jobs\BroadcastMeetingJob;
 use App\Models\Meeting;
 use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
-use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
+use Illuminate\Support\Collection;
 
 class MeetingService
 {
@@ -24,7 +25,7 @@ class MeetingService
         return $this->meetingRepository->getAllPaginated($search, $department, $rowPerPage, $teamIds);
     }
 
-    public function getUpcoming(?int $limit = 10, ?array $teamIds = null): Collection
+    public function getUpcoming(?int $limit = 10, ?array $teamIds = null): EloquentCollection
     {
         return $this->meetingRepository->getUpcoming($limit, $teamIds);
     }
@@ -45,7 +46,7 @@ class MeetingService
         return $meeting;
     }
 
-    public function getNeedingReminder(): Collection
+    public function getNeedingReminder(): EloquentCollection
     {
         return $this->meetingRepository->getNeedingReminder();
     }

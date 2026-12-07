@@ -95,7 +95,7 @@ Uji perilaku payroll di repository dapat dijalankan melalui test Pest yang terca
 
 ## Automated UI E2E
 
-Normal E2E uses the pinned `teamsync-e2e-reset` Compose target at `http://127.0.0.1:8002/api/v1`. Before reset, the guard checks the Compose file and verifies Laravel resolves the dedicated MySQL, Redis, and Meilisearch targets without the host config cache.
+The normal wrapper uses the pinned `teamsync-e2e-reset` Compose target on `127.0.0.1:8002`. The target uses Compose-managed, project-scoped volumes; the primary stack keeps its existing external volumes named `teamsync-e2e-isolated_e2e-*`. Its guard pins the canonical Compose file and SHA before Docker access. Guard/refusal checks do not start services or reset a database.
 
 From `team-sync-fe/`, `bun run e2e` resets and seeds this backend before starting Playwright. Use `bun run e2e:ui` to reuse its seed data without resetting. The frontend is owned by Playwright on `4173`; it will not reuse a running Vite server. For role tests without MySQL, use the guarded SQLite sandbox in [`../../../scripts/sandbox/README.md`](../../../scripts/sandbox/README.md).
 
