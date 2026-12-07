@@ -7,7 +7,6 @@ use Database\Seeders\MinimalPayrollE2ESeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\PermissionRegistrar;
-use Tests\Concerns\ActivatesLicense;
 use Tests\TestCase;
 
 /**
@@ -21,13 +20,12 @@ use Tests\TestCase;
  */
 class RoleForbiddenAccessTest extends TestCase
 {
-    use ActivatesLicense, RefreshDatabase;
+    use RefreshDatabase;
 
     protected function setUp(): void
     {
         parent::setUp();
         $this->seed(MinimalPayrollE2ESeeder::class);
-        $this->activateTestLicense();
         app(PermissionRegistrar::class)->forgetCachedPermissions();
     }
 

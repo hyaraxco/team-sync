@@ -3,7 +3,6 @@
 namespace Database\Seeders;
 
 use App\Models\Attendance;
-use App\Models\License;
 use App\Models\PayrollSetting;
 use App\Models\StaffMemberProfile;
 use App\Models\Project;
@@ -101,21 +100,6 @@ class SandboxRoleSeeder extends Seeder
                 ]);
             }
 
-            License::create([
-                'license_hash' => hash('sha256', 'e2e-test-license-key'),
-                'license_key' => 'e2e-test-license-key',
-                'company_name' => 'E2E Test Company',
-                'contact_email' => 'e2e@teamsync.com',
-                'issued_at' => now()->subYear(),
-                'expires_at' => now()->addYear(),
-                'is_active' => true,
-                'features' => ['attendance', 'leave', 'payroll', 'analytics', 'performance', 'overtime', 'thr'],
-                'max_users' => 100,
-                'current_users' => 5,
-                'activated_at' => now(),
-                'last_validated_at' => now(),
-                'signature' => base64_encode('e2e-fake-signature'),
-            ]);
             PayrollSetting::current()->update(['attendance_cutoff_day' => 1]);
 
             foreach (StaffMemberProfile::all() as $profile) {

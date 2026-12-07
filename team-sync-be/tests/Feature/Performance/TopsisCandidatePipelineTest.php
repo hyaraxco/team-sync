@@ -18,7 +18,6 @@ use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
-use Tests\Concerns\ActivatesLicense;
 use Tests\TestCase;
 
 /**
@@ -28,7 +27,7 @@ use Tests\TestCase;
  */
 class TopsisCandidatePipelineTest extends TestCase
 {
-    use ActivatesLicense, RefreshDatabase;
+    use RefreshDatabase;
 
     private User $hr;
 
@@ -37,7 +36,6 @@ class TopsisCandidatePipelineTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->activateTestLicense();
 
         $this->artisan('db:seed', ['--class' => 'RoleSeeder']);
         $this->artisan('db:seed', ['--class' => 'PermissionSeeder']);

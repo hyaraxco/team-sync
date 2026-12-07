@@ -64,7 +64,6 @@ class RolePermissionMatrixTest extends TestCase
             'settings-hr-manage', 'settings-finance-manage', 'settings-system-manage',
             'dashboard-hr-view', 'dashboard-team-view', 'dashboard-finance-view', 'dashboard-system-view',
             'feedback-give',
-            'license-view', 'license-manage',
         ];
 
         foreach ($forbidden as $permission) {
@@ -118,7 +117,6 @@ class RolePermissionMatrixTest extends TestCase
             'analytics-hr-view', 'analytics-finance-view',
             'dashboard-hr-view', 'dashboard-finance-view', 'dashboard-system-view',
             'settings-hr-manage', 'settings-finance-manage', 'settings-system-manage',
-            'license-view', 'license-manage',
         ];
 
         foreach ($forbidden as $permission) {
@@ -172,7 +170,6 @@ class RolePermissionMatrixTest extends TestCase
             'dashboard-finance-view', 'dashboard-system-view', 'dashboard-team-view',
             'analytics-finance-view', 'analytics-team-view',
             'settings-finance-manage', 'settings-system-manage',
-            'license-view', 'license-manage',
         ];
 
         foreach ($forbidden as $permission) {
@@ -226,7 +223,6 @@ class RolePermissionMatrixTest extends TestCase
             'review-cycle-manage', 'review-calibrate',
             'dashboard-hr-view', 'dashboard-team-view', 'dashboard-system-view',
             'settings-hr-manage', 'settings-system-manage',
-            'license-view', 'license-manage',
         ];
 
         foreach ($forbidden as $permission) {
@@ -246,7 +242,6 @@ class RolePermissionMatrixTest extends TestCase
         $criticalPermissions = [
             'dashboard-system-view', 'dashboard-hr-view', 'dashboard-finance-view', 'dashboard-team-view',
             'settings-system-manage', 'settings-hr-manage', 'settings-finance-manage',
-            'license-view', 'license-manage',
             'staff-member-menu', 'staff-member-list',
             'payroll-menu', 'payroll-create', 'payroll-process',
             'analytics-hr-view', 'analytics-finance-view', 'analytics-team-view',

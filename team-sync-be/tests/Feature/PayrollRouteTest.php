@@ -8,12 +8,11 @@ use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
-use Tests\Concerns\ActivatesLicense;
 use Tests\TestCase;
 
 class PayrollRouteTest extends TestCase
 {
-    use ActivatesLicense, RefreshDatabase;
+    use RefreshDatabase;
 
     private User $finance;
 
@@ -22,7 +21,6 @@ class PayrollRouteTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->activateTestLicense();
 
         Permission::firstOrCreate(['name' => 'payroll-create', 'guard_name' => 'sanctum']);
 

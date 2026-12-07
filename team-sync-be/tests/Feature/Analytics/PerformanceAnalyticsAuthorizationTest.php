@@ -16,12 +16,11 @@ use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\PermissionRegistrar;
-use Tests\Concerns\ActivatesLicense;
 use Tests\TestCase;
 
 class PerformanceAnalyticsAuthorizationTest extends TestCase
 {
-    use ActivatesLicense, RefreshDatabase;
+    use RefreshDatabase;
 
     private User $manager;
 
@@ -42,7 +41,6 @@ class PerformanceAnalyticsAuthorizationTest extends TestCase
         parent::setUp();
         $this->travelTo(now()->setDate(2026, 11, 23)->startOfDay());
         $this->seed([PermissionSeeder::class, RolePermissionSeeder::class]);
-        $this->activateTestLicense();
         app(PermissionRegistrar::class)->forgetCachedPermissions();
 
         $this->manager = User::factory()->create();

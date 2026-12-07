@@ -10,18 +10,15 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\PermissionRegistrar;
-use Tests\Concerns\ActivatesLicense;
 use Tests\TestCase;
 
 class FeedbackMiddlewareTest extends TestCase
 {
-    use ActivatesLicense, RefreshDatabase;
+    use RefreshDatabase;
 
     protected function setUp(): void
     {
         parent::setUp();
-
-        $this->activateTestLicense();
 
         $this->seed([
             RoleSeeder::class,

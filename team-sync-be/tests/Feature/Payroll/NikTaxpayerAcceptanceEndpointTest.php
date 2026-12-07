@@ -10,12 +10,11 @@ use Database\Seeders\RolePermissionSeeder;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Permission\PermissionRegistrar;
-use Tests\Concerns\ActivatesLicense;
 use Tests\TestCase;
 
 class NikTaxpayerAcceptanceEndpointTest extends TestCase
 {
-    use ActivatesLicense, RefreshDatabase;
+    use RefreshDatabase;
 
     protected function setUp(): void
     {
@@ -27,7 +26,6 @@ class NikTaxpayerAcceptanceEndpointTest extends TestCase
             RolePermissionSeeder::class,
         ]);
         app(PermissionRegistrar::class)->forgetCachedPermissions();
-        $this->activateTestLicense();
     }
 
     private function endpoint(int $employeeId): string

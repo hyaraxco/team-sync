@@ -11,12 +11,11 @@ use Carbon\Carbon;
 use Database\Seeders\MinimalPayrollE2ESeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Permission\PermissionRegistrar;
-use Tests\Concerns\ActivatesLicense;
 use Tests\TestCase;
 
 class MinimalPayrollE2ESeederTest extends TestCase
 {
-    use ActivatesLicense, RefreshDatabase;
+    use RefreshDatabase;
 
     protected function tearDown(): void
     {
@@ -26,7 +25,6 @@ class MinimalPayrollE2ESeederTest extends TestCase
 
     public function test_minimal_payroll_e2e_seeder_prepares_a_payroll_ready_dataset(): void
     {
-        $this->activateTestLicense();
 
         // Freeze time past the attendance cutoff day (seeder sets cutoff_day=1)
         Carbon::setTestNow('2026-05-02 09:00:00');
@@ -83,7 +81,6 @@ class MinimalPayrollE2ESeederTest extends TestCase
 
     public function test_minimal_payroll_e2e_seeder_can_be_run_twice_without_duplicate_attendance_errors(): void
     {
-        $this->activateTestLicense();
 
         // Freeze time past the attendance cutoff day (seeder sets cutoff_day=1)
         Carbon::setTestNow('2026-05-02 09:00:00');

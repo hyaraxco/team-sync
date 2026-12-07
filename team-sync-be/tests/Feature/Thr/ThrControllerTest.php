@@ -16,12 +16,11 @@ use Database\Seeders\RolePermissionSeeder;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Permission\PermissionRegistrar;
-use Tests\Concerns\ActivatesLicense;
 use Tests\TestCase;
 
 class ThrControllerTest extends TestCase
 {
-    use ActivatesLicense, RefreshDatabase;
+    use RefreshDatabase;
 
     private User $hrUser;
 
@@ -41,8 +40,6 @@ class ThrControllerTest extends TestCase
             RolePermissionSeeder::class,
             CompanySeeder::class,
         ]);
-
-        $this->activateTestLicense();
         app(PermissionRegistrar::class)->forgetCachedPermissions();
 
         $this->hrUser = User::factory()->create();

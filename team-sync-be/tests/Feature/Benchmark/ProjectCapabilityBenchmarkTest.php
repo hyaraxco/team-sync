@@ -40,12 +40,11 @@ use Illuminate\Support\Facades\Notification;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
-use Tests\Concerns\ActivatesLicense;
 use Tests\TestCase;
 
 class ProjectCapabilityBenchmarkTest extends TestCase
 {
-    use ActivatesLicense, RefreshDatabase;
+    use RefreshDatabase;
 
     protected function setUp(): void
     {
@@ -56,8 +55,6 @@ class ProjectCapabilityBenchmarkTest extends TestCase
             PermissionSeeder::class,
             RolePermissionSeeder::class,
         ]);
-
-        $this->activateTestLicense();
         app(PermissionRegistrar::class)->forgetCachedPermissions();
         Notification::fake();
     }

@@ -14,17 +14,15 @@ use Illuminate\Support\Facades\Notification;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
-use Tests\Concerns\ActivatesLicense;
 use Tests\TestCase;
 
 class GoalAuthorizationTest extends TestCase
 {
-    use ActivatesLicense, RefreshDatabase;
+    use RefreshDatabase;
 
     protected function setUp(): void
     {
         parent::setUp();
-        $this->activateTestLicense();
         Notification::fake();
         Role::findOrCreate('staff', 'sanctum');
         foreach (['goal-create-own', 'goal-assign-team', 'team-edit', 'team-delete'] as $permission) {

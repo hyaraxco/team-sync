@@ -4,7 +4,6 @@ import {
     HomeIcon,
     FileTextIcon,
     UsersIcon,
-    KeyRoundIcon,
     CalendarIcon,
     WalletIcon,
     FileWarningIcon,
@@ -370,30 +369,5 @@ const visibleSections = computed(() =>
                 </div>
             </div>
         </nav>
-
-        <!-- License Management Navigation (hidden when collapsed) -->
-        <div v-show="!isCollapsed" class="px-6 pb-6 mt-auto">
-            <RouterLink
-                :to="{ name: 'admin.upgrade-plan' }"
-                @click="onNavigate"
-                :aria-current="route.name === 'admin.upgrade-plan' ? 'page' : undefined"
-                class="flex items-center gap-3 rounded-xl border p-3.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
-                :class="
-                    route.name === 'admin.upgrade-plan'
-                        ? 'border-brand-primary bg-[var(--color-surface-overlay)]'
-                        : 'border-brand-border bg-[var(--color-surface-raised)] hover:bg-[var(--color-surface-overlay)]'
-                "
-            >
-                <div
-                    class="w-9 h-9 rounded-lg bg-[var(--color-surface-overlay)] flex items-center justify-center shrink-0"
-                >
-                    <KeyRoundIcon class="w-4 h-4 text-brand-dark" aria-hidden="true" />
-                </div>
-                <div class="min-w-0 flex-1">
-                    <p class="text-sm font-semibold text-brand-dark truncate">License &amp; Terms</p>
-                    <p class="text-xs text-brand-light truncate">View license status</p>
-                </div>
-            </RouterLink>
-        </div>
     </aside>
 </template>

@@ -16,12 +16,11 @@ use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Log;
 use Spatie\Permission\PermissionRegistrar;
-use Tests\Concerns\ActivatesLicense;
 use Tests\TestCase;
 
 class PayslipPdfGenerationTest extends TestCase
 {
-    use ActivatesLicense, RefreshDatabase;
+    use RefreshDatabase;
 
     private User $employee;
 
@@ -30,8 +29,6 @@ class PayslipPdfGenerationTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-
-        $this->activateTestLicense();
 
         $this->seedTaxInfrastructure();
 

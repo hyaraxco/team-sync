@@ -14,16 +14,14 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Maatwebsite\Excel\Facades\Excel;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
-use Tests\Concerns\ActivatesLicense;
 use Tests\TestCase;
 
 class PayrollExportVersioningTest extends TestCase
 {
-    use ActivatesLicense, RefreshDatabase;
+    use RefreshDatabase;
 
     public function test_export_uses_settings_version_working_days_when_detail_value_is_missing(): void
     {
-        $this->activateTestLicense();
 
         $setting = PayrollSetting::current();
         $setting->update([
@@ -46,7 +44,6 @@ class PayrollExportVersioningTest extends TestCase
 
     public function test_export_prefers_effective_working_days_from_detail_when_available(): void
     {
-        $this->activateTestLicense();
 
         $setting = PayrollSetting::current();
         $setting->update([
@@ -69,7 +66,6 @@ class PayrollExportVersioningTest extends TestCase
 
     public function test_export_uses_safe_default_for_legacy_payroll_without_settings_version(): void
     {
-        $this->activateTestLicense();
 
         $detail = $this->createPayrollDetail('2026-10-01', null, 0);
 
@@ -81,7 +77,6 @@ class PayrollExportVersioningTest extends TestCase
 
     public function test_xlsx_reconciles_stored_overtime_corrections_refunds_and_rounding(): void
     {
-        $this->activateTestLicense();
 
         $cases = [
             ['2026-08-01', 'floor', 125000, 12345, 512345, 9862500, -280],

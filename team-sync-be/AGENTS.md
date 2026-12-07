@@ -41,7 +41,7 @@ database/
 tests/
 ├── Feature/              # Integration tests (endpoints, flows, permissions)
 ├── Unit/                 # Unit tests (services, DTOs, helpers, jobs)
-└── Concerns/             # Test traits (ActivatesLicense)
+└── Concerns/             # Test traits
 ```
 
 ## WHERE TO LOOK
@@ -73,7 +73,7 @@ Key models by domain:
 - **Performance**: PerformanceReviewCycle, PerformanceReview, PerformanceReviewResponse, PerformanceReviewSection, PerformanceReviewTemplate, PerformanceGoal, PerformanceGoalUpdate, PerformanceFeedback, PerformanceOutcomeRule, ReviewerRule
 - **Project**: Project, ProjectTask, ProjectTaskAttachment, ProjectTaskComment, ProjectTaskStatusLog, ProjectTeam
 - **Team**: Team, TeamMember
-- **Other**: Meeting, OvertimeRecord, License, Company, AnalyticsSnapshot
+- **Other**: Meeting, OvertimeRecord, Company, AnalyticsSnapshot
 
 ## CONVENTIONS
 

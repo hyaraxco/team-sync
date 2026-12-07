@@ -12,7 +12,6 @@ use Illuminate\Support\Facades\Log;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
-use Tests\Concerns\ActivatesLicense;
 use Tests\TestCase;
 
 /**
@@ -20,14 +19,13 @@ use Tests\TestCase;
  */
 class ErrorHandlingSafetyTest extends TestCase
 {
-    use ActivatesLicense, RefreshDatabase;
+    use RefreshDatabase;
 
     private const INTERNAL_SECRET = 'SQLSTATE[42S02]: Base table not found: performance_goals_archive';
 
     protected function setUp(): void
     {
         parent::setUp();
-        $this->activateTestLicense();
         $this->seedRolesAndPermissions();
     }
 

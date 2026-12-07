@@ -16,18 +16,15 @@ use Illuminate\Support\Facades\Notification;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
-use Tests\Concerns\ActivatesLicense;
 use Tests\TestCase;
 
 class PayrollReopenCycleTest extends TestCase
 {
-    use ActivatesLicense, BuildsCalculatedPayroll, RefreshDatabase;
+    use BuildsCalculatedPayroll, RefreshDatabase;
 
     protected function setUp(): void
     {
         parent::setUp();
-
-        $this->activateTestLicense();
 
         $this->seed([
             RoleSeeder::class,

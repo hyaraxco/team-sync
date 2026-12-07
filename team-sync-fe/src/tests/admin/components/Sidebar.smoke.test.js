@@ -684,14 +684,11 @@ describe("Sidebar smoke", () => {
         });
     });
 
-    it("links to license management without presenting unsupported upgrade or multi-tenancy claims", () => {
-        routeRef.value = { name: "admin.upgrade-plan", query: {} };
+    it("does not expose any license or upgrade navigation", () => {
+        routeRef.value = { name: "admin.dashboard", query: {} };
         const wrapper = factory();
-        const licenseLink = wrapper.find('a[data-route-name="admin.upgrade-plan"]');
 
-        expect(licenseLink.exists()).toBe(true);
-        expect(licenseLink.attributes("aria-current")).toBe("page");
-        expect(licenseLink.text()).toContain("License & Terms");
-        expect(wrapper.text()).not.toMatch(/Upgrade Now|Multi-tenancy/i);
+        expect(wrapper.find('a[data-route-name="admin.upgrade-plan"]').exists()).toBe(false);
+        expect(wrapper.text()).not.toMatch(/License & Terms|Upgrade Now/i);
     });
 });

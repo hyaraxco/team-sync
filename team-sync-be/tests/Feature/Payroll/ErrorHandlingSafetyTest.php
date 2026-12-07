@@ -14,7 +14,6 @@ use Illuminate\Support\Facades\Log;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
-use Tests\Concerns\ActivatesLicense;
 use Tests\TestCase;
 
 /**
@@ -22,15 +21,13 @@ use Tests\TestCase;
  */
 class ErrorHandlingSafetyTest extends TestCase
 {
-    use ActivatesLicense, RefreshDatabase;
+    use RefreshDatabase;
 
     private const INTERNAL_SECRET = 'SQLSTATE[HY000]: MySQL server has gone away';
 
     protected function setUp(): void
     {
         parent::setUp();
-
-        $this->activateTestLicense();
 
         $this->seed([
             RoleSeeder::class,

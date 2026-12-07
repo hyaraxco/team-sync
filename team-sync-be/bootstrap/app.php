@@ -1,7 +1,6 @@
 <?php
 
 use App\Helpers\ResponseHelper;
-use App\Http\Middleware\EnsureFeatureEnabled;
 use App\Http\Middleware\EnsureProjectMembership;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
@@ -22,7 +21,6 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
-            'feature.enabled' => EnsureFeatureEnabled::class,
             'project.member' => EnsureProjectMembership::class,
         ]);
 

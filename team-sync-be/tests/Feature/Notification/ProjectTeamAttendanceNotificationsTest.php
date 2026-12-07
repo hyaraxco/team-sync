@@ -22,12 +22,11 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\PermissionRegistrar;
-use Tests\Concerns\ActivatesLicense;
 use Tests\TestCase;
 
 class ProjectTeamAttendanceNotificationsTest extends TestCase
 {
-    use ActivatesLicense, RefreshDatabase;
+    use RefreshDatabase;
 
     private int $profileSequence = 1;
 
@@ -41,8 +40,6 @@ class ProjectTeamAttendanceNotificationsTest extends TestCase
             RolePermissionSeeder::class,
             AttendancePolicySeeder::class,
         ]);
-
-        $this->activateTestLicense();
         app(PermissionRegistrar::class)->forgetCachedPermissions();
     }
 

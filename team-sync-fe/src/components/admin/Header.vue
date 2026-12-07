@@ -266,10 +266,6 @@ const titles = {
         title: "Payroll Details",
         subtitle: "Salary components and deduction details.",
     },
-    "admin.upgrade-plan": {
-        title: "License Management",
-        subtitle: "Review your organization's license status and terms.",
-    },
     "staffMember.profile": {
         title: "My Profile",
         subtitle: "Personal data and job information.",

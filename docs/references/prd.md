@@ -39,15 +39,13 @@ Aplikasi ini merupakan proyek skripsi mahasiswa yang mengintegrasikan algoritma 
 #### Authentication & Setup
 - Login, forgot password, reset password
 - Email verification
-- Setup wizard (first-time installation)
-- License activation
 
 #### Onboarding Flow
 ```
 Register → Email Verification → Welcome Screen → Company Setup
 → First Admin → Quick Tour → (Optional) Sample Data → Dashboard
 ```
-- Guided setup wizard
+- Guided onboarding untuk admin pertama
 - Sample data untuk coba fitur tanpa input manual
 - Quick tour highlight 3-4 fitur utama
 

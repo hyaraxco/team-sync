@@ -1,6 +1,8 @@
 # Team Sync HRIS
 
-Team Sync adalah HRIS untuk mengelola staf, kehadiran, penggajian, cuti, proyek, ulasan kinerja, dan analitik. Fitur penggajian mencakup BPJS, PTKP, dan perhitungan PPh 21 untuk kebutuhan tenaga kerja Indonesia.
+Team Sync adalah HRIS internal untuk Indorep Internet Cafe & Gaming Spaces. Aplikasi ini dipakai oleh karyawan sendiri untuk mengelola staf, kehadiran, penggajian, cuti, proyek, ulasan kinerja, dan analitik. Fitur penggajian mencakup BPJS, PTKP, dan perhitungan PPh 21 untuk kebutuhan tenaga kerja Indonesia.
+
+Aplikasi ini bukan produk SaaS: tidak ada lisensi, langganan, atau pembatasan fitur per tenant. Semua modul aktif untuk satu perusahaan.
 
 ## Fitur
 
