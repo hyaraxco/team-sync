@@ -514,6 +514,12 @@ onMounted(async () => {
         currentTime.value = Date.now();
     }, 60_000);
 
+    // Store actions rethrow so callers can react to failures, but a single
+    // failed request must not abort the whole page: without a staff profile the
+    // balance endpoints answer 404, and letting that rejection escape mounted
+    // made the error boundary replace the page with "Something went wrong".
+    // Each store already records its own error, and the affected cards render
+    // their own empty state, so settle instead of all-or-nothing.
     const requests = [fetchLeaveTypes()];
 
     if (canViewMyAttendanceData.value) {
@@ -532,7 +538,7 @@ onMounted(async () => {
         requests.push(fetchMyCorrections());
     }
 
-    await Promise.all(requests);
+    await Promise.allSettled(requests);
 
     await handleRouteActionQuery();
     handleRouteTabQuery();

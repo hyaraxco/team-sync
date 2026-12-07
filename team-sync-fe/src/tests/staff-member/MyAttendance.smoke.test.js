@@ -35,6 +35,7 @@ const currentRoute = reactive({
 let hasLeaveRequestPermission = false;
 let hasClockPermission = false;
 let hasAttendanceViewPermission = false;
+let hasMyLeaveRequestsPermission = false;
 let mockWorkLocation = "office";
 
 vi.mock("@/stores/attendance", () => ({
@@ -121,6 +122,10 @@ vi.mock("@/helpers/permissionHelper", () => ({
             return hasAttendanceViewPermission;
         }
 
+        if (permission === "leave-request-my-requests") {
+            return hasMyLeaveRequestsPermission;
+        }
+
         return false;
     },
 }));
@@ -188,6 +193,7 @@ describe("MyAttendance smoke", () => {
         hasLeaveRequestPermission = false;
         hasClockPermission = false;
         hasAttendanceViewPermission = false;
+        hasMyLeaveRequestsPermission = false;
         mockWorkLocation = "office";
         Object.assign(currentRoute, {
             query: {},
@@ -323,5 +329,36 @@ describe("MyAttendance smoke", () => {
         await wrapper.vm.$nextTick();
 
         expect(wrapper.find(".hybrid-schedules-stub").exists()).toBe(true);
+    });
+
+    // Regression: the leave-balance endpoints answer 404 when the signed-in
+    // account has no staff profile. The store rethrows, and a plain Promise.all
+    // in onMounted let that rejection escape mounted, which the app-level error
+    // boundary turned into "Something went wrong" for the whole page.
+    it("does not let one failing store request escape the mounted hook", async () => {
+        hasAttendanceViewPermission = true;
+        hasMyLeaveRequestsPermission = true;
+        fetchMyLeaveBalances.mockRejectedValueOnce(
+            Object.assign(new Error("Request failed with status code 404"), {
+                response: { status: 404, data: { message: "Employee profile not found." } },
+            })
+        );
+
+        const escaped = [];
+        const onRejection = (reason) => escaped.push(reason);
+        process.on("unhandledRejection", onRejection);
+
+        try {
+            const wrapper = factory();
+            await flushPromises();
+            await new Promise((resolve) => setTimeout(resolve, 0));
+            await wrapper.vm.$nextTick();
+
+            expect(fetchMyLeaveBalances).toHaveBeenCalled();
+            expect(escaped).toHaveLength(0);
+            expect(wrapper.text()).toContain("Attendance Overview");
+        } finally {
+            process.off("unhandledRejection", onRejection);
+        }
     });
 });
