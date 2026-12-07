@@ -6,7 +6,10 @@ use App\Interfaces\OptionRepositoryInterface;
 use App\Repositories\OptionRepository;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 
@@ -33,6 +36,14 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        RateLimiter::for('api', fn (Request $request) => Limit::perMinute(
+            (int) config('api.authenticated_per_minute')
+        )->by('user:'.$request->user()?->id ?: 'ip:'.$request->ip()));
+
+        RateLimiter::for('login', fn (Request $request) => Limit::perMinute(
+            (int) config('api.login_per_minute')
+        )->by(mb_strtolower((string) $request->input('email')).'|'.$request->ip()));
+
         ResetPassword::toMailUsing(function (object $notifiable, string $token) {
             $url = config('app.frontend_url', 'http://localhost:5173')
                 .'/auth/reset-password?token='.$token

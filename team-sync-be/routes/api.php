@@ -44,13 +44,13 @@ use Spatie\Permission\Middleware\PermissionMiddleware;
 Route::prefix('v1')
     ->group(function () {
 
-        Route::post('login', [AuthController::class, 'login'])->middleware('throttle:'.config('auth.login_attempts', 5).',1');
+        Route::post('login', [AuthController::class, 'login'])->middleware('throttle:login');
         Route::post('forgot-password', [PasswordResetController::class, 'forgotPassword'])->middleware('throttle:5,1');
         Route::post('reset-password', [PasswordResetController::class, 'resetPassword'])->middleware('throttle:5,1');
         Route::post('email/verification-notification', [EmailVerificationController::class, 'sendVerificationEmail'])->middleware('throttle:60,1');
         Route::get('email/verify/{id}/{hash}', [EmailVerificationController::class, 'verify'])->name('verification.verify');
 
-        Route::middleware(['auth:sanctum'])->group(function () {
+        Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
             Route::get('me', [AuthController::class, 'me']);
             Route::put('me', [AuthController::class, 'updateProfile']);
 

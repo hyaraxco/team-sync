@@ -20,6 +20,7 @@ class PasswordResetAndEmailVerificationTest extends TestCase
     protected function tearDown(): void
     {
         app(RateLimiter::class)->clear(sha1('|127.0.0.1'));
+        app(RateLimiter::class)->clear('missing@example.com|127.0.0.1');
 
         parent::tearDown();
     }
@@ -41,6 +42,8 @@ class PasswordResetAndEmailVerificationTest extends TestCase
 
         foreach ($requests as $path => $payload) {
             app(RateLimiter::class)->clear(sha1('|127.0.0.1'));
+            app(RateLimiter::class)->clear('missing@example.com|127.0.0.1');
+            app(RateLimiter::class)->clear($user->email.'|127.0.0.1');
 
             for ($attempt = 0; $attempt < 5; $attempt++) {
                 $response = $this->postJson($path, $payload);

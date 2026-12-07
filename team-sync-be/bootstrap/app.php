@@ -59,7 +59,8 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $exceptions->render(function (TooManyRequestsHttpException $e, Request $request) {
             if ($request->expectsJson()) {
-                return ResponseHelper::jsonResponse(false, 'Too many requests. Please try again later.', null, 429);
+                return ResponseHelper::jsonResponse(false, 'Too many requests. Please try again later.', null, 429)
+                    ->withHeaders($e->getHeaders());
             }
         });
     })->create();
