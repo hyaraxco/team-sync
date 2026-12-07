@@ -1,7 +1,7 @@
 <?php
 
 use App\Helpers\ResponseHelper;
-use App\Http\Middleware\EnsureFeatureEnabled;
+use App\Http\Middleware\EnsureIdempotentRequest;
 use App\Http\Middleware\EnsureProjectMembership;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
@@ -22,7 +22,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
-            'feature.enabled' => EnsureFeatureEnabled::class,
+            'idempotent' => EnsureIdempotentRequest::class,
             'project.member' => EnsureProjectMembership::class,
         ]);
 
@@ -59,7 +59,8 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $exceptions->render(function (TooManyRequestsHttpException $e, Request $request) {
             if ($request->expectsJson()) {
-                return ResponseHelper::jsonResponse(false, 'Too many requests. Please try again later.', null, 429);
+                return ResponseHelper::jsonResponse(false, 'Too many requests. Please try again later.', null, 429)
+                    ->withHeaders($e->getHeaders());
             }
         });
     })->create();

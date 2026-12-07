@@ -5,12 +5,11 @@ namespace Tests\Feature\Commands;
 use App\Models\Company;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\Concerns\ActivatesLicense;
 use Tests\TestCase;
 
 class AppDoctorExtendedTest extends TestCase
 {
-    use ActivatesLicense, RefreshDatabase;
+    use RefreshDatabase;
 
     private function seedCompany(): void
     {
@@ -30,7 +29,6 @@ class AppDoctorExtendedTest extends TestCase
     {
         $this->seed(RoleSeeder::class);
         $this->seedCompany();
-        $this->activateTestLicense();
 
         // sync is already the default in phpunit.xml, but set explicitly for clarity
         config()->set('queue.default', 'sync');
@@ -44,7 +42,6 @@ class AppDoctorExtendedTest extends TestCase
     {
         $this->seed(RoleSeeder::class);
         $this->seedCompany();
-        $this->activateTestLicense();
 
         // array is already the default in phpunit.xml, but set explicitly for clarity
         config()->set('mail.default', 'array');
@@ -58,7 +55,6 @@ class AppDoctorExtendedTest extends TestCase
     {
         $this->seed(RoleSeeder::class);
         $this->seedCompany();
-        $this->activateTestLicense();
 
         config()->set('mail.default', 'log');
 
@@ -67,11 +63,10 @@ class AppDoctorExtendedTest extends TestCase
             ->assertExitCode(0);
     }
 
-    public function test_warnings_do_not_cause_failure_when_company_and_license_exist(): void
+    public function test_warnings_do_not_cause_failure_when_company_exists(): void
     {
         $this->seed(RoleSeeder::class);
         $this->seedCompany();
-        $this->activateTestLicense();
 
         // Ensure warning-producing drivers are active
         config()->set('queue.default', 'sync');
@@ -84,15 +79,14 @@ class AppDoctorExtendedTest extends TestCase
             ->assertExitCode(0);
     }
 
-    public function test_multiple_failures_counted_when_company_and_license_missing(): void
+    public function test_failure_counted_when_company_missing(): void
     {
         $this->seed(RoleSeeder::class);
 
-        // No company seeded, no license activated
+        // No company seeded
         $this->artisan('app:doctor')
             ->expectsOutputToContain('[FAIL] Company seeded')
-            ->expectsOutputToContain('[FAIL] License configured')
-            ->expectsOutputToContain('Application doctor found 2 blocking issue(s).')
+            ->expectsOutputToContain('Application doctor found 1 blocking issue(s).')
             ->assertExitCode(1);
     }
 }

@@ -11,12 +11,11 @@ use App\Models\User;
 use App\Services\Payroll\ThrCalculationService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\Concerns\ActivatesLicense;
 use Tests\TestCase;
 
 class ThrCalculationTest extends TestCase
 {
-    use ActivatesLicense, RefreshDatabase;
+    use RefreshDatabase;
 
     /**
      * Reference payment date for tenure-based scenarios.
@@ -30,7 +29,6 @@ class ThrCalculationTest extends TestCase
     {
         parent::setUp();
         Carbon::setTestNow(self::PAYMENT_DATE);
-        $this->activateTestLicense();
         $this->seedTaxInfrastructure();
         $this->service = app(ThrCalculationService::class);
     }

@@ -8,19 +8,17 @@ use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
-use Tests\Concerns\ActivatesLicense;
 use Tests\TestCase;
 
 class MyOvertimeEndpointTest extends TestCase
 {
-    use ActivatesLicense, RefreshDatabase;
+    use RefreshDatabase;
 
     protected function setUp(): void
     {
         parent::setUp();
 
         $this->seed(RoleSeeder::class);
-        $this->activateTestLicense(['overtime']);
     }
 
     public function test_overtime_lists_only_the_employees_records_and_can_filter_and_paginate_them(): void

@@ -19,12 +19,11 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
-use Tests\Concerns\ActivatesLicense;
 use Tests\TestCase;
 
 class TeamStatisticsTest extends TestCase
 {
-    use ActivatesLicense, RefreshDatabase;
+    use RefreshDatabase;
 
     protected function setUp(): void
     {
@@ -36,7 +35,6 @@ class TeamStatisticsTest extends TestCase
             PermissionSeeder::class,
             RolePermissionSeeder::class,
         ]);
-        $this->activateTestLicense();
         app(PermissionRegistrar::class)->forgetCachedPermissions();
         cache()->flush();
 

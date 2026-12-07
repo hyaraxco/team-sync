@@ -14,12 +14,11 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
-use Tests\Concerns\ActivatesLicense;
 use Tests\TestCase;
 
 class PerformanceTopsisControllerTest extends TestCase
 {
-    use ActivatesLicense, RefreshDatabase;
+    use RefreshDatabase;
 
     private User $hrAdmin;
 
@@ -70,7 +69,6 @@ class PerformanceTopsisControllerTest extends TestCase
         $this->artisan('db:seed', ['--class' => 'HrSeeder']);
         $this->artisan('db:seed', ['--class' => 'FinanceSeeder']);
         $this->artisan('db:seed', ['--class' => 'PerformanceDataSeeder']);
-        $this->activateTestLicense();
 
         // Give HR permission
         $hrRole = Role::findByName('hr', 'sanctum');

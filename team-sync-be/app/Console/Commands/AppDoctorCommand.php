@@ -3,7 +3,6 @@
 namespace App\Console\Commands;
 
 use App\Models\Company;
-use App\Services\LicenseService;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\Facades\DB;
@@ -17,8 +16,7 @@ class AppDoctorCommand extends Command
     protected $description = 'Check self-hosted application readiness and surface blocking configuration issues';
 
     public function __construct(
-        private readonly Application $app,
-        private readonly LicenseService $licenseService
+        private readonly Application $app
     ) {
         parent::__construct();
     }
@@ -31,7 +29,6 @@ class AppDoctorCommand extends Command
             ['label' => 'Database connection', 'result' => $databaseReady],
             ['label' => 'Core tables', 'result' => $databaseReady['status'] === 'pass' ? $this->checkCoreTables() : $this->doctorFail('Skipped because database connection is unavailable.')],
             ['label' => 'Company seeded', 'result' => $databaseReady['status'] === 'pass' ? $this->checkCompany() : $this->doctorFail('Skipped because database connection is unavailable.')],
-            ['label' => 'License configured', 'result' => $databaseReady['status'] === 'pass' ? $this->checkLicense() : $this->doctorFail('Skipped because database connection is unavailable.')],
             ['label' => 'Queue configuration', 'result' => $this->checkQueue()],
             ['label' => 'Mail configuration', 'result' => $this->checkMail()],
             ['label' => 'Search configuration', 'result' => $this->checkSearch()],
@@ -85,7 +82,7 @@ class AppDoctorCommand extends Command
 
     private function checkCoreTables(): array
     {
-        $requiredTables = ['users', 'companies', 'licenses', 'jobs'];
+        $requiredTables = ['users', 'companies', 'jobs'];
         $missingTables = [];
 
         foreach ($requiredTables as $table) {
@@ -112,21 +109,6 @@ class AppDoctorCommand extends Command
         }
 
         return $this->doctorPass('Default company record is present.');
-    }
-
-    private function checkLicense(): array
-    {
-        if (! Schema::hasTable('licenses')) {
-            return $this->doctorFail('Licenses table is missing.');
-        }
-
-        $activeLicense = $this->licenseService->getActive();
-
-        if ($activeLicense === null) {
-            return $this->doctorFail('No active valid license found. Activate a license before enabling production use.');
-        }
-
-        return $this->doctorPass('Active license found for '.$activeLicense->company_name.'.');
     }
 
     private function checkQueue(): array

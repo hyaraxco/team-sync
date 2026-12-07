@@ -17,12 +17,11 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\PermissionRegistrar;
-use Tests\Concerns\ActivatesLicense;
 use Tests\TestCase;
 
 class PayrollRoleJourneyTest extends TestCase
 {
-    use ActivatesLicense, BuildsCalculatedPayroll, RefreshDatabase;
+    use BuildsCalculatedPayroll, RefreshDatabase;
 
     protected function setUp(): void
     {
@@ -32,7 +31,6 @@ class PayrollRoleJourneyTest extends TestCase
         Carbon::setTestNow('2026-05-02 09:00:00');
 
         $this->seed(MinimalPayrollE2ESeeder::class);
-        $this->activateTestLicense();
         $this->seedPayrollTaxFixtures();
 
         app(PermissionRegistrar::class)->forgetCachedPermissions();

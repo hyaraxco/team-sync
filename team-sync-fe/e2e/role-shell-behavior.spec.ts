@@ -39,7 +39,7 @@ for (const role of roles) {
         }
     });
 
-    test(`${role}: notification refresh and license authority use real responses`, async ({ page }) => {
+    test(`${role}: notification refresh uses real responses`, async ({ page }) => {
         await loginAsRole(page, role);
         const token = (await page.context().cookies()).find(cookie => cookie.name === "token")!.value;
         const headers = { Authorization: `Bearer ${decodeURIComponent(token)}`, Accept: "application/json" };
@@ -63,11 +63,6 @@ for (const role of roles) {
             expect(unread.status()).toBe(200);
             expect((await unread.json()).data.unread_count).toBe(0);
         }
-        await page.goto("/admin/upgrade-plan");
-        await expect(page.getByRole("heading", { name: "License management", exact: true })).toBeVisible();
-        await expect(page.getByText("This page does not offer plan selection or license purchases.", { exact: false })).toBeVisible();
-        const license = await page.request.get(`${api}/licenses`, { headers });
-        expect(license.status()).toBe(role === "superadmin" ? 200 : 403);
     });
 
     test(`${role}: dashboard data respects workforce authority`, async ({ page }) => {

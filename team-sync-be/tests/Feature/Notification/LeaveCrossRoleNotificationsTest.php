@@ -18,20 +18,17 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\PermissionRegistrar;
-use Tests\Concerns\ActivatesLicense;
 use Tests\TestCase;
 
 class LeaveCrossRoleNotificationsTest extends TestCase
 {
-    use ActivatesLicense, RefreshDatabase;
+    use RefreshDatabase;
 
     private int $profileSequence = 1;
 
     protected function setUp(): void
     {
         parent::setUp();
-
-        config()->set('license.public_key', '');
 
         $this->seed([
             AttendancePolicySeeder::class,
@@ -40,8 +37,6 @@ class LeaveCrossRoleNotificationsTest extends TestCase
             RolePermissionSeeder::class,
             LeaveEntitlementSeeder::class,
         ]);
-
-        $this->activateTestLicense();
         app(PermissionRegistrar::class)->forgetCachedPermissions();
     }
 

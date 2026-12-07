@@ -20,12 +20,11 @@ use Illuminate\Support\Facades\Cache;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
-use Tests\Concerns\ActivatesLicense;
 use Tests\TestCase;
 
 class StatisticsCacheInvalidationTest extends TestCase
 {
-    use ActivatesLicense, RefreshDatabase;
+    use RefreshDatabase;
 
     private DashboardRepositoryInterface $dashboardRepository;
 
@@ -58,8 +57,6 @@ class StatisticsCacheInvalidationTest extends TestCase
             'is_active' => true,
             'settings' => [],
         ]);
-
-        $this->activateTestLicense(['attendance', 'performance']);
         app(PermissionRegistrar::class)->forgetCachedPermissions();
 
         $this->dashboardRepository = app(DashboardRepositoryInterface::class);

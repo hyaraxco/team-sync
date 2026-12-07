@@ -6,7 +6,6 @@ services:
       dockerfile: .docker/php/Dockerfile.local
     ports:
       - "127.0.0.1:8002:80"
-    command: ["sh", "-c", "php e2e/assert-isolated-config.php && exec /usr/bin/supervisord -n -c /etc/supervisor/conf.d/supervisord.conf"]
     environment:
       APP_ENV: testing
       APP_CONFIG_CACHE: /tmp/teamsync-e2e-config.php

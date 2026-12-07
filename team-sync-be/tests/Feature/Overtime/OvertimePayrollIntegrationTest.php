@@ -18,12 +18,11 @@ use Database\Seeders\TaxBracketSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Spatie\Permission\PermissionRegistrar;
-use Tests\Concerns\ActivatesLicense;
 use Tests\TestCase;
 
 class OvertimePayrollIntegrationTest extends TestCase
 {
-    use ActivatesLicense, RefreshDatabase;
+    use RefreshDatabase;
 
     protected function setUp(): void
     {
@@ -37,8 +36,6 @@ class OvertimePayrollIntegrationTest extends TestCase
             BpjsRateSeeder::class,
             PtkpAmountSeeder::class,
         ]);
-
-        $this->activateTestLicense();
         app(PermissionRegistrar::class)->forgetCachedPermissions();
         Notification::fake();
     }

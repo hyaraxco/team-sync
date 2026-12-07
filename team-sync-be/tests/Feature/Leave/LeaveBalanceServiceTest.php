@@ -13,12 +13,11 @@ use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\PermissionRegistrar;
-use Tests\Concerns\ActivatesLicense;
 use Tests\TestCase;
 
 class LeaveBalanceServiceTest extends TestCase
 {
-    use ActivatesLicense, RefreshDatabase;
+    use RefreshDatabase;
 
     private LeaveBalanceService $service;
 
@@ -27,8 +26,6 @@ class LeaveBalanceServiceTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-
-        $this->activateTestLicense();
 
         $this->seed([
             RoleSeeder::class,

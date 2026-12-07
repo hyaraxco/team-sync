@@ -8,15 +8,13 @@ use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
-use Tests\Concerns\ActivatesLicense;
 use Tests\TestCase;
 
-uses(TestCase::class, RefreshDatabase::class, ActivatesLicense::class);
+uses(TestCase::class, RefreshDatabase::class);
 
 it('limits manager review detail to own or assigned reviews while retaining HR and superadmin access', function () {
     $this->seed(PermissionSeeder::class);
     $this->seed(RolePermissionSeeder::class);
-    $this->activateTestLicense();
 
     $manager = User::factory()->create();
     $manager->syncRoles(['manager']);

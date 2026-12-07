@@ -182,7 +182,7 @@ bun install                    # Install dependencies
 bun run dev                    # Vite dev server
 bun run build                  # Production build
 bun run test                   # Vitest unit/integration tests
-# The normal E2E wrapper uses the pinned `teamsync-e2e-isolated` Compose target, not the default development project. Its guard and config checks pass; the actual container/reset run has not been executed here.
+# The normal E2E wrapper uses the pinned `teamsync-e2e-reset` Compose target at 127.0.0.1:8002, with Compose-managed project-scoped volumes. The actual container/reset run has not been executed here.
 # Do not override the E2E Compose file/database to point at development or production. For no-MySQL role reset coverage, use the guarded SQLite sandbox in scripts/sandbox/README.md.
 bun run test:a11y              # Accessibility audit (runs after build in CI)
 ```

@@ -9,19 +9,17 @@ use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
-use Tests\Concerns\ActivatesLicense;
 use Tests\TestCase;
 
 class PayrollComparisonTest extends TestCase
 {
-    use ActivatesLicense, RefreshDatabase;
+    use RefreshDatabase;
 
     private User $finance;
 
     protected function setUp(): void
     {
         parent::setUp();
-        $this->activateTestLicense();
 
         Permission::firstOrCreate(['name' => 'payroll-statistics', 'guard_name' => 'sanctum']);
         $role = Role::firstOrCreate(['name' => 'Finance', 'guard_name' => 'sanctum']);

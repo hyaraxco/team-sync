@@ -18,7 +18,7 @@ were removed during cleanup; do not commit page/API dumps as passing tests.
 
 ## Setup
 
-Run commands from `team-sync-fe/`. Preparation accepts only the checked-in, hash-pinned `teamsync-e2e-reset` Compose project. It masks the host Laravel environment files, ignores the host config cache, and checks the effective MySQL, Redis, and Meilisearch targets before resetting or seeding. The API is `http://127.0.0.1:8002/api/v1`. Port `8000` belongs to primary and `8001` to dev; neither is a normal E2E target.
+Run commands from `team-sync-fe/`. Preparation accepts only the checked-in E2E Compose file with its pinned hash. It uses the `teamsync-e2e-reset` project and Compose-managed project-scoped volumes, test-only database credentials, and a read-only `/dev/null` mount over backend `.env`. The primary stack retains its existing external `teamsync-e2e-isolated_e2e-*` volumes. Preparation does not read the development `.env` or use the default Compose project. `migrate:fresh` resets only the E2E database. Confirm `127.0.0.1:8002` is free before normal E2E use. The guard checks do not start Docker or reset databases.
 
 Install dependencies and the browser without touching the backend database:
 
@@ -31,7 +31,7 @@ With Node and PHP 8.2 or newer installed, run `bash ../team-sync-be/scripts/e2e-
 
 ## Running Tests
 
-`bun run e2e` resets and seeds the approved Compose backend, then runs the suite. `bun run e2e:prepare:be` runs only the reset and seed. Do not run preparation again if you need to preserve this disposable stack's current fixtures.
+`bun run e2e` runs backend preparation and resets the approved E2E database before Playwright. Use only its pinned Compose target; do not override `E2E_BE_DIR` or the Compose file to point at a development or production stack. The guard acceptance test is `bash ../team-sync-be/scripts/e2e-prepare-be-guard-test.sh`. This documented command can start/reset the disposable E2E stack; it was not run for this review.
 
 For destructive role coverage without MySQL, provision the guarded SQLite sandbox's local toolchain image as documented in [`../../scripts/sandbox/README.md`](../../scripts/sandbox/README.md), then run from the repository root:
 
@@ -65,14 +65,14 @@ Each listed account belongs to the normal E2E seed. Passwords are local test val
 
 The Superadmin account comes from `E2ESuperadminSeeder` (`database/seeders/E2E/`), an E2E-only fixture that runs after `RolePermissionSeeder` and is called by both `MinimalPayrollE2ESeeder` (normal E2E setup) and `SandboxRoleSeeder` (guarded SQLite sandbox). It holds employee profile `SUP001` and explicitly assigns only the `superadmin` RBAC role. It is not registered in `DatabaseSeeder`, `DemoDataSeeder` or any production/demo path, and the 11 `MobileDevelopmentDummySeeder` accounts stay Staff-only.
 
-The guarded SQLite sandbox provisions the same five accounts in `/scratch` and refuses non-empty or non-scratch databases. Its API on `8000` is private to the sandbox network namespace; the normal `teamsync-e2e-reset` Compose target uses host loopback port `8002`.
+The guarded SQLite sandbox (`scripts/sandbox/run.sh <image> --phase roles`) builds the same five accounts from scratch in `/scratch` and refuses non-empty or non-scratch databases. Its database reset lives behind that guard; normal E2E setup uses the pinned `teamsync-e2e-reset` Compose target at port `8002`.
 
 ### Environment variables
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `E2E_FE_BASE_URL` | `http://127.0.0.1:4173` | Only this frontend URL is accepted. |
-| `VITE_API_BASE_URL` | `http://127.0.0.1:8002/api/v1` | Normal E2E refuses any other API URL. |
+| `E2E_FE_BASE_URL` | `http://127.0.0.1:4173` | Frontend URL |
+| `VITE_API_BASE_URL` | `http://127.0.0.1:8002/api/v1` | Backend API URL |
 | `E2E_SUPERADMIN_EMAIL` | `superadmin@teamsync.com` | Superadmin E2E fixture login |
 | `CI` | (unset) | Set in CI to enable retries |
 

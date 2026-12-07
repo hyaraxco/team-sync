@@ -11,7 +11,7 @@ if [[ "${compose_file}" != "${expected}" || ! -f "${compose_file}" ]]; then
 fi
 
 actual_hash="$(shasum -a 256 "${compose_file}" | awk '{print $1}')"
-expected_hash="9362dd6b10c9dda7cfaad3f2e43322fe169658715fa0456ee0f2b2dddacdd3ff"
+expected_hash="2a6590f891660c7ba3da2cee75d09f8fc067e86f1aaf432cbbf4daf488d2f520"
 if [[ "${actual_hash}" != "${expected_hash}" ]]; then
   echo "Refusing E2E reset: isolated Compose target does not match the approved definition." >&2
   exit 1

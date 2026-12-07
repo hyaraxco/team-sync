@@ -15,17 +15,15 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\Models\Permission;
-use Tests\Concerns\ActivatesLicense;
 use Tests\TestCase;
 
 class PerformanceReadEndpointTest extends TestCase
 {
-    use ActivatesLicense, RefreshDatabase;
+    use RefreshDatabase;
 
     protected function setUp(): void
     {
         parent::setUp();
-        $this->activateTestLicense();
     }
 
     public function test_my_goals_returns_only_goals_owned_by_the_caller(): void

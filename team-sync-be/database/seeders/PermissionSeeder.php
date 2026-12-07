@@ -152,11 +152,6 @@ class PermissionSeeder extends Seeder
             'create',
         ],
 
-        'license' => [
-            'view',
-            'manage',
-        ],
-
         'overtime' => [
             'list',
             'create',

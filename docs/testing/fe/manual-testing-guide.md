@@ -26,7 +26,7 @@
 
 The default Docker Compose project and persistent `mysql-data` volume must never be reset for these manual scenarios. Manual seeders and `qa:payroll-ready` operate on the configured database, so first prove that database is disposable.
 
-From `team-sync-fe/`, `bun run e2e:prepare:be` resets and seeds only the pinned `teamsync-e2e-reset` Compose stack on `8002`. For automated browser tests, `bun run e2e` resets and seeds before running Playwright; `bun run e2e:ui` skips the reset. Never substitute the primary or dev API for normal E2E.
+The normal Playwright wrapper selects the pinned `teamsync-e2e-reset` Compose target on `127.0.0.1:8002` and fails closed for unapproved Compose files. Its volumes are Compose-managed and project-scoped; primary continues using the pre-existing `teamsync-e2e-isolated_e2e-*` external volumes. Use `bun run e2e` only with the approved target, never with development or production resources. No Docker service or database reset is started by the guard check.
 
 For destructive role tests without MySQL, use the guarded SQLite sandbox at [`../../../scripts/sandbox/README.md`](../../../scripts/sandbox/README.md). It creates a fresh `/scratch` database and refuses unsafe paths. For manual browser scenarios, use a separately verified disposable backend.
 

@@ -14,9 +14,13 @@ target="$(node "${preflight}" --prepare)"
   IFS= read -r compose_file
 } <<< "${target}"
 cd "${backend_dir}"
-compose() {
-  docker compose --env-file /dev/null -p "${project}" -f "${compose_file}" "$@"
-}
+compose_file="${PWD}/e2e/docker-compose.e2e.yml"
+"${PWD}/scripts/e2e-prepare-be-guard.sh" "${compose_file}"
+[[ "${E2E_PREPARE_PREFLIGHT_ONLY:-0}" != 1 ]] || exit 0
+read -r -a compose_cmd <<< "${E2E_BE_COMPOSE_CMD:-docker compose}"
+compose_args=(--env-file /dev/null -p teamsync-e2e-reset -f "${compose_file}")
+command -v docker >/dev/null && docker info >/dev/null 2>&1 || { echo "Docker CLI or daemon unavailable." >&2; exit 1; }
+"${compose_cmd[@]}" "${compose_args[@]}" version >/dev/null 2>&1 || { echo "Docker Compose unavailable." >&2; exit 1; }
 wait_for_service_health() {
   local container_id status
   container_id="$(compose ps -q "$1")"

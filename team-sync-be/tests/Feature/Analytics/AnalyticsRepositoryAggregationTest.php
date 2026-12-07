@@ -32,7 +32,6 @@ use Laravel\Sanctum\Sanctum;
 use ReflectionMethod;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
-use Tests\Concerns\ActivatesLicense;
 use Tests\TestCase;
 
 /**
@@ -42,7 +41,7 @@ use Tests\TestCase;
  */
 class AnalyticsRepositoryAggregationTest extends TestCase
 {
-    use ActivatesLicense, RefreshDatabase;
+    use RefreshDatabase;
 
     private AnalyticsRepository $repository;
 
@@ -319,7 +318,6 @@ class AnalyticsRepositoryAggregationTest extends TestCase
     public function test_payroll_analytics_endpoint_returns_200_with_deterministic_totals(): void
     {
         $this->seed([RoleSeeder::class, PermissionSeeder::class, RolePermissionSeeder::class]);
-        $this->activateTestLicense();
         app(PermissionRegistrar::class)->forgetCachedPermissions();
         cache()->flush();
 
@@ -365,7 +363,6 @@ class AnalyticsRepositoryAggregationTest extends TestCase
     {
         $this->travelTo(Carbon::create(2026, 11, 23, 10, 0, 0));
         $this->seed([RoleSeeder::class, PermissionSeeder::class, RolePermissionSeeder::class]);
-        $this->activateTestLicense();
         app(PermissionRegistrar::class)->forgetCachedPermissions();
         cache()->flush();
 
@@ -403,7 +400,6 @@ class AnalyticsRepositoryAggregationTest extends TestCase
     public function test_payroll_analytics_orders_salary_distribution_buckets_deterministically(): void
     {
         $this->seed([RoleSeeder::class, PermissionSeeder::class, RolePermissionSeeder::class]);
-        $this->activateTestLicense();
         app(PermissionRegistrar::class)->forgetCachedPermissions();
         cache()->flush();
 
@@ -434,7 +430,6 @@ class AnalyticsRepositoryAggregationTest extends TestCase
     {
         $this->travelTo(Carbon::create(2026, 11, 23, 10, 0, 0));
         $this->seed([RoleSeeder::class, PermissionSeeder::class, RolePermissionSeeder::class]);
-        $this->activateTestLicense();
         app(PermissionRegistrar::class)->forgetCachedPermissions();
         cache()->flush();
 

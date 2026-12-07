@@ -52,14 +52,14 @@ class PerformanceReviewController extends Controller implements HasMiddleware
 
     public function getMyReviews(Request $request)
     {
-        $reviews = $this->repository->getReviewsForEmployee(Auth::user()->staffMemberProfile?->id, $request->only(['status', 'cycle_id']));
+        $reviews = $this->repository->getReviewsForEmployee((string) Auth::user()->staffMemberProfile?->id, $request->only(['status', 'cycle_id']));
 
         return ResponseHelper::jsonResponse(true, 'My reviews retrieved successfully', $reviews);
     }
 
     public function getTeamReviews(Request $request)
     {
-        $reviews = $this->repository->getReviewsForManager(Auth::user()->staffMemberProfile?->id, $request->only(['status', 'cycle_id']));
+        $reviews = $this->repository->getReviewsForManager((string) Auth::user()->staffMemberProfile?->id, $request->only(['status', 'cycle_id']));
 
         return ResponseHelper::jsonResponse(true, 'Team reviews retrieved successfully', $reviews);
     }

@@ -12,17 +12,15 @@ use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
-use Tests\Concerns\ActivatesLicense;
 use Tests\TestCase;
 
 class ReviewCycleGuardsTest extends TestCase
 {
-    use ActivatesLicense, RefreshDatabase;
+    use RefreshDatabase;
 
     protected function setUp(): void
     {
         parent::setUp();
-        $this->activateTestLicense();
         $this->seedRolesAndPermissions();
     }
 

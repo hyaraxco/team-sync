@@ -17,20 +17,17 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
-use Tests\Concerns\ActivatesLicense;
 use Tests\TestCase;
 
 class PayrollExportPdfTest extends TestCase
 {
-    use ActivatesLicense, RefreshDatabase;
+    use RefreshDatabase;
 
     private Payroll $payroll;
 
     protected function setUp(): void
     {
         parent::setUp();
-
-        $this->activateTestLicense();
         $this->seedTaxInfrastructure();
 
         $this->seed([

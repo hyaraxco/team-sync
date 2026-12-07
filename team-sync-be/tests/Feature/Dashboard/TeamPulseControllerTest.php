@@ -18,12 +18,11 @@ use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\PermissionRegistrar;
-use Tests\Concerns\ActivatesLicense;
 use Tests\TestCase;
 
 class TeamPulseControllerTest extends TestCase
 {
-    use ActivatesLicense, RefreshDatabase;
+    use RefreshDatabase;
 
     private int $profileSequence = 1;
 
@@ -47,8 +46,6 @@ class TeamPulseControllerTest extends TestCase
             'is_active' => true,
             'settings' => [],
         ]);
-
-        $this->activateTestLicense(['attendance', 'performance']);
         app(PermissionRegistrar::class)->forgetCachedPermissions();
     }
 

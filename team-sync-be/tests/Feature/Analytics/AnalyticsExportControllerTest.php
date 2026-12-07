@@ -12,12 +12,11 @@ use Laravel\Sanctum\Sanctum;
 use Mockery;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
-use Tests\Concerns\ActivatesLicense;
 use Tests\TestCase;
 
 class AnalyticsExportControllerTest extends TestCase
 {
-    use ActivatesLicense, RefreshDatabase;
+    use RefreshDatabase;
 
     protected function setUp(): void
     {
@@ -28,8 +27,6 @@ class AnalyticsExportControllerTest extends TestCase
             PermissionSeeder::class,
             RolePermissionSeeder::class,
         ]);
-
-        $this->activateTestLicense();
         app(PermissionRegistrar::class)->forgetCachedPermissions();
 
         // Bind a stub repository that returns empty arrays for all methods

@@ -51,17 +51,6 @@ it('ensures superadmin role has all seeded permissions', function () {
         ->toBe(Permission::count());
 });
 
-it('ensures only superadmin gets license management permissions by default', function () {
-    $superadminRole = Role::findByName('superadmin');
-    $hrRole = Role::findByName('hr');
-    $managerRole = Role::findByName('manager');
-
-    expect($superadminRole->hasPermissionTo('license-view'))->toBeTrue()
-        ->and($superadminRole->hasPermissionTo('license-manage'))->toBeTrue()
-        ->and($hrRole->hasPermissionTo('license-view'))->toBeFalse()
-        ->and($managerRole->hasPermissionTo('license-manage'))->toBeFalse();
-});
-
 it('ensures finance owns all THR operations (generate/approve/process)', function () {
     $hrRole = Role::findByName('hr');
     $financeRole = Role::findByName('finance');
@@ -98,13 +87,11 @@ it('ensures hr has payroll-readiness-view but not payroll-create', function () {
     expect($hrRole->hasPermissionTo('payroll-process'))->toBeFalse();
 });
 
-it('ensures manager uses explicit allowlist (no payroll, no license, no staff directory)', function () {
+it('ensures manager uses explicit allowlist (no payroll, no staff directory)', function () {
     $managerRole = Role::findByName('manager');
 
     expect($managerRole->hasPermissionTo('payroll-menu'))->toBeFalse();
     expect($managerRole->hasPermissionTo('payroll-create'))->toBeFalse();
-    expect($managerRole->hasPermissionTo('license-view'))->toBeFalse();
-    expect($managerRole->hasPermissionTo('license-manage'))->toBeFalse();
     expect($managerRole->hasPermissionTo('staff-member-menu'))->toBeFalse();
 
     // Manager should have team/project/task management

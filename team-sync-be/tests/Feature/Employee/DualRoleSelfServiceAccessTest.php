@@ -9,12 +9,11 @@ use Database\Seeders\MinimalPayrollE2ESeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\PermissionRegistrar;
-use Tests\Concerns\ActivatesLicense;
 use Tests\TestCase;
 
 class DualRoleSelfServiceAccessTest extends TestCase
 {
-    use ActivatesLicense, RefreshDatabase;
+    use RefreshDatabase;
 
     protected Carbon $leaveDate;
 
@@ -23,7 +22,6 @@ class DualRoleSelfServiceAccessTest extends TestCase
         parent::setUp();
 
         $this->seed(MinimalPayrollE2ESeeder::class);
-        $this->activateTestLicense();
         app(PermissionRegistrar::class)->forgetCachedPermissions();
 
         // Ensure attendance period covering leave date is open for leave requests

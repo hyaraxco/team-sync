@@ -10,18 +10,16 @@ use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\PermissionRegistrar;
-use Tests\Concerns\ActivatesLicense;
 use Tests\TestCase;
 
 class PayrollQueryServiceWiringTest extends TestCase
 {
-    use ActivatesLicense;
+
     use RefreshDatabase;
 
     protected function setUp(): void
     {
         parent::setUp();
-        $this->activateTestLicense();
         $this->seed([RoleSeeder::class, PermissionSeeder::class, RolePermissionSeeder::class]);
         app(PermissionRegistrar::class)->forgetCachedPermissions();
     }
