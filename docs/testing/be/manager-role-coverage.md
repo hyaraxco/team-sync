@@ -100,7 +100,7 @@ Manager "tidak bisa menulis task" berdasarkan seeder saja.
 | Payroll | `GET/POST /api/v1/payrolls/*`, `/payroll-settings*`, `/my-payslips` (admin) | `403` untuk semua operasi admin payroll | `payroll-*` / `settings-finance-manage` → tidak dimiliki Manager | `PayrollAuthorizationTest::test_manager_has_no_payroll_access`; `PayslipAccessTest::test_internal_admin_roles_can_access_only_their_own_paid_payslips` | Terverifikasi | — |
 | Payslip | `GET /my-payslips/{id}` milik karyawan lain | `404` (bukan `403`) | `payslip-view` + `findOwnedPaidPayslipOrFail` | `PayslipAccessTest::test_internal_admin_roles_can_access_only_their_own_paid_payslips` (aktor `yudhis@teamsync.com`); `role-finance-project-behavior.spec.ts` | Terverifikasi | — |
 | Meeting | `GET /meetings`, `/meetings/{id}`, `/meetings/upcoming` | Hanya meeting tim aktif; `403` di luar itu | `meeting-list` / `meeting-menu` + `getTeamIdsForScope` | `StaffScopeSecurityTest::test_manager_can_view_only_meetings_in_active_teams`; E2E workforce | Terverifikasi | — |
-| Meeting | `POST /api/v1/meetings` | `403` (Manager tidak punya `meeting-create`) | `PermissionMiddleware::using('meeting-create')` | `MeetingCreatePermissionTest` | Terverifikasi | — |
+| Meeting | `POST /api/v1/meetings` | `403` (Manager tidak punya `meeting-create`) | `PermissionMiddleware::using('meeting-create')` | `MeetingCreatePermissionTest::test_manager_without_meeting_create_gets_403` | Terverifikasi | — |
 | Profil sendiri | `GET /my-profile`, `PUT /me` | `200` | `profile-view`; `auth:sanctum` | `StaffMemberProfileEndpointTest::test_internal_admin_roles_can_access_their_own_profile_payload`; `role-shell-behavior.spec.ts` | Terverifikasi | — |
 
 ## Ringkasan dipimpin vs tidak terkait
@@ -109,7 +109,7 @@ Manager "tidak bisa menulis task" berdasarkan seeder saja.
 |---|---|---|---|
 | Tim (tulis) | `200` | `403` + state tetap | `GoalAuthorizationTest`, E2E workforce |
 | Tim (baca) | `200` | `200` (Manager punya `team-list`) | `TeamPaginationTest` |
-| Project (baca) | `200` | `200` (policy privileged) | `ProjectMembershipMiddlewareTest`, `ProjectPaginationTest` |
+| Project (baca) | `200` | `200` (policy privileged, termasuk user tanpa profil) | `ProjectPolicyGapTest`, `ProjectPaginationTest` |
 | Project (tulis) | `200` | `200` (policy privileged — **bukan** scope tim) | `ProjectPolicyGapTest` |
 | Task (baca/tulis) | `200` | `200` (policy privileged; hanya role `staff` yang di-scope) | `ProjectTaskPolicyTest`, `StaffProjectTaskAuthorizationTest` |
 | Attendance (baca) | `200` | list kosong / detail `404` | `AttendanceFilterTest` |
